@@ -5,16 +5,50 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <ScrollViewer HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
-        <!-- 宽由 LearnPage.UpdateContentWidth() 按窗口宽度设成 min(880, ActualWidth)；
-             StackPanel 自己会收缩到内容宽度，不显式给宽行卡片就撑不满 -->
-        <StackPanel x:Name="ContentColumn" Padding="32,28,32,40" Spacing="20" HorizontalAlignment="Left">
+        <StackPanel x:Name="ContentColumn" Padding="32,28,32,48" Spacing="24" HorizontalAlignment="Left">
 
-            <StackPanel Spacing="6">
-                <TextBlock Text="学习路径" Style="{StaticResource TitleTextBlockStyle}" />
-                <TextBlock x:Name="ProgressText" FontSize="13" Opacity="0.6" TextWrapping="Wrap" Text="加载中…" />
-            </StackPanel>
+            <!-- 页头 -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
 
-            <StackPanel x:Name="ChaptersHost" Spacing="28" />
+                <StackPanel Spacing="6">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Rectangle Width="6" Height="6" Fill="{StaticResource AccentBrush}" VerticalAlignment="Center" />
+                        <TextBlock Style="{StaticResource EyebrowTextStyle}" Text="CURRICULUM · 30 LEVELS" />
+                    </StackPanel>
+                    <TextBlock Text="学习路径" Style="{StaticResource PageTitleTextStyle}" Margin="0,4,0,0" />
+                    <TextBlock Text="C 语言 15 关 · 算法 15 关。按顺序读，每关都有可运行示例。" Style="{StaticResource PageSubTextStyle}" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Bottom" Margin="24,0,0,6">
+                    <TextBlock x:Name="ProgressText" Text="0 / 30" Style="{StaticResource MonoMetaTextStyle}" />
+                    <Grid Width="180" Height="2" Background="{StaticResource LineBrush}" VerticalAlignment="Center">
+                        <Border x:Name="ProgressFill" HorizontalAlignment="Left" Width="0" Background="{StaticResource AccentBrush}" />
+                    </Grid>
+                </StackPanel>
+            </Grid>
+
+            <!-- 筛选 -->
+            <Grid>
+                <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="3"
+                        HorizontalAlignment="Left" Height="28">
+                    <StackPanel Orientation="Horizontal">
+                        <Button x:Name="FilterAllButton" Content="全部" Tag="all" Height="26" Padding="12,0"
+                                Style="{StaticResource FlatButtonStyle}" Click="Filter_Click" />
+                        <Rectangle Width="1" Fill="{StaticResource LineBrush}" />
+                        <Button x:Name="FilterUndoneButton" Content="未完成" Tag="undone" Height="26" Padding="12,0"
+                                Style="{StaticResource FlatButtonStyle}" Click="Filter_Click" />
+                    </StackPanel>
+                </Border>
+                <TextBlock Text="按章节 · 默认顺序" Style="{StaticResource MonoMetaTextStyle}"
+                           HorizontalAlignment="Right" VerticalAlignment="Center" />
+            </Grid>
+
+            <!-- 章节 + 关卡行（代码生成） -->
+            <StackPanel x:Name="ChaptersHost" Spacing="32" />
 
         </StackPanel>
     </ScrollViewer>

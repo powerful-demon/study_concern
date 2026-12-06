@@ -40,6 +40,8 @@ build.cmd
 - [x] 五个导航项能切换页面（`smoke.cmd` 实测 `SMOKE PASS`）
 - [x] W2：接入 SQLite、今日页真实数据
 - [x] W3：30 关学习路径 + 关卡阅读器（正文 / 可运行示例 / 来源折叠区）
+- [x] W3.5：深夜终端界面（自定义标题栏 + 窄导航 + 5 页重排）
+- [x] W4：实验室（Monaco 本地打包 + 运行 + 本机降级）、阅读器→完成闭环
 
 ## W2：SQLite 与今日页
 
@@ -70,6 +72,26 @@ build.cmd
 1. `smoke learn-page 2章/30关 完成=…` —— 验证学习页真的从 SQLite 读出了 30 关；
 2. `smoke level-reader id=c.var-01 正文=309字 代码=245字 来源=2 进度=reading` —— 验证阅读器正文/示例/来源区真的加载了。
 
+## W3.5：深夜终端界面
+
+- 设计原型在仓库根 `design/hongji-inn/`：5 屏 HTML（今日/学习/阅读器/实验室/题集）+ `design-system.html`；只用于对照，不是运行时代码
+- WinUI 落地：`Styles/Theme.xaml`（颜色/字号/间距/按钮模板）+ 自定义标题栏（`ExtendsContentIntoTitleBar` + `SetTitleBar`）+ 56 px 窄导航 + 24 px 状态栏
+- 五个页面按原型重排：今日仪表盘、学习目录、阅读器双栏、实验室左右工作台、题集/我的占位也统一到深色
+- 字体：界面用系统字；代码/数字用 Consolas。原型里的 JetBrains Mono 因网络限制没能下载 TTF，暂不打包（设计稿仍是 JetBrains）
+- 按钮是自定义 ControlTemplate（`FlatButtonStyle` + 派生），悬停用白色叠层，主/次/静默只换底色
+
+## W4：实验室（Monaco + 运行）
+
+- `wwwroot/lab.html` + `wwwroot/monaco-editor/min`（13.4 MB，本地打包，不走 CDN），csproj 里 `Content Include="wwwroot\**"` 随发布复制
+- `Views/LabPage.xaml`：左侧题目/期望输出、顶部工具条、中间 WebView2；消息走 `CoreWebView2.WebMessageReceived` / `PostWebMessageAsJson`，Ctrl+Enter 运行
+- 运行：优先本机 Docker（`--network none --user --read-only --memory 256m --cpus 1 --pids-limit 64`、10 s 启动超时）；Docker 权限/镜像/守护进程不可用时**明确提示后降级本机 gcc**（LB-5，不静默），程序运行 5 s 超时、输出截断 64 KB
+- 阅读器「运行」带着 levelId 进实验室；输出与 `runnable.expected_output` 一致 → `MarkLevelDone` + `daily_usage.levels_done +1`，回阅读器即「已完成」（PT-8 闭环）
+- 实测（受限环境）：本机 gcc 编译 + 运行 694 ms，输出与期望一致，`c.var-01` 自动完成；Docker 因管道权限不可用（需 `docker-users` 或提权）
+- **WebView2 在本次 DSH 沙箱里起不来**：`CoreWebView2Initialized` 报 `0x8000FFFF`，进程是 Low Mandatory Level；用同一沙箱重跑 A2 原始 demo 复现同样错误（A2 当年是在 High Mandatory Level 下通过的）。因此实验室做了**显式降级**：起不来就切本机编辑器并在界面上写明原因，Monaco 路径需在正常桌面（双击 `run.cmd`）验证
+- 种子内容升到 v3（缩短占位正文首段，今日页推荐占位关时不至于显示一大段技术说明）
+
+**冒烟测试新增**：`smoke lab-web level=… 编辑器=web|native …`。WebView2 或本机编辑器任一可用即通过；日志会写清用的是哪条链路。
+
 ## 踩过的坑
 
 - **NavigationViewItem 的 `Icon` 只接受 `Symbol` 枚举里的名字**：`Book`、`Code` 都不存在，XAML 会在运行时抛 `XamlParseException`，编译期不报错。合法例子：`Home`、`Library`、`Keyboard`、`List`、`Contact`。
@@ -77,3 +99,8 @@ build.cmd
 - **纵向 `ScrollViewer` 里的 `StackPanel` 会收缩到内容宽度**：行卡片看起来只占半屏、和标题不对齐。`ScrollViewer` 在滚动方向按无限宽测量，Grid 的星列也撑不开。做法是给内容栏显式设宽（`LearnPage.UpdateContentWidth()` / `LevelPage.UpdateContentWidth()`：`min(最大阅读宽, ActualWidth)`），并在 `SizeChanged` 时更新。
 - **日志可能不在 `%LOCALAPPDATA%`**：受限环境写不进时 `Logging` 回退到 `publish\out\`。`smoke.cmd` 现在两处都查，只认带 `SMOKE PASS` 的那份日志。
 - **NavigationView 再点已选中项不会触发 `SelectionChanged`**：从阅读器想点「学习」回列表，需要同时处理 `ItemInvoked`（已加）。
+- **WebView2 在低完整性/受限进程里会 `0x8000FFFF`**：用户数据目录不可写只是其中一种原因；DSH 沙箱把进程降为 Low Mandatory Level 后，A2 原始 demo 也会失败。排查顺序：`CoreWebView2Initialized` 先记异常 → 用 `WEBVIEW2_USER_DATA_FOLDER` 指到可写目录 → 仍失败就显式降级，不要静默。正常桌面（Explorer 双击）下 WebView2 可用。
+- **`TextBox` 没有 `LineHeight` 属性**：写了 XAML 编译会静默失败（只报 MSB3073，没有行号），删掉就好。
+- **`CoreWebView2Environment.CreateAsync` 在 WinUI 投影里没有 2/3 参重载**：别照 Win32 SDK 的写法抄；用控件默认初始化或环境变量。
+- **含 `wwwroot` 的 Content 会让 PRI 生成器报 qualifier/neutral resource 警告**：不影响运行，WebView2 是从磁盘读文件，不是走 PRI。
+- **受限环境里 Docker 命名管道也会拒绝**：`docker` 命令直接 `permission denied`；实验室会明确显示「Docker 不可用 · 本机 gcc」，这是预期降级，不是 bug。

@@ -3,9 +3,112 @@
     x:Class="HongJiInn.Desktop.Views.LabPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <StackPanel Padding="32" Spacing="12">
-        <TextBlock Text="实验室" Style="{StaticResource TitleTextBlockStyle}" />
-        <TextBlock Text="W4–W5 实现：WebView2 + Monaco（本地打包）+ 运行按钮 + Docker 判题回显。" Opacity="0.75" TextWrapping="Wrap" />
-        <TextBlock Text="复用 A2 demo：apps/desktop-win 的判题参数与 Monaco 页面直接迁移。" Opacity="0.5" TextWrapping="Wrap" />
-    </StackPanel>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="300" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- 题目 / 说明 -->
+        <Border Grid.Column="0" Background="{StaticResource BgRailBrush}"
+                BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,1,0">
+            <ScrollViewer>
+                <StackPanel x:Name="BriefHost" Padding="20,20,20,32" Spacing="16" />
+            </ScrollViewer>
+        </Border>
+
+        <!-- 工具条 + Monaco -->
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="44" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Grid Grid.Row="0" Background="{StaticResource SurfaceBrush}" Padding="16,0">
+                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Button x:Name="LangButton" Style="{StaticResource GhostButtonStyle}" Height="26" Padding="10,0">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="C" FontFamily="{StaticResource MonoFont}" FontSize="11" />
+                            <TextBlock Text="· gcc 13" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                                       Foreground="{StaticResource MutedBrush}" />
+                            <FontIcon Glyph="&#xE70D;" FontSize="9" Foreground="{StaticResource MutedBrush}" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="RunButton" Style="{StaticResource PrimaryButtonStyle}" Height="28" Padding="12,0"
+                            Click="RunButton_Click" AutomationProperties.AutomationId="LabRunButton">
+                        <Button.KeyboardAccelerators>
+                            <KeyboardAccelerator Key="Enter" Modifiers="Control" />
+                        </Button.KeyboardAccelerators>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon Glyph="&#xE768;" FontSize="10" Foreground="{StaticResource WhiteBrush}" />
+                            <TextBlock Text="运行" FontSize="12" />
+                        </StackPanel>
+                    </Button>
+                    <TextBlock Text="Ctrl+Enter" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                               Foreground="{StaticResource FaintBrush}" VerticalAlignment="Center" />
+                    <Button x:Name="ResetButton" Style="{StaticResource IconButtonStyle}" Click="ResetButton_Click"
+                            ToolTipService.ToolTip="重置为初始代码">
+                        <FontIcon Glyph="&#xE72C;" FontSize="13" Foreground="{StaticResource MutedBrush}" />
+                    </Button>
+                </StackPanel>
+
+                <TextBlock x:Name="ToolbarStatus" Text="本地 Docker · 5 s 超时 · 256 MB"
+                           Style="{StaticResource MonoMetaTextStyle}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                <Rectangle Height="1" Fill="{StaticResource LineBrush}" VerticalAlignment="Bottom" />
+            </Grid>
+
+            <Grid Grid.Row="1">
+                <WebView2 x:Name="Web" />
+
+                <!-- WebView2 不可用时的显式降级：本机编辑器 + 输出，不静默 -->
+                <Grid x:Name="NativeEditorHost" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="156" />
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Background="#FF080A0D">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource LineBrush}"
+                                BorderThickness="0,0,0,1" Padding="12,6">
+                            <TextBlock x:Name="NativeFallbackBanner" FontSize="11" TextWrapping="Wrap"
+                                       Foreground="{StaticResource WarnBrush}"
+                                       Text="WebView2 不可用：已降级本机编辑器（Monaco 在正常桌面环境启用）" />
+                        </Border>
+                        <TextBox x:Name="NativeEditor" Grid.Row="1" AcceptsReturn="True" TextWrapping="NoWrap"
+                                 FontFamily="{StaticResource MonoFont}" FontSize="13"
+                                 Background="#FF080A0D" Foreground="{StaticResource TextBrush}" BorderThickness="0"
+                                 Padding="12,10" IsSpellCheckEnabled="False"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                 ScrollViewer.VerticalScrollBarVisibility="Auto" />
+                    </Grid>
+
+                    <Border Grid.Row="1" Background="{StaticResource BgBarBrush}"
+                            BorderBrush="{StaticResource LineStrongBrush}" BorderThickness="0,1,0,0">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="34" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <Grid Padding="12,0">
+                                <TextBlock Text="输出" FontSize="12" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" />
+                                <TextBlock x:Name="NativeOutputStatus" Style="{StaticResource MonoMetaTextStyle}"
+                                           HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            </Grid>
+                            <ScrollViewer Grid.Row="1">
+                                <TextBlock x:Name="NativeOutputText" Padding="14,10" TextWrapping="Wrap"
+                                           FontFamily="{StaticResource MonoFont}" FontSize="12.5" LineHeight="22"
+                                           Foreground="{StaticResource TextBrush}" IsTextSelectionEnabled="True"
+                                           Text="点「运行」编译并执行当前代码（本机 gcc，5 s 超时）。" />
+                            </ScrollViewer>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Grid>
+        </Grid>
+    </Grid>
 </Page>

@@ -10,13 +10,13 @@ namespace HongJiInn.Desktop.Views;
 /// <summary>
 /// 极简 Markdown 渲染：只覆盖关卡正文会用到的子集——
 /// 标题、段落、无序列表、引用、粗体、行内代码、围栏代码块、链接。
-///
-/// 不引第三方 Markdown 库：首版要离线、正文 ≤600 字（PT-6），这点需求不值得多一个依赖。
-/// 正文颜色不写死，靠 Opacity 适配深/浅色主题。
+/// 不引第三方库：正文 ≤600 字（PT-6），离线优先。
 /// </summary>
 internal static class MarkdownLite
 {
     private static readonly FontFamily Mono = new("Consolas");
+
+    private static Brush R(string key) => (Brush)Application.Current.Resources[key];
 
     public static void RenderInto(Panel host, string markdown)
     {
@@ -60,82 +60,87 @@ internal static class MarkdownLite
             var text = line.Trim();
             if (text.Length == 0) continue;
 
-            if (text.StartsWith("### ", StringComparison.Ordinal)) host.Children.Add(Heading(text[4..], 15));
-            else if (text.StartsWith("## ", StringComparison.Ordinal)) host.Children.Add(Heading(text[3..], 17));
-            else if (text.StartsWith("# ", StringComparison.Ordinal)) host.Children.Add(Heading(text[2..], 21));
+            if (text.StartsWith("### ", StringComparison.Ordinal)) host.Children.Add(Heading(text[4..], 14));
+            else if (text.StartsWith("## ", StringComparison.Ordinal)) host.Children.Add(Heading(text[3..], 16));
+            else if (text.StartsWith("# ", StringComparison.Ordinal)) host.Children.Add(Heading(text[2..], 20));
             else if (text.StartsWith("- ", StringComparison.Ordinal) || text.StartsWith("* ", StringComparison.Ordinal)) host.Children.Add(Bullet(text[2..]));
             else if (text.StartsWith("> ", StringComparison.Ordinal)) host.Children.Add(Quote(text[2..]));
             else host.Children.Add(Paragraph(text));
         }
 
-        // 正文末尾没收围栏时也把代码渲染出来，别把内容吞掉
         if (inCode && codeLines.Count > 0) host.Children.Add(CodeBlock(codeLines, codeLang));
     }
 
     private static TextBlock Heading(string text, double fontSize)
     {
-        var tb = new TextBlock
+        var block = new TextBlock
         {
             FontSize = fontSize,
             FontWeight = FontWeights.SemiBold,
+            Foreground = R("TextStrongBrush"),
             TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 6, 0, 0),
+            Margin = new Thickness(0, 10, 0, 0),
         };
-        AddInlines(tb, text);
-        return tb;
+        AddInlines(block, text);
+        return block;
     }
 
     private static TextBlock Paragraph(string text, double opacity = 1)
     {
-        var tb = new TextBlock
+        var block = new TextBlock
         {
+            FontSize = 16,
+            LineHeight = 28,
+            Foreground = R("TextBrush"),
             TextWrapping = TextWrapping.Wrap,
             IsTextSelectionEnabled = true,
-            LineHeight = 24,
             Opacity = opacity,
         };
-        AddInlines(tb, text);
-        return tb;
+        AddInlines(block, text);
+        return block;
     }
 
     private static TextBlock Bullet(string text)
     {
-        var tb = new TextBlock
+        var block = new TextBlock
         {
+            FontSize = 16,
+            LineHeight = 28,
+            Foreground = R("TextBrush"),
             TextWrapping = TextWrapping.Wrap,
             IsTextSelectionEnabled = true,
-            LineHeight = 24,
             Margin = new Thickness(8, 0, 0, 0),
         };
-        tb.Inlines.Add(new Run { Text = "•  " });
-        AddInlines(tb, text);
-        return tb;
+        block.Inlines.Add(new Run { Text = "•  ", Foreground = R("AccentBrush") });
+        AddInlines(block, text);
+        return block;
     }
 
     private static UIElement Quote(string text)
     {
         var border = new Border
         {
-            BorderBrush = new SolidColorBrush(Color.FromArgb(0x40, 0x80, 0x80, 0x80)),
-            BorderThickness = new Thickness(3, 0, 0, 0),
+            BorderBrush = R("LineStrongBrush"),
+            BorderThickness = new Thickness(2, 0, 0, 0),
             Padding = new Thickness(12, 0, 0, 0),
         };
-        var tb = new TextBlock
+        var block = new TextBlock
         {
-            TextWrapping = TextWrapping.Wrap,
-            FontStyle = Windows.UI.Text.FontStyle.Italic,
-            Opacity = 0.85,
-            IsTextSelectionEnabled = true,
+            FontSize = 14,
             LineHeight = 24,
+            Foreground = R("MutedBrush"),
+            TextWrapping = TextWrapping.Wrap,
+            IsTextSelectionEnabled = true,
+            FontStyle = Windows.UI.Text.FontStyle.Italic,
         };
-        AddInlines(tb, text);
-        border.Child = tb;
+        AddInlines(block, text);
+        border.Child = block;
         return border;
     }
 
     private static UIElement CodeBlock(List<string> lines, string lang)
     {
-        var panel = new StackPanel { Spacing = 6 };
+        var panel = new StackPanel { Spacing = 6, Margin = new Thickness(0, 4, 0, 8) };
 
         if (!string.IsNullOrWhiteSpace(lang))
         {
@@ -143,7 +148,7 @@ internal static class MarkdownLite
             {
                 Text = lang.ToUpperInvariant(),
                 FontSize = 11,
-                Opacity = 0.5,
+                Foreground = R("MutedBrush"),
                 FontFamily = Mono,
             });
         }
@@ -152,7 +157,9 @@ internal static class MarkdownLite
         {
             Text = TrimBlankEdges(lines),
             FontFamily = Mono,
-            FontSize = 13,
+            FontSize = 12.5,
+            LineHeight = 22,
+            Foreground = new SolidColorBrush(Color.FromArgb(0xFF, 0xD7, 0xD3, 0xCC)),
             IsTextSelectionEnabled = true,
             TextWrapping = TextWrapping.NoWrap,
         };
@@ -168,10 +175,10 @@ internal static class MarkdownLite
 
         panel.Children.Add(new Border
         {
-            Background = new SolidColorBrush(Color.FromArgb(0x1F, 0x80, 0x80, 0x80)),
-            BorderBrush = new SolidColorBrush(Color.FromArgb(0x33, 0x80, 0x80, 0x80)),
+            Background = new SolidColorBrush(Color.FromArgb(0xFF, 0x08, 0x0A, 0x0D)),
+            BorderBrush = R("LineStrongBrush"),
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(6),
+            CornerRadius = new CornerRadius(4),
             Padding = new Thickness(14, 10, 14, 10),
             Child = scroll,
         });
@@ -189,7 +196,7 @@ internal static class MarkdownLite
     }
 
     /// <summary>解析 **粗体**、`行内代码`、[文字](链接) 三种行内标记。</summary>
-    private static void AddInlines(TextBlock tb, string text)
+    private static void AddInlines(TextBlock block, string text)
     {
         var plain = new System.Text.StringBuilder();
         var i = 0;
@@ -197,7 +204,7 @@ internal static class MarkdownLite
         void FlushPlain()
         {
             if (plain.Length == 0) return;
-            tb.Inlines.Add(new Run { Text = plain.ToString() });
+            block.Inlines.Add(new Run { Text = plain.ToString() });
             plain.Clear();
         }
 
@@ -209,7 +216,7 @@ internal static class MarkdownLite
                 if (end > i + 2)
                 {
                     FlushPlain();
-                    tb.Inlines.Add(new Bold { Inlines = { new Run { Text = text[(i + 2)..end] } } });
+                    block.Inlines.Add(new Bold { Inlines = { new Run { Text = text[(i + 2)..end] } } });
                     i = end + 2;
                     continue;
                 }
@@ -221,7 +228,13 @@ internal static class MarkdownLite
                 if (end > i + 1)
                 {
                     FlushPlain();
-                    tb.Inlines.Add(new Run { Text = text[(i + 1)..end], FontFamily = Mono });
+                    block.Inlines.Add(new Run
+                    {
+                        Text = text[(i + 1)..end],
+                        FontFamily = Mono,
+                        FontSize = 14,
+                        Foreground = R("TextStrongBrush"),
+                    });
                     i = end + 1;
                     continue;
                 }
@@ -240,9 +253,9 @@ internal static class MarkdownLite
                         if (Uri.TryCreate(url, UriKind.Absolute, out var uri))
                         {
                             FlushPlain();
-                            var link = new Hyperlink { NavigateUri = uri };
+                            var link = new Hyperlink { NavigateUri = uri, Foreground = R("AccentTextBrush") };
                             link.Inlines.Add(new Run { Text = label });
-                            tb.Inlines.Add(link);
+                            block.Inlines.Add(link);
                             i = closeParen + 1;
                             continue;
                         }

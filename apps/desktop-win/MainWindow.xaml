@@ -5,23 +5,118 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Title="红极客栈">
 
-    <NavigationView
-        x:Name="Nav"
-        IsBackButtonVisible="Collapsed"
-        IsSettingsVisible="False"
-        PaneDisplayMode="Left"
-        OpenPaneLength="180"
-        SelectionChanged="Nav_SelectionChanged"
-        ItemInvoked="Nav_ItemInvoked">
+    <Grid Background="{StaticResource BgBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="40" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="24" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="56" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
 
-        <NavigationView.MenuItems>
-            <NavigationViewItem x:Name="NavToday" Content="今日" Tag="today" Icon="Home" />
-            <NavigationViewItem x:Name="NavLearn" Content="学习" Tag="learn" Icon="Library" />
-            <NavigationViewItem x:Name="NavLab" Content="实验室" Tag="lab" Icon="Keyboard" />
-            <NavigationViewItem x:Name="NavProblems" Content="题集" Tag="problems" Icon="List" />
-            <NavigationViewItem x:Name="NavProfile" Content="我的" Tag="profile" Icon="Contact" />
-        </NavigationView.MenuItems>
+        <!-- 自定义标题栏：右侧 138px 留给系统窗口按钮 -->
+        <Grid x:Name="TitleBarRegion" Grid.Row="0" Grid.ColumnSpan="2"
+              Background="{StaticResource BgBarBrush}" Padding="16,0,146,0">
+            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <Border Width="13" Height="13" Background="{StaticResource AccentBrush}">
+                    <Border Width="7" Height="7" BorderBrush="#D90A0C0F" BorderThickness="1"
+                            HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <TextBlock Text="红极客栈" FontSize="13" FontWeight="SemiBold" CharacterSpacing="40"
+                           Foreground="{StaticResource TextStrongBrush}" VerticalAlignment="Center" />
+                <Rectangle Width="1" Height="14" Fill="{StaticResource LineStrongBrush}" VerticalAlignment="Center" />
+                <TextBlock x:Name="PageLabel" Text="今日" FontSize="12"
+                           Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" />
+            </StackPanel>
+            <TextBlock Text="本地 · 无服务端" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                       Foreground="{StaticResource FaintBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+            <Rectangle Height="1" Fill="{StaticResource LineBrush}" VerticalAlignment="Bottom" />
+        </Grid>
 
-        <Frame x:Name="ContentFrame" />
-    </NavigationView>
+        <!-- 左侧窄导航 -->
+        <Grid Grid.Row="1" Grid.Column="0" Background="{StaticResource BgRailBrush}">
+            <Rectangle Width="1" Fill="{StaticResource LineBrush}" HorizontalAlignment="Right" />
+            <StackPanel x:Name="NavPanel" Spacing="6" Padding="0,12,0,0">
+                <Grid x:Name="NavTodayItem" Height="40">
+                    <Border x:Name="NavTodayIndicator" Width="2" HorizontalAlignment="Left"
+                            Background="{StaticResource AccentBrush}" Opacity="0" />
+                    <Button x:Name="NavTodayButton" Tag="today" Style="{StaticResource RailButtonStyle}"
+                            HorizontalAlignment="Center" Click="Nav_Click" ToolTipService.ToolTip="今日"
+                            AutomationProperties.AutomationId="NavToday">
+                        <FontIcon x:Name="NavTodayIcon" Glyph="&#xE787;" FontSize="17"
+                                  FontFamily="Segoe MDL2 Assets" />
+                    </Button>
+                </Grid>
+                <Grid x:Name="NavLearnItem" Height="40">
+                    <Border x:Name="NavLearnIndicator" Width="2" HorizontalAlignment="Left"
+                            Background="{StaticResource AccentBrush}" Opacity="0" />
+                    <Button x:Name="NavLearnButton" Tag="learn" Style="{StaticResource RailButtonStyle}"
+                            HorizontalAlignment="Center" Click="Nav_Click" ToolTipService.ToolTip="学习"
+                            AutomationProperties.AutomationId="NavLearn">
+                        <FontIcon x:Name="NavLearnIcon" Glyph="&#xE8F1;" FontSize="17"
+                                  FontFamily="Segoe MDL2 Assets" />
+                    </Button>
+                </Grid>
+                <Grid x:Name="NavLabItem" Height="40">
+                    <Border x:Name="NavLabIndicator" Width="2" HorizontalAlignment="Left"
+                            Background="{StaticResource AccentBrush}" Opacity="0" />
+                    <Button x:Name="NavLabButton" Tag="lab" Style="{StaticResource RailButtonStyle}"
+                            HorizontalAlignment="Center" Click="Nav_Click" ToolTipService.ToolTip="实验室"
+                            AutomationProperties.AutomationId="NavLab">
+                        <FontIcon x:Name="NavLabIcon" Glyph="&#xE943;" FontSize="17"
+                                  FontFamily="Segoe MDL2 Assets" />
+                    </Button>
+                </Grid>
+                <Grid x:Name="NavProblemsItem" Height="40">
+                    <Border x:Name="NavProblemsIndicator" Width="2" HorizontalAlignment="Left"
+                            Background="{StaticResource AccentBrush}" Opacity="0" />
+                    <Button x:Name="NavProblemsButton" Tag="problems" Style="{StaticResource RailButtonStyle}"
+                            HorizontalAlignment="Center" Click="Nav_Click" ToolTipService.ToolTip="题集"
+                            AutomationProperties.AutomationId="NavProblems">
+                        <FontIcon x:Name="NavProblemsIcon" Glyph="&#xE8FD;" FontSize="17"
+                                  FontFamily="Segoe MDL2 Assets" />
+                    </Button>
+                </Grid>
+                <Grid x:Name="NavProfileItem" Height="40">
+                    <Border x:Name="NavProfileIndicator" Width="2" HorizontalAlignment="Left"
+                            Background="{StaticResource AccentBrush}" Opacity="0" />
+                    <Button x:Name="NavProfileButton" Tag="profile" Style="{StaticResource RailButtonStyle}"
+                            HorizontalAlignment="Center" Click="Nav_Click" ToolTipService.ToolTip="我的"
+                            AutomationProperties.AutomationId="NavProfile">
+                        <FontIcon x:Name="NavProfileIcon" Glyph="&#xE77B;" FontSize="17"
+                                  FontFamily="Segoe MDL2 Assets" />
+                    </Button>
+                </Grid>
+            </StackPanel>
+        </Grid>
+
+        <Frame x:Name="ContentFrame" Grid.Row="1" Grid.Column="1" />
+
+        <!-- 底部状态栏 -->
+        <Grid Grid.Row="2" Grid.ColumnSpan="2" Background="{StaticResource BgBarBrush}">
+            <Rectangle Height="1" Fill="{StaticResource LineBrush}" VerticalAlignment="Top" />
+            <Grid Padding="16,0,16,0">
+                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Ellipse Width="6" Height="6" Fill="{StaticResource OkBrush}" />
+                    <TextBlock Text="本地就绪" FontSize="11" Foreground="{StaticResource MutedBrush}" />
+                    <Rectangle Width="1" Height="10" Fill="{StaticResource LineStrongBrush}" />
+                    <TextBlock Text="SQLite" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                               Foreground="{StaticResource MutedBrush}" />
+                    <Rectangle Width="1" Height="10" Fill="{StaticResource LineStrongBrush}" />
+                    <Ellipse x:Name="DockerDot" Width="6" Height="6" Fill="{StaticResource WarnBrush}" />
+                    <TextBlock x:Name="DockerText" Text="Docker 未检测" FontSize="11"
+                               Foreground="{StaticResource MutedBrush}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <TextBlock x:Name="FooterCounts" Text="30 关 · 0 题" FontFamily="{StaticResource MonoFont}"
+                               FontSize="11" Foreground="{StaticResource MutedBrush}" />
+                    <Rectangle Width="1" Height="10" Fill="{StaticResource LineStrongBrush}" />
+                    <TextBlock Text="v0.7.0" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                               Foreground="{StaticResource MutedBrush}" />
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Grid>
 </Window>

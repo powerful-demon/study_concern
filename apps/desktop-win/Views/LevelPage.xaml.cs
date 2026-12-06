@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Navigation;
+using Microsoft.UI.Xaml.Shapes;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.UI;
 
@@ -11,16 +12,18 @@ namespace HongJiInn.Desktop.Views;
 
 /// <summary>
 /// 关卡阅读器（PT-6/PT-7）：正文、可运行示例、底部「参考 N 个来源」折叠区。
-/// 打开即把进度记为 reading；done 要等跑通示例（W4 实验室接入）才会写入，不在这里假装完成。
+/// 打开即记 reading；点「运行」进入实验室，跑通示例并与期望输出一致后由实验室标 done。
 /// </summary>
 public sealed partial class LevelPage : Page
 {
-    /// <summary>冒烟测试读取的加载结果，格式见 LoadLevel 末尾。</summary>
     public string SmokeSummary { get; private set; } = "(未加载)";
 
     public bool SmokeOk { get; private set; }
 
     private string _levelId = string.Empty;
+    private string? _prevId;
+    private string? _nextId;
+    private string? _nextTitle;
 
     public LevelPage()
     {
@@ -28,11 +31,27 @@ public sealed partial class LevelPage : Page
         SizeChanged += (_, _) => UpdateContentWidth();
     }
 
-    /// <summary>阅读栏宽：最多 820，窗口更窄时跟着缩。</summary>
     private void UpdateContentWidth()
     {
-        if (ActualWidth <= 0) return;
-        ContentColumn.Width = Math.Min(820, ActualWidth);
+        if (ActualWidth > 0) ContentColumn.Width = Math.Min(1040, ActualWidth);
+    }
+
+    private static Brush R(string key) => (Brush)Application.Current.Resources[key];
+
+    private static FontFamily Mono => (FontFamily)Application.Current.Resources["MonoFont"];
+
+    private static TextBlock Text(string text, double size, string brushKey, bool mono = false, bool wrap = false)
+    {
+        var block = new TextBlock
+        {
+            Text = text,
+            FontSize = size,
+            Foreground = R(brushKey),
+            TextWrapping = wrap ? TextWrapping.Wrap : TextWrapping.NoWrap,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        if (mono) block.FontFamily = Mono;
+        return block;
     }
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
@@ -59,9 +78,10 @@ public sealed partial class LevelPage : Page
                 return;
             }
 
-            MetaText.Text = $"{level.ChapterTitle} · {level.Node}";
+            MetaText.Text = $"{level.ChapterTitle} · {level.Node.ToUpperInvariant()}";
             TitleText.Text = level.Title;
-            PlaceholderBar.IsOpen = level.IsPlaceholder;
+            ArticleMeta.Text = $"正文 {level.BodyMd.Length} 字   /   预计 8 分钟";
+            PlaceholderBanner.Visibility = level.IsPlaceholder ? Visibility.Visible : Visibility.Collapsed;
 
             BodyHost.Children.Clear();
             MarkdownLite.RenderInto(BodyHost, level.BodyMd);
@@ -69,17 +89,28 @@ public sealed partial class LevelPage : Page
             var runnable = Runnable.Parse(level.RunnableJson);
             CodeLang.Text = runnable.Lang;
             CodeText.Text = runnable.Code;
+            CodeGutter.Text = BuildGutter(runnable.Code);
             ExpectedText.Text = runnable.ExpectedOutput;
-            ExpectedHost.Visibility = string.IsNullOrWhiteSpace(runnable.ExpectedOutput)
+            ExpectedBlock.Visibility = string.IsNullOrWhiteSpace(runnable.ExpectedOutput)
                 ? Visibility.Collapsed
                 : Visibility.Visible;
 
             var sources = Database.GetLevelSources(_levelId);
+            ArticleMeta.Text += $"   /   来源 {sources.Count} 个";
             RenderSources(sources);
 
             Database.MarkLevelReading(_levelId);
             var progress = Database.GetLevelProgress(_levelId);
-            StatusText.Text = $"当前进度：{ProgressLabel(progress)}　·　正文 {level.BodyMd.Length} 字　·　来源 {sources.Count} 个";
+
+            var (prev, next) = Database.GetAdjacentLevelIds(_levelId);
+            _prevId = prev;
+            _nextId = next;
+            _nextTitle = next is null ? null : Database.GetLevelDetail(next)?.Title;
+            PrevButton.IsEnabled = prev is not null;
+            NextButton.IsEnabled = next is not null;
+
+            BuildCompletion(progress);
+            BuildAside(level, sources.Count, progress, runnable);
 
             SmokeOk = level.BodyMd.Trim().Length > 0 && runnable.Code.Trim().Length > 0;
             SmokeSummary = $"id={_levelId} 正文={level.BodyMd.Length}字 代码={runnable.Code.Length}字 来源={sources.Count} 进度={progress}";
@@ -92,14 +123,50 @@ public sealed partial class LevelPage : Page
         }
     }
 
+    private static string BuildGutter(string code)
+    {
+        var count = Math.Max(1, code.TrimEnd().Split('\n').Length);
+        return string.Join("\n", Enumerable.Range(1, count));
+    }
+
     private static string ProgressLabel(string progress) => progress switch
     {
         "done" => "已完成",
-        "reading" => "进行中",
+        "reading" => "进行中 · 已读正文",
         _ => "未开始",
     };
 
-    /// <summary>PT-7：底部折叠区显示「参考 N 个来源」，0 条时给出解释而不是空白。</summary>
+    private void BuildCompletion(string progress)
+    {
+        CompletionHost.Children.Clear();
+        var done = progress == "done";
+        CompletionHost.Children.Add(Step("读正文", true));
+        CompletionHost.Children.Add(Step("跑示例", done));
+        CompletionHost.Children.Add(Step("完成", done));
+
+        CompletionHost.Children.Add(new TextBlock
+        {
+            Text = done ? "本关已完成" : "读完正文 + 跑通示例后完成",
+            FontSize = 12,
+            Foreground = R("MutedBrush"),
+            VerticalAlignment = VerticalAlignment.Center,
+        });
+    }
+
+    private UIElement Step(string label, bool done)
+    {
+        var panel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
+        panel.Children.Add(new FontIcon
+        {
+            Glyph = done ? "\uE73E" : "\uE739",
+            FontSize = 12,
+            Foreground = done ? R("OkBrush") : R("FaintBrush"),
+            VerticalAlignment = VerticalAlignment.Center,
+        });
+        panel.Children.Add(Text(label, 12, done ? "TextBrush" : "MutedBrush"));
+        return panel;
+    }
+
     private void RenderSources(List<Database.LevelSourceInfo> sources)
     {
         SourcesHeader.Text = $"参考 {sources.Count} 个来源";
@@ -107,62 +174,134 @@ public sealed partial class LevelPage : Page
 
         if (sources.Count == 0)
         {
-            SourcesHost.Children.Add(new TextBlock
-            {
-                Text = "本关还没有录入来源。正式内容在 W7–W8 终审时会补齐至少 2 条（讲法参考 + 事实核对），现在显示 0 是正常的。",
-                TextWrapping = TextWrapping.Wrap,
-                FontSize = 13,
-                Opacity = 0.65,
-            });
+            SourcesHost.Children.Add(Text(
+                "本关还没有录入来源。正式内容在 W7–W8 终审时会补齐至少 2 条（讲法参考 + 事实核对），现在显示 0 是正常的。",
+                12, "MutedBrush", wrap: true));
             return;
         }
 
         foreach (var source in sources)
         {
-            var panel = new StackPanel { Spacing = 4 };
+            var panel = new StackPanel { Spacing = 4, Padding = new Thickness(0, 12, 0, 12) };
 
             var titleRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-            titleRow.Children.Add(new TextBlock
-            {
-                Text = source.Title,
-                FontSize = 14,
-                TextWrapping = TextWrapping.Wrap,
-                VerticalAlignment = VerticalAlignment.Center,
-            });
+            titleRow.Children.Add(Text(source.Title, 12, "TextBrush", wrap: true));
             titleRow.Children.Add(new Border
             {
-                Background = new SolidColorBrush(Color.FromArgb(0x1F, 0x80, 0x80, 0x80)),
-                CornerRadius = new CornerRadius(4),
-                Padding = new Thickness(6, 1, 6, 1),
+                BorderBrush = R("LineBrush"),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(2),
+                Padding = new Thickness(4, 0, 4, 0),
                 VerticalAlignment = VerticalAlignment.Center,
-                Child = new TextBlock { Text = source.UsedFor, FontSize = 11, Opacity = 0.75 },
+                Child = new TextBlock
+                {
+                    Text = source.UsedFor,
+                    FontSize = 10,
+                    FontFamily = Mono,
+                    Foreground = R("MutedBrush"),
+                },
             });
             panel.Children.Add(titleRow);
 
             if (Uri.TryCreate(source.Url, UriKind.Absolute, out var uri))
             {
-                panel.Children.Add(new HyperlinkButton
+                var link = new HyperlinkButton
                 {
                     Content = source.Url,
                     NavigateUri = uri,
-                    FontSize = 12,
                     Padding = new Thickness(0),
                     HorizontalAlignment = HorizontalAlignment.Left,
-                });
+                    FontFamily = Mono,
+                    FontSize = 11,
+                    Foreground = R("AccentTextBrush"),
+                };
+                panel.Children.Add(link);
             }
             else
             {
-                panel.Children.Add(new TextBlock
-                {
-                    Text = source.Url,
-                    FontSize = 12,
-                    Opacity = 0.6,
-                    TextWrapping = TextWrapping.Wrap,
-                });
+                panel.Children.Add(Text(source.Url, 11, "MutedBrush", mono: true, wrap: true));
             }
 
-            SourcesHost.Children.Add(panel);
+            SourcesHost.Children.Add(new Border
+            {
+                BorderBrush = R("LineBrush"),
+                BorderThickness = new Thickness(0, 0, 0, 1),
+                Child = panel,
+            });
         }
+    }
+
+    private void BuildAside(Database.LevelDetail level, int sourceCount, string progress, Runnable runnable)
+    {
+        AsideHost.Children.Clear();
+
+        var cap = Text("本关进度", 11, "MutedBrush", mono: true);
+        cap.CharacterSpacing = 120;
+        AsideHost.Children.Add(cap);
+
+        var status = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 12, 0, 8) };
+        status.Children.Add(new Ellipse
+        {
+            Width = 6,
+            Height = 6,
+            Fill = progress == "done" ? R("OkBrush") : progress == "reading" ? R("AccentBrush") : R("FaintBrush"),
+            VerticalAlignment = VerticalAlignment.Center,
+        });
+        status.Children.Add(Text(ProgressLabel(progress), 12, "TextBrush"));
+        AsideHost.Children.Add(status);
+
+        AddKv("预计用时", "8 min");
+        AddKv("正文字数", level.BodyMd.Length.ToString());
+        AddKv("示例", string.IsNullOrWhiteSpace(runnable.Code) ? "—" : "1 个");
+        AddKv("来源", $"{sourceCount} 条");
+
+        var next = new StackPanel { Spacing = 6, Margin = new Thickness(0, 20, 0, 0) };
+        var nextCap = Text("下一关", 11, "MutedBrush", mono: true);
+        nextCap.CharacterSpacing = 80;
+        next.Children.Add(nextCap);
+
+        if (_nextId is not null)
+        {
+            var link = new Button
+            {
+                Content = _nextTitle ?? _nextId,
+                Style = (Style)Application.Current.Resources["QuietButtonStyle"],
+                Padding = new Thickness(0),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                HorizontalContentAlignment = HorizontalAlignment.Left,
+                Tag = _nextId,
+            };
+            link.Click += (_, _) => Frame?.Navigate(typeof(LevelPage), link.Tag as string);
+            next.Children.Add(link);
+        }
+        else
+        {
+            next.Children.Add(Text("已经是最后一关", 12, "MutedBrush"));
+        }
+        AsideHost.Children.Add(next);
+    }
+
+    private void AddKv(string key, string value)
+    {
+        var row = new Grid { Padding = new Thickness(0, 9, 0, 9) };
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        var keyText = Text(key, 12, "MutedBrush");
+        Grid.SetColumn(keyText, 0);
+        row.Children.Add(keyText);
+
+        var valueText = Text(value, 11, "TextBrush", mono: true);
+        valueText.HorizontalAlignment = HorizontalAlignment.Right;
+        Grid.SetColumn(valueText, 1);
+        row.Children.Add(valueText);
+
+        AsideHost.Children.Add(new Border
+        {
+            BorderBrush = R("LineBrush"),
+            BorderThickness = new Thickness(0, 0, 0, 1),
+            Child = row,
+        });
     }
 
     private void ShowError(string message)
@@ -172,20 +311,37 @@ public sealed partial class LevelPage : Page
 
         TitleText.Text = "关卡加载失败";
         MetaText.Text = _levelId;
-        StatusText.Text = string.Empty;
-        PlaceholderBar.IsOpen = false;
+        ArticleMeta.Text = string.Empty;
+        PlaceholderBanner.Visibility = Visibility.Collapsed;
 
         BodyHost.Children.Clear();
-        BodyHost.Children.Add(new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap });
+        BodyHost.Children.Add(Text(message, 13, "MutedBrush", wrap: true));
 
         SourcesHeader.Text = "参考 0 个来源";
         SourcesHost.Children.Clear();
+        CompletionHost.Children.Clear();
+        AsideHost.Children.Clear();
     }
 
     private void BackButton_Click(object sender, RoutedEventArgs e)
     {
         if (Frame is not null && Frame.CanGoBack) Frame.GoBack();
         else Frame?.Navigate(typeof(LearnPage));
+    }
+
+    private void PrevButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_prevId is not null) Frame?.Navigate(typeof(LevelPage), _prevId);
+    }
+
+    private void NextButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_nextId is not null) Frame?.Navigate(typeof(LevelPage), _nextId);
+    }
+
+    private void RunButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!string.IsNullOrWhiteSpace(_levelId)) Frame?.Navigate(typeof(LabPage), _levelId);
     }
 
     private async void CopyButton_Click(object sender, RoutedEventArgs e)
@@ -195,16 +351,13 @@ public sealed partial class LevelPage : Page
             var package = new DataPackage();
             package.SetText(CodeText.Text);
             Clipboard.SetContent(package);
-            CopyButton.Content = "已复制";
+            CopyButton.Content = new TextBlock { Text = "已复制", FontSize = 11, Foreground = R("OkBrush") };
             await Task.Delay(1200);
-            CopyButton.Content = "复制代码";
+            CopyButton.Content = new FontIcon { Glyph = "\uE8C8", FontSize = 14, Foreground = R("MutedBrush") };
         }
         catch (Exception ex)
         {
-            CopyButton.Content = "复制失败";
             Logging.Write("run.log", $"LevelPage 复制失败: {ex.Message}");
-            await Task.Delay(1500);
-            CopyButton.Content = "复制代码";
         }
     }
 
@@ -228,7 +381,6 @@ public sealed partial class LevelPage : Page
             }
             catch
             {
-                // 数据坏了也要把原文显示出来，别让阅读器整页挂掉
                 return new Runnable("C", json.Trim(), string.Empty);
             }
         }

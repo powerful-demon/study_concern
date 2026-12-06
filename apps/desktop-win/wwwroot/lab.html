@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>实验室 · 红极客栈</title>
+  <link rel="stylesheet" href="./monaco-editor/min/vs/editor/editor.main.css" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #080a0d;
+      --bar: #0b0e12;
+      --line: rgba(236, 232, 224, 0.09);
+      --line-strong: rgba(236, 232, 224, 0.16);
+      --text: #e8e5df;
+      --strong: #f5f2ec;
+      --muted: #8d9199;
+      --faint: #7c818a;
+      --accent: #c8402f;
+      --accent-text: #f0836c;
+      --ok: #5fa878;
+      --warn: #c79a52;
+      --mono: "JetBrains Mono", Consolas, "Cascadia Mono", monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text);
+      font: 13px/1.5 "Microsoft YaHei UI", "Segoe UI", sans-serif; overflow: hidden; }
+    #app { display: grid; grid-template-rows: 34px minmax(0, 1fr) 34px 156px; height: 100%; }
+    .bar { display: flex; align-items: center; gap: 12px; padding: 0 12px;
+      background: rgba(255,255,255,0.02); border-bottom: 1px solid var(--line); }
+    .tab { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+    .tab[aria-selected="true"] { color: var(--text); }
+    .spacer { flex: 1; }
+    .meta { font-family: var(--mono); font-size: 11px; color: var(--faint); }
+    #editor-host { position: relative; min-height: 0; overflow: hidden; }
+    #editor { position: absolute; inset: 0; }
+    #fallback { width: 100%; height: 100%; border: 0; resize: none; outline: none;
+      background: #080a0d; color: #d7d3cc; padding: 12px 16px; font-family: var(--mono); font-size: 13px; }
+    #output-bar { border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line);
+      background: var(--bar); }
+    .status { display: flex; gap: 14px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+    .status .ok { color: var(--ok); }
+    .status .warn { color: var(--warn); }
+    #output { margin: 0; padding: 10px 14px; overflow: auto; white-space: pre-wrap; word-break: break-word;
+      font-family: var(--mono); font-size: 12.5px; line-height: 1.7; color: var(--text); background: var(--bg); }
+    #output.error { color: var(--accent-text); }
+    .output-tab { cursor: pointer; font-size: 12px; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div class="bar">
+    <span class="tab" aria-selected="true">main.c</span>
+    <span class="tab" aria-selected="false">solution.c</span>
+    <span class="spacer"></span>
+    <span class="meta" id="editor-meta">C · UTF-8 · 4 spaces</span>
+  </div>
+
+  <div id="editor-host">
+    <div id="editor"></div>
+  </div>
+
+  <div class="bar" id="output-bar">
+    <span class="output-tab" id="tab-output" aria-selected="true">输出</span>
+    <span class="output-tab" id="tab-expected" aria-selected="false">期望输出</span>
+    <span class="spacer"></span>
+    <span class="status" id="status"><span>就绪</span></span>
+  </div>
+  <pre id="output">点「运行」把这段代码交给本机沙箱，stdout / stderr 会显示在这里。</pre>
+</div>
+
+<script src="./monaco-editor/min/vs/loader.js"></script>
+<script>
+  const DEFAULT_CODE = `#include <stdio.h>
+
+int main(void) {
+    int n = 100;
+    int sum = 0;
+    for (int i = 1; i <= n; i++) {
+        sum += i;
+    }
+    printf("%d\\n", sum);
+    return 0;
+}
+`;
+  const DEFAULT_EXPECTED = '5050';
+
+  const $ = (id) => document.getElementById(id);
+  const output = $('output');
+  const status = $('status');
+  const tabOutput = $('tab-output');
+  const tabExpected = $('tab-expected');
+
+  let editor = null;
+  let textarea = null;
+  let initialCode = DEFAULT_CODE;
+  let expected = DEFAULT_EXPECTED;
+  let running = false;
+  let showingExpected = false;
+  let lastRun = null;
+
+  function monacoTheme() {
+    monaco.editor.defineTheme('hongji-dark', {
+      base: 'vs-dark',
+      inherit: true,
+      rules: [
+        { token: 'keyword', foreground: 'e8705c' },
+        { token: 'string', foreground: '9bc48a' },
+        { token: 'number', foreground: 'd9b26a' },
+        { token: 'comment', foreground: '8b9099' },
+        { token: 'type', foreground: '8fb8d8' },
+        { token: 'identifier', foreground: 'd7d3cc' },
+        { token: 'delimiter', foreground: 'a8a59e' }
+      ],
+      colors: {
+        'editor.background': '#080a0d',
+        'editor.foreground': '#d7d3cc',
+        'editor.lineHighlightBackground': '#0e1116',
+        'editorLineNumber.foreground': '#5f6670',
+        'editorLineNumber.activeForeground': '#c8c5be',
+        'editorCursor.foreground': '#f0836c',
+        'editor.selectionBackground': '#2a1715',
+        'editor.inactiveSelectionBackground': '#1d1513',
+        'editorIndentGuide.background1': '#1a1f26',
+        'editorIndentGuide.activeBackground1': '#2b323b',
+        'editorWidget.background': '#11151a',
+        'editorWidget.border': '#29ece8e0',
+        'editorSuggestWidget.background': '#11151a',
+        'editorSuggestWidget.selectedBackground': '#1a2027'
+      }
+    });
+  }
+
+  function bootMonaco() {
+    if (!window.require) return false;
+    require.config({ paths: { vs: './monaco-editor/min/vs' } });
+    require(['vs/editor/editor.main'], () => {
+      monacoTheme();
+      editor = monaco.editor.create($('editor'), {
+        value: initialCode,
+        language: 'cpp',
+        theme: 'hongji-dark',
+        automaticLayout: true,
+        fontSize: 13,
+        lineHeight: 22,
+        fontFamily: 'Consolas, "Cascadia Mono", monospace',
+        minimap: { enabled: false },
+        scrollBeyondLastLine: false,
+        tabSize: 4,
+        renderLineHighlight: 'line',
+        glyphMargin: false,
+        folding: false,
+        lineNumbersMinChars: 3,
+        padding: { top: 12, bottom: 12 },
+        contextmenu: true
+      });
+      editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => hongjiRun());
+      post({ type: 'ready' });
+    }, () => fallback('Monaco 加载失败，已退回纯文本框'));
+    return true;
+  }
+
+  function fallback(reason) {
+    setStatus([{ text: reason, cls: 'warn' }]);
+    const ta = document.createElement('textarea');
+    ta.id = 'fallback';
+    ta.spellcheck = false;
+    ta.value = initialCode;
+    $('editor-host').replaceChildren(ta);
+    textarea = ta;
+  }
+
+  function getCode() {
+    if (editor) return editor.getValue();
+    if (textarea) return textarea.value;
+    return initialCode;
+  }
+
+  function setCode(code) {
+    initialCode = code;
+    if (editor) editor.setValue(code);
+    else if (textarea) textarea.value = code;
+  }
+
+  function setStatus(parts) {
+    status.replaceChildren(...parts.map((p) => {
+      const span = document.createElement('span');
+      span.textContent = p.text;
+      if (p.cls) span.className = p.cls;
+      return span;
+    }));
+  }
+
+  function setOutput(text, isError) {
+    output.textContent = text && text.length ? text : '（无输出）';
+    output.classList.toggle('error', !!isError);
+  }
+
+  function showOutputTab(showExpected) {
+    showingExpected = showExpected;
+    tabOutput.setAttribute('aria-selected', showExpected ? 'false' : 'true');
+    tabExpected.setAttribute('aria-selected', showExpected ? 'true' : 'false');
+    if (showExpected) {
+      setOutput(expected || '（本关没有期望输出）', false);
+    } else if (lastRun) {
+      setOutput(lastRun.text, lastRun.isError);
+    } else {
+      setOutput('点「运行」把这段代码交给本机沙箱，stdout / stderr 会显示在这里。', false);
+    }
+  }
+
+  function post(message) {
+    if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage(message);
+  }
+
+  function hongjiRun() {
+    if (running) return;
+    running = true;
+    setStatus([{ text: '运行中…', cls: 'warn' }]);
+    post({ type: 'run', code: getCode(), lang: 'c' });
+  }
+
+  window.hongjiRun = hongjiRun;
+  window.hongjiReset = () => {
+    setCode(DEFAULT_CODE);
+    setOutput('已重置为初始代码。', false);
+    setStatus([{ text: '就绪' }]);
+  };
+  window.setLevel = (code, expectedOutput, title) => {
+    expected = expectedOutput || '';
+    setCode(code || DEFAULT_CODE);
+    lastRun = null;
+    showingExpected = false;
+    showOutputTab(false);
+    if (title) document.title = title + ' · 红极客栈';
+    setStatus([{ text: '就绪' }]);
+  };
+
+  tabOutput.addEventListener('click', () => showOutputTab(false));
+  tabExpected.addEventListener('click', () => showOutputTab(true));
+
+  window.chrome?.webview?.addEventListener('message', (e) => {
+    const d = e.data || {};
+    if (d.type !== 'output') return;
+    running = false;
+    const exit = d.exitCode === 0 ? '退出码 0' : '退出码 ' + d.exitCode;
+    const mode = d.mode === 'docker' ? 'Docker' : d.mode === 'local' ? '本机 gcc' : '未运行';
+    const parts = [{ text: exit, cls: d.exitCode === 0 ? 'ok' : 'warn' }, { text: (d.ms || 0) + ' ms' }, { text: mode }];
+    if (d.matched) parts.push({ text: '输出与期望一致 · 本关完成', cls: 'ok' });
+    else if (d.expected != null) parts.push({ text: '与期望输出不一致', cls: 'warn' });
+    setStatus(parts);
+    lastRun = { text: d.text || '', isError: d.exitCode !== 0 || !!d.isError };
+    if (!showingExpected) setOutput(lastRun.text, lastRun.isError);
+  });
+
+  if (!bootMonaco()) {
+    fallback('Monaco 加载失败，已退回纯文本框');
+  }
+</script>
+</body>
+</html>

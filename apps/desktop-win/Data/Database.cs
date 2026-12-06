@@ -203,6 +203,61 @@ public static class Database
         cmd.ExecuteNonQuery();
     }
 
+    /// <summary>跑通示例且输出与期望一致后，把关卡标为 done（只首次累加 daily_usage）。</summary>
+    public static bool MarkLevelDone(string levelId)
+    {
+        var alreadyDone = GetLevelProgress(levelId) == "done";
+        var now = DateTime.UtcNow.ToString("O");
+        using var conn = Open();
+        using (var cmd = conn.CreateCommand())
+        {
+            cmd.CommandText = """
+                INSERT INTO progress_level (user_id, level_id, status, completed_at)
+                VALUES ($u, $id, 'done', $now)
+                ON CONFLICT(user_id, level_id) DO UPDATE SET status = 'done', completed_at = $now
+                """;
+            cmd.Parameters.AddWithValue("$u", DefaultUserId);
+            cmd.Parameters.AddWithValue("$id", levelId);
+            cmd.Parameters.AddWithValue("$now", now);
+            cmd.ExecuteNonQuery();
+        }
+
+        if (!alreadyDone)
+        {
+            using var bump = conn.CreateCommand();
+            bump.CommandText = """
+                UPDATE daily_usage SET levels_done = levels_done + 1
+                WHERE user_id = $u AND day = $day
+                """;
+            bump.Parameters.AddWithValue("$u", DefaultUserId);
+            bump.Parameters.AddWithValue("$day", DateTime.Now.ToString("yyyy-MM-dd"));
+            bump.ExecuteNonQuery();
+        }
+        return !alreadyDone;
+    }
+
+    /// <summary>按学习顺序取上一关 / 下一关（只算已发布关卡）。</summary>
+    public static (string? Prev, string? Next) GetAdjacentLevelIds(string levelId)
+    {
+        var ids = new List<string>();
+        using var conn = Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            SELECT l.id
+            FROM level l JOIN chapter c ON c.id = l.chapter_id
+            WHERE l.status = 'published'
+            ORDER BY c.sort_order, l.sort_order
+            """;
+        using (var r = cmd.ExecuteReader())
+        {
+            while (r.Read()) ids.Add(r.GetString(0));
+        }
+
+        var index = ids.IndexOf(levelId);
+        if (index < 0) return (null, null);
+        return (index > 0 ? ids[index - 1] : null, index < ids.Count - 1 ? ids[index + 1] : null);
+    }
+
     /// <summary>已完成关卡数。</summary>
     public static int GetDoneLevelCount()
     {
@@ -214,6 +269,30 @@ public static class Database
     }
 
     public sealed record WrongProblem(string Title, string LastResult, int Attempts);
+
+    /// <summary>本周（周一到周日）每天完成的关卡数，今日页「本周节奏」用。</summary>
+    public static int[] GetWeekLevelsDone()
+    {
+        var result = new int[7];
+        var monday = DateTime.Today.AddDays(-(((int)DateTime.Today.DayOfWeek + 6) % 7));
+        using var conn = Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            SELECT day, levels_done FROM daily_usage
+            WHERE user_id = $u AND day >= $start AND day <= $end
+            """;
+        cmd.Parameters.AddWithValue("$u", DefaultUserId);
+        cmd.Parameters.AddWithValue("$start", monday.ToString("yyyy-MM-dd"));
+        cmd.Parameters.AddWithValue("$end", monday.AddDays(6).ToString("yyyy-MM-dd"));
+        using var r = cmd.ExecuteReader();
+        while (r.Read())
+        {
+            if (!DateTime.TryParse(r.GetString(0), out var day)) continue;
+            var index = (day.Date - monday).Days;
+            if (index is >= 0 and < 7) result[index] = r.GetInt32(1);
+        }
+        return result;
+    }
 
     /// <summary>最近错题：最近 5 次失败/报错的提交对应的题。</summary>
     public static List<WrongProblem> GetRecentWrongProblems(int limit = 5)

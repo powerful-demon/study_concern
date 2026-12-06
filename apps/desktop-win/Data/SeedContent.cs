@@ -16,7 +16,7 @@ namespace HongJiInn.Desktop.Data;
 public static class SeedContent
 {
     /// <summary>当前种子内容版本；Database 用它决定要不要给已有库做内容迁移。</summary>
-    public const int Version = 2;
+    public const int Version = 3;
 
     public sealed record Source(string Url, string Title, string UsedFor);
 
@@ -127,7 +127,7 @@ public static class SeedContent
 
     /// <summary>按关卡标题/知识点生成占位正文（老库升级时也用它刷新）。</summary>
     public static string PlaceholderBody(string title, string node) => $"""
-        本关是**开发占位内容**：先把「列表 → 阅读器 → 来源区」这条界面链路跑通，正式讲法与示例由 W6 内容管线产出、W7–W8 人工终审后替换。
+        本关是**开发占位内容**：正式讲法与示例由 W6 内容管线产出、W7–W8 人工终审后替换。
 
         ## 本关会讲什么
         - 标题：{title}

@@ -5,70 +5,135 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <ScrollViewer HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
-        <!-- 阅读栏宽由 LevelPage.UpdateContentWidth() 设成 min(820, ActualWidth)：正文 ≤600 字，太宽难读 -->
-        <StackPanel x:Name="ContentColumn" Padding="32,24,32,48" Spacing="16" HorizontalAlignment="Left">
+        <StackPanel x:Name="ContentColumn" Padding="32,24,32,64" Spacing="16" HorizontalAlignment="Left">
 
-            <Button x:Name="BackButton" Content="&#x2190; 返回" Padding="10,4" Click="BackButton_Click" />
-
-            <StackPanel Spacing="6">
-                <TextBlock x:Name="MetaText" FontSize="13" Opacity="0.6" TextWrapping="Wrap" />
-                <TextBlock x:Name="TitleText" FontSize="30" FontWeight="Bold" TextWrapping="Wrap" Text="加载中…" />
-                <TextBlock x:Name="StatusText" FontSize="13" Opacity="0.6" TextWrapping="Wrap" />
-            </StackPanel>
-
-            <InfoBar x:Name="PlaceholderBar"
-                     Severity="Informational"
-                     IsOpen="False"
-                     IsClosable="False"
-                     Title="开发占位内容"
-                     Message="正式讲法与示例由 W6 内容管线产出、W7–W8 人工终审后替换。" />
-
-            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1"
-                    CornerRadius="8"
-                    Padding="24,20,24,24">
-                <StackPanel x:Name="BodyHost" Spacing="8" />
-            </Border>
-
-            <TextBlock Text="可运行示例" FontSize="20" FontWeight="SemiBold" Margin="0,8,0,0" />
-            <TextBlock FontSize="13" Opacity="0.6" TextWrapping="Wrap"
-                       Text="运行按钮在 W4 接入实验室后可用；现在可以先复制到本地编译器试。" />
-
-            <Border Background="#1F808080" BorderBrush="#33808080" BorderThickness="1" CornerRadius="8" Padding="16,12">
-                <StackPanel Spacing="8">
-                    <Grid>
-                        <TextBlock x:Name="CodeLang" FontSize="12" Opacity="0.7" FontFamily="Consolas" VerticalAlignment="Center" />
-                        <Button x:Name="CopyButton" Content="复制代码" FontSize="12" Padding="10,2"
-                                HorizontalAlignment="Right" Click="CopyButton_Click" />
-                    </Grid>
-                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
-                                  HorizontalScrollMode="Enabled" VerticalScrollMode="Disabled">
-                        <TextBlock x:Name="CodeText" FontFamily="Consolas" FontSize="13"
-                                   IsTextSelectionEnabled="True" TextWrapping="NoWrap" />
-                    </ScrollViewer>
+            <!-- 顶部：返回 / 上一关 / 下一关 -->
+            <Grid>
+                <Button x:Name="BackButton" Style="{StaticResource QuietButtonStyle}" Padding="0"
+                        HorizontalAlignment="Left" Click="BackButton_Click">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE72B;" FontSize="12" Foreground="{StaticResource MutedBrush}" />
+                        <TextBlock Text="学习路径" FontSize="12" Foreground="{StaticResource MutedBrush}" />
+                    </StackPanel>
+                </Button>
+                <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right">
+                    <Button x:Name="PrevButton" Content="上一关" Style="{StaticResource QuietButtonStyle}" Click="PrevButton_Click" />
+                    <Button x:Name="NextButton" Content="下一关 →" Style="{StaticResource QuietButtonStyle}" Click="NextButton_Click" />
                 </StackPanel>
-            </Border>
+                <Rectangle Height="1" Fill="{StaticResource LineBrush}" VerticalAlignment="Bottom" Margin="0,12,0,0" />
+            </Grid>
 
-            <StackPanel x:Name="ExpectedHost" Spacing="4">
-                <TextBlock Text="期望输出" FontSize="13" Opacity="0.6" />
-                <Border Background="#1F808080" CornerRadius="6" Padding="14,10">
-                    <TextBlock x:Name="ExpectedText" FontFamily="Consolas" FontSize="13"
-                               IsTextSelectionEnabled="True" TextWrapping="Wrap" />
+            <Grid x:Name="ArticleGrid" ColumnSpacing="48" Margin="0,8,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="220" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel>
+                    <!-- 标题 -->
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock x:Name="MetaText" Style="{StaticResource EyebrowTextStyle}" Text="C 语言 · C.VAR-01" />
+                    </StackPanel>
+                    <TextBlock x:Name="TitleText" FontSize="34" FontWeight="SemiBold" LineHeight="40"
+                               Foreground="{StaticResource TextStrongBrush}" TextWrapping="Wrap" Margin="0,10,0,0"
+                               Text="加载中…" />
+                    <TextBlock x:Name="ArticleMeta" Style="{StaticResource MonoMetaTextStyle}" Margin="0,12,0,0" />
+                    <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,24" Margin="0,16,0,0" />
+
+                    <!-- 开发占位提示 -->
+                    <Border x:Name="PlaceholderBanner" Visibility="Collapsed"
+                            Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource LineBrush}"
+                            BorderThickness="1" CornerRadius="3" Padding="12,10" Margin="0,20,0,0">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <FontIcon Glyph="&#xE946;" FontSize="15" Foreground="{StaticResource AccentTextBrush}" />
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="开发占位内容" FontSize="12" Foreground="{StaticResource TextBrush}" />
+                                <TextBlock Text="正式讲法与示例由 W6 内容管线产出、W7–W8 人工终审后替换。"
+                                           FontSize="11" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 正文（Markdown 渲染） -->
+                    <StackPanel x:Name="BodyHost" Spacing="8" MaxWidth="620" HorizontalAlignment="Left" Margin="0,24,0,0" />
+
+                    <!-- 可运行示例 -->
+                    <Border BorderBrush="{StaticResource LineStrongBrush}" BorderThickness="1" CornerRadius="4"
+                            Background="#FF080A0D" Margin="0,24,0,0">
+                        <StackPanel>
+                            <Grid Height="34" Padding="12,0" Background="#08FFFFFF">
+                                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                    <TextBlock x:Name="CodeLang" Text="C" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                                               CharacterSpacing="80" Foreground="{StaticResource AccentTextBrush}" />
+                                    <TextBlock Text="main.c" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                                               Foreground="{StaticResource MutedBrush}" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <Button x:Name="CopyButton" Style="{StaticResource IconButtonStyle}" Click="CopyButton_Click"
+                                            ToolTipService.ToolTip="复制代码" AutomationProperties.AutomationId="CopyButton">
+                                        <FontIcon Glyph="&#xE8C8;" FontSize="14" Foreground="{StaticResource MutedBrush}" />
+                                    </Button>
+                                    <Button x:Name="RunButton" Style="{StaticResource PrimaryButtonStyle}" Height="26" Padding="10,0"
+                                            Click="RunButton_Click" AutomationProperties.AutomationId="RunSampleButton">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <FontIcon Glyph="&#xE768;" FontSize="10" Foreground="{StaticResource WhiteBrush}" />
+                                            <TextBlock Text="运行" FontSize="12" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+                            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
+                                          HorizontalScrollMode="Enabled" VerticalScrollMode="Disabled">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="40" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="CodeGutter" Grid.Column="0" FontFamily="{StaticResource MonoFont}"
+                                               FontSize="12.5" LineHeight="22" TextAlignment="Right"
+                                               Foreground="{StaticResource FaintBrush}" Padding="0,12,8,12" />
+                                    <TextBlock x:Name="CodeText" Grid.Column="1" FontFamily="{StaticResource MonoFont}"
+                                               FontSize="12.5" LineHeight="22" Foreground="{StaticResource TextBrush}"
+                                               IsTextSelectionEnabled="True" TextWrapping="NoWrap" Padding="14,12,16,12" />
+                                </Grid>
+                            </ScrollViewer>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 期望输出 -->
+                    <Border x:Name="ExpectedBlock" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+                            CornerRadius="4" Background="{StaticResource SurfaceBrush}" Padding="14,10"
+                            Margin="0,16,0,0" HorizontalAlignment="Left">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="期望输出" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                                       CharacterSpacing="80" Foreground="{StaticResource MutedBrush}" />
+                            <TextBlock x:Name="ExpectedText" FontFamily="{StaticResource MonoFont}" FontSize="12.5"
+                                       LineHeight="22" Foreground="{StaticResource TextBrush}" IsTextSelectionEnabled="True" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 完成条件 -->
+                    <StackPanel x:Name="CompletionHost" Orientation="Horizontal" Spacing="24" Margin="0,28,0,0" />
+
+                    <!-- 来源折叠区 -->
+                    <Expander x:Name="SourcesExpander" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                              IsExpanded="False" Margin="0,24,0,0">
+                        <Expander.Header>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xE71B;" FontSize="14" Foreground="{StaticResource MutedBrush}" />
+                                <TextBlock x:Name="SourcesHeader" Text="参考 0 个来源" FontSize="12"
+                                           Foreground="{StaticResource TextBrush}" />
+                            </StackPanel>
+                        </Expander.Header>
+                        <StackPanel x:Name="SourcesHost" Spacing="12" Padding="0,10,0,4" />
+                    </Expander>
+                </StackPanel>
+
+                <!-- 右栏 -->
+                <Border Grid.Column="1" BorderBrush="{StaticResource LineBrush}" BorderThickness="1,0,0,0" Padding="24,0,0,0">
+                    <StackPanel x:Name="AsideHost" Spacing="0" VerticalAlignment="Top" />
                 </Border>
-            </StackPanel>
-
-            <TextBlock FontSize="13" Opacity="0.6" TextWrapping="Wrap"
-                       Text="完成条件（PT-8）：读完正文 + 跑通示例。打开本页记为「进行中」，跑通示例后才会变「已完成」。" />
-
-            <Expander x:Name="SourcesExpander" HorizontalAlignment="Stretch"
-                      HorizontalContentAlignment="Stretch" IsExpanded="False">
-                <Expander.Header>
-                    <TextBlock x:Name="SourcesHeader" FontWeight="SemiBold" Text="参考 0 个来源" />
-                </Expander.Header>
-                <StackPanel x:Name="SourcesHost" Spacing="12" Padding="0,10,0,4" HorizontalAlignment="Stretch" />
-            </Expander>
-
+            </Grid>
         </StackPanel>
     </ScrollViewer>
 </Page>

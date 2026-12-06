@@ -3,38 +3,137 @@
     x:Class="HongJiInn.Desktop.Views.TodayPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <ScrollViewer>
-        <StackPanel Padding="32" Spacing="20" MaxWidth="880" HorizontalAlignment="Left">
 
-            <TextBlock Text="今日" Style="{StaticResource TitleTextBlockStyle}" />
-            <TextBlock Text="客官，今天想练哪一门？" Opacity="0.55" />
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
+        <StackPanel x:Name="ContentColumn" Padding="32,28,32,48" Spacing="24" HorizontalAlignment="Left">
 
-            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1"
-                    CornerRadius="8"
-                    Padding="20">
-                <StackPanel Spacing="8">
-                    <TextBlock Text="今天学这一关" Opacity="0.6" FontSize="13" />
-                    <TextBlock x:Name="TodayTitle" FontSize="22" FontWeight="SemiBold" Text="加载中…" />
-                    <TextBlock x:Name="TodayMeta" Opacity="0.6" FontSize="13" />
-                    <Button x:Name="StartButton" Content="开始学习" IsEnabled="False" Margin="0,8,0,0" Click="StartButton_Click" />
+            <!-- 页头 -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Spacing="6">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Rectangle Width="6" Height="6" Fill="{StaticResource AccentBrush}" VerticalAlignment="Center" />
+                        <TextBlock x:Name="EyebrowText" Style="{StaticResource EyebrowTextStyle}" Text="2026.12.06 · 周六 · 第 1 周 / 12" />
+                    </StackPanel>
+                    <TextBlock Text="今日" Style="{StaticResource PageTitleTextStyle}" Margin="0,4,0,0" />
+                    <TextBlock Text="今天只做一件事：把这一关读完、跑通，然后收工。" Style="{StaticResource PageSubTextStyle}" />
                 </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Bottom" Margin="24,0,0,6">
+                    <TextBlock x:Name="ProgressText" Text="0 / 30" Style="{StaticResource MonoMetaTextStyle}" />
+                    <Grid Width="180" Height="2" Background="{StaticResource LineBrush}" VerticalAlignment="Center">
+                        <Border x:Name="ProgressFill" HorizontalAlignment="Left" Width="0" Background="{StaticResource AccentBrush}" />
+                    </Grid>
+                </StackPanel>
+            </Grid>
+
+            <!-- 今日一关 -->
+            <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,1" Padding="0,24,0,32">
+                <Grid ColumnSpacing="48">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="260" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Rectangle Width="14" Height="1" Fill="{StaticResource AccentBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="今日一关" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                                       CharacterSpacing="160" Foreground="{StaticResource AccentTextBrush}" />
+                        </StackPanel>
+                        <TextBlock x:Name="HeroTitle" FontSize="40" FontWeight="SemiBold" LineHeight="46"
+                                   Foreground="{StaticResource TextStrongBrush}" TextWrapping="Wrap" Margin="0,12,0,0"
+                                   Text="变量的声明与赋值" />
+                        <TextBlock x:Name="HeroMeta" Style="{StaticResource MonoMetaTextStyle}" Margin="0,10,0,0"
+                                   Text="C 语言 · c.var-01 · 预计 8 分钟" />
+                        <TextBlock x:Name="HeroDesc" FontSize="14" LineHeight="24" TextWrapping="Wrap"
+                                   Foreground="{StaticResource TextBrush}" Margin="0,18,0,0"
+                                   Text="变量像客栈里的一间客房——类型决定房间能住什么客，变量名是门牌号，赋值就是把客人送进房间。" />
+                        <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,24,0,0">
+                            <Button x:Name="StartButton" Style="{StaticResource PrimaryButtonStyle}" Click="StartButton_Click">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <TextBlock Text="开始学习" FontSize="12" />
+                                    <TextBlock Text="→" FontFamily="{StaticResource MonoFont}" FontSize="13" />
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="LearnButton" Content="学习路径" Style="{StaticResource GhostButtonStyle}" Click="LearnButton_Click" />
+                            <TextBlock Text="读完正文 + 跑通示例 = 完成" Style="{StaticResource MonoFaintTextStyle}"
+                                       VerticalAlignment="Center" Margin="6,0,0,0" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <Border Grid.Column="1" BorderBrush="{StaticResource LineBrush}" BorderThickness="1,0,0,0" Padding="24,0,0,0">
+                        <StackPanel>
+                            <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,14">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="连续学习" FontSize="11" Foreground="{StaticResource MutedBrush}" />
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <TextBlock x:Name="StatStreak" Text="0" FontFamily="{StaticResource MonoFont}" FontSize="26"
+                                                   Foreground="{StaticResource TextStrongBrush}" />
+                                        <TextBlock Text="天" FontSize="12" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Bottom" Margin="0,0,0,3" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                            <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Padding="0,14">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="本周已学" FontSize="11" Foreground="{StaticResource MutedBrush}" />
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <TextBlock x:Name="StatWeek" Text="0" FontFamily="{StaticResource MonoFont}" FontSize="26"
+                                                   Foreground="{StaticResource TextStrongBrush}" />
+                                        <TextBlock Text="关" FontSize="12" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Bottom" Margin="0,0,0,3" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                            <StackPanel Spacing="4" Padding="0,14,0,0">
+                                <TextBlock Text="完成进度" FontSize="11" Foreground="{StaticResource MutedBrush}" />
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <TextBlock x:Name="StatDone" Text="0" FontFamily="{StaticResource MonoFont}" FontSize="26"
+                                               Foreground="{StaticResource TextStrongBrush}" />
+                                    <TextBlock x:Name="StatTotal" Text="/ 30" FontSize="12" Foreground="{StaticResource MutedBrush}"
+                                               VerticalAlignment="Bottom" Margin="0,0,0,3" />
+                                </StackPanel>
+                                <Grid Height="2" Background="{StaticResource LineBrush}" Margin="0,8,0,0">
+                                    <Border x:Name="StatProgressFill" HorizontalAlignment="Left" Width="0" Background="{StaticResource AccentBrush}" />
+                                </Grid>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </Grid>
             </Border>
 
-            <StackPanel Orientation="Horizontal" Spacing="48">
-                <StackPanel>
-                    <TextBlock x:Name="StreakText" FontSize="28" FontWeight="Bold" Text="—" />
-                    <TextBlock Text="连续学习天数" Opacity="0.6" FontSize="13" />
-                </StackPanel>
-                <StackPanel>
-                    <TextBlock x:Name="DoneText" FontSize="28" FontWeight="Bold" Text="—" />
-                    <TextBlock Text="已完成关卡" Opacity="0.6" FontSize="13" />
-                </StackPanel>
-            </StackPanel>
+            <!-- 最近错题 / 本周节奏 -->
+            <Grid ColumnSpacing="48">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
 
-            <TextBlock Text="最近错题" FontSize="18" FontWeight="SemiBold" Margin="0,8,0,0" />
-            <TextBlock x:Name="WrongText" Opacity="0.7" TextWrapping="Wrap" Text="加载中…" />
+                <StackPanel>
+                    <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="0,16,0,0">
+                        <Grid>
+                            <TextBlock Text="最近错题" Style="{StaticResource SectionTitleTextStyle}" />
+                            <TextBlock x:Name="WrongCount" Text="0 条" Style="{StaticResource MonoMetaTextStyle}" HorizontalAlignment="Right" />
+                        </Grid>
+                    </Border>
+                    <StackPanel x:Name="WrongHost" Spacing="8" Margin="0,16,0,0" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1">
+                    <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="0,16,0,0">
+                        <Grid>
+                            <TextBlock Text="本周节奏" Style="{StaticResource SectionTitleTextStyle}" />
+                            <TextBlock x:Name="WeekRange" Text="12.01 – 12.07" Style="{StaticResource MonoMetaTextStyle}" HorizontalAlignment="Right" />
+                        </Grid>
+                    </Border>
+                    <Grid x:Name="WeekBarsHost" Height="108" Margin="0,12,0,0" />
+                    <TextBlock Text="每天 1 小时，比周末补 7 小时有用。" Style="{StaticResource SmallMutedTextStyle}" Margin="0,12,0,0" />
+                </StackPanel>
+            </Grid>
+
         </StackPanel>
     </ScrollViewer>
 </Page>

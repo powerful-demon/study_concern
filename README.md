@@ -13,7 +13,9 @@
 | W1 仓库骨架 | ✅ 完成（commit `b473e34`） |
 | W2 桌面壳 + 今日页 | ✅ 完成：SQLite + 30 关种子 + 今日页真实数据 |
 | W3 学习路径 + 关卡阅读器 | ✅ 完成：30 关分组列表 + 正文/示例/来源折叠（2 关演示内容，其余待 W6–W8 产出） |
-| W4 实验室接入 | ⏳ 下一步：Monaco + 运行 + 输出 |
+| W3.5 界面重做 | ✅ 完成：深夜终端设计系统 + 5 屏原型（`design/hongji-inn/`）+ WinUI 原生落地 |
+| W4 实验室接入 | ✅ 完成：WebView2 + 本地 Monaco + 本机运行/降级 + 阅读器→完成闭环（沙箱里 WebView2 受限，详见桌面端 README） |
+| W5 判题服务 | ⏳ 下一步：容器参数固定、超时、输出截断、环境体检 |
 
 ## 文档
 
@@ -30,8 +32,10 @@
 ```
 study_concer/
 ├─ apps/
-│  ├─ desktop-win/          WinUI 3 桌面端（W3：今日/学习/阅读器已接 SQLite）
+│  ├─ desktop-win/          WinUI 3 桌面端（W4：深夜终端界面 + 学习/阅读器/实验室）
 │  └─ mobile-android/       v2 才启用，先占位
+├─ design/
+│  └─ hongji-inn/           设计原型（HTML 5 屏 + 设计规范，不是运行时代码）
 ├─ services/
 │  └─ api/                  v2 才启用，先占位（首版无服务端）
 ├─ packages/
@@ -65,9 +69,11 @@ m0\a1-juejin-collector\README.md   :: 掘金可得性结论与脚本
 | 选择 | 为什么 |
 | --- | --- |
 | WinUI 3 + .NET 8 + Windows App SDK **1.6** | 1.7 要 .NET 9，与 D7 冲突（A2 实测） |
+| 深夜终端界面（自定义标题栏 + 窄导航） | 近黑底 + 朱砂红唯一强调 + 等宽数字；设计原型在 `design/hongji-inn/` |
 | self-contained 发布 | 目标机器可能没装 .NET 运行时（A2 实测 181 MB） |
-| WebView2 + Monaco（本地打包） | 复杂界面放 Web，原生只做壳；CDN 不可达 |
+| WebView2 + Monaco（本地打包） | 复杂界面放 Web，原生只做壳；CDN 不可达。受限环境 WebView2 起不来时显式降级本机编辑器 |
 | 本机 Docker 判题 | 真隔离；参数固定，点击到输出 377 ms（A2） |
+| 本机 gcc 降级 | Docker 管道/镜像不可用时明确提示后本机直跑（W4 实测 694 ms，输出与期望一致） |
 | SQLite | 首版无服务端，避免过早引入 Postgres |
 | DeepSeek（OpenAI 兼容） | 4.7 秒生成 1 关草稿（A3） |
 
@@ -79,8 +85,8 @@ m0\a1-juejin-collector\README.md   :: 掘金可得性结论与脚本
 4. **代码必须真跑**：AI 生成的示例代码要 gcc 编译 + 运行 + 输出比对（A3 实测字段检查会漏编译错误）；
 5. **不删内容**：过期关卡/题目加 `retired` 与横幅，不物理删除。
 
-## 下一步（W4）
+## 下一步（W5）
 
-- 实验室接入 Monaco（复用 `m0/a2-winui-demo` 的本地 `wwwroot/monaco-editor/min`）
-- 「运行」→ 本机 Docker 沙箱 → stdout/stderr 回显（参数按 LB-4）
-- 阅读器里的「运行示例」接上判题通道，跑通后把 progress_level 置为 `done`
+- 判题服务化：30 题接入同一套容器参数、5 s 超时、64 KB 截断
+- Docker 环境体检页：守护进程、`docker-users` 组、C 镜像是否就绪
+- 结果页：首个失败用例、期望 vs 实际、耗时；0 误判验收

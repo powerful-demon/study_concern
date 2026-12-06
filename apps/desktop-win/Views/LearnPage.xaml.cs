@@ -4,37 +4,51 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Shapes;
 using Windows.UI;
 
 namespace HongJiInn.Desktop.Views;
 
 /// <summary>
-/// 学习路径（PT-5）：从 SQLite 读全部已发布关卡，按章（C / 算法）分组，标注完成状态，点击进阅读器。
-/// 行是代码里搭的：30 关数据量很小，不需要虚拟化，也省掉一组 DataTemplate/绑定出错的机会。
+/// 学习路径（PT-5）：从 SQLite 读全部已发布关卡，按章分组，标注状态，点击进阅读器。
+/// 行是代码里搭的：30 关数据量很小，不需要虚拟化。
 /// </summary>
 public sealed partial class LearnPage : Page
 {
-    private static readonly FontFamily Mono = new("Consolas");
-
-    /// <summary>冒烟测试读取的加载结果。</summary>
     public string SmokeSummary { get; private set; } = "(未加载)";
 
     public bool SmokeOk { get; private set; }
+
+    private string _filter = "all";
 
     public LearnPage()
     {
         InitializeComponent();
         SizeChanged += (_, _) => UpdateContentWidth();
-
-        // 在构造函数里同步加载：Frame.Navigate 之后数据已就绪，冒烟测试不用赌 Loaded 的时机
         LoadChapters();
     }
 
-    /// <summary>学习路径内容栏：最多 880，窗口更窄时跟着缩。</summary>
     private void UpdateContentWidth()
     {
-        if (ActualWidth <= 0) return;
-        ContentColumn.Width = Math.Min(880, ActualWidth);
+        if (ActualWidth > 0) ContentColumn.Width = Math.Min(1120, ActualWidth);
+    }
+
+    private static Brush R(string key) => (Brush)Application.Current.Resources[key];
+
+    private static FontFamily Mono => (FontFamily)Application.Current.Resources["MonoFont"];
+
+    private static TextBlock Text(string text, double size, string brushKey, bool mono = false)
+    {
+        var block = new TextBlock
+        {
+            Text = text,
+            FontSize = size,
+            Foreground = R(brushKey),
+            TextWrapping = TextWrapping.NoWrap,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        if (mono) block.FontFamily = Mono;
+        return block;
     }
 
     private void LoadChapters()
@@ -45,14 +59,20 @@ public sealed partial class LearnPage : Page
             var total = chapters.Sum(c => c.Levels.Count);
             var done = chapters.Sum(c => c.Levels.Count(l => l.Progress == "done"));
             var reading = chapters.Sum(c => c.Levels.Count(l => l.Progress == "reading"));
+            var todayId = Database.GetTodayLevel()?.Id;
 
-            ProgressText.Text = total == 0
-                ? "还没有已发布关卡（W6 内容管线产出后会出现在这里）"
-                : $"已完成 {done} / {total} 关{(reading > 0 ? $"（进行中 {reading} 关）" : string.Empty)} · "
-                  + string.Join(" · ", chapters.Select(c => $"{c.Title} {c.Levels.Count} 关"));
+            ProgressText.Text = $"{done} / {total}";
+            ProgressFill.Width = total == 0 ? 0 : 180.0 * done / total;
+            UpdateFilterVisuals();
 
             ChaptersHost.Children.Clear();
-            foreach (var chapter in chapters) ChaptersHost.Children.Add(BuildChapter(chapter));
+            foreach (var chapter in chapters)
+            {
+                var visible = chapter.Levels
+                    .Where(l => _filter == "all" || l.Progress != "done")
+                    .ToList();
+                ChaptersHost.Children.Add(BuildChapter(chapter.Title, chapter.Levels.Count, visible, todayId));
+            }
 
             SmokeOk = total > 0 && chapters.Count >= 2;
             SmokeSummary = $"{chapters.Count}章/{total}关 完成={done}/{total} 进行中={reading}";
@@ -62,116 +82,175 @@ public sealed partial class LearnPage : Page
         {
             SmokeOk = false;
             SmokeSummary = $"加载失败: {ex.Message}";
-            ProgressText.Text = "学习路径加载失败";
             ChaptersHost.Children.Clear();
-            ChaptersHost.Children.Add(new TextBlock
-            {
-                Text = ex.Message,
-                TextWrapping = TextWrapping.Wrap,
-                Opacity = 0.7,
-            });
+            var error = Text(ex.Message, 13, "MutedBrush");
+            error.TextWrapping = TextWrapping.Wrap;
+            ChaptersHost.Children.Add(error);
             Logging.Write("run.log", $"LearnPage 加载失败: {ex}");
         }
     }
 
-    private UIElement BuildChapter(Database.ChapterLevels chapter)
+    private void UpdateFilterVisuals()
     {
-        var panel = new StackPanel { Spacing = 10 };
+        var active = R("Surface2Brush");
+        var transparent = new SolidColorBrush(Colors.Transparent);
+        FilterAllButton.Background = _filter == "all" ? active : transparent;
+        FilterUndoneButton.Background = _filter == "undone" ? active : transparent;
+        FilterAllButton.Foreground = R(_filter == "all" ? "TextBrush" : "MutedBrush");
+        FilterUndoneButton.Foreground = R(_filter == "undone" ? "TextBrush" : "MutedBrush");
+    }
 
-        var header = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
-        header.Children.Add(new TextBlock
-        {
-            Text = chapter.Title,
-            FontSize = 20,
-            FontWeight = FontWeights.SemiBold,
-        });
-        var done = chapter.Levels.Count(l => l.Progress == "done");
-        header.Children.Add(new TextBlock
-        {
-            Text = $"{chapter.Levels.Count} 关 · 已完成 {done}",
-            FontSize = 13,
-            Opacity = 0.6,
-            VerticalAlignment = VerticalAlignment.Center,
-        });
-        panel.Children.Add(header);
+    private void Filter_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string filter } || filter == _filter) return;
+        _filter = filter;
+        LoadChapters();
+    }
 
-        var rows = new StackPanel { Spacing = 6 };
-        for (var i = 0; i < chapter.Levels.Count; i++) rows.Children.Add(BuildRow(chapter.Levels[i], i + 1));
-        panel.Children.Add(rows);
+    private UIElement BuildChapter(string title, int totalInChapter, List<Database.LevelListItem> levels, string? todayId)
+    {
+        var panel = new StackPanel { Spacing = 0 };
+
+        var header = new Grid { Padding = new Thickness(0, 0, 0, 10) };
+        header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        var name = Text(title, 16, "TextBrush");
+        name.FontWeight = FontWeights.SemiBold;
+        header.Children.Add(name);
+
+        var count = Text($"{totalInChapter} 关", 11, "MutedBrush", mono: true);
+        count.Margin = new Thickness(12, 0, 0, 0);
+        Grid.SetColumn(count, 1);
+        header.Children.Add(count);
+
+        var doneCount = levels.Count(l => l.Progress == "done");
+        var meta = Text($"已完成 {doneCount} · {totalInChapter} 关", 11, "MutedBrush", mono: true);
+        Grid.SetColumn(meta, 2);
+        header.Children.Add(meta);
+
+        panel.Children.Add(new Border
+        {
+            BorderBrush = R("LineStrongBrush"),
+            BorderThickness = new Thickness(0, 0, 0, 1),
+            Child = header,
+        });
+
+        if (levels.Count == 0)
+        {
+            var empty = Text("这一章都已经读完了。", 12, "MutedBrush");
+            empty.Margin = new Thickness(0, 16, 0, 0);
+            panel.Children.Add(empty);
+            return panel;
+        }
+
+        foreach (var level in levels)
+        {
+            var row = new Border
+            {
+                BorderBrush = R("LineBrush"),
+                BorderThickness = new Thickness(0, 0, 0, 1),
+                Child = BuildRow(level, levels.IndexOf(level) + 1, todayId),
+            };
+            panel.Children.Add(row);
+        }
 
         return panel;
     }
 
-    private Button BuildRow(Database.LevelListItem level, int index)
+    private Button BuildRow(Database.LevelListItem level, int index, string? todayId)
     {
-        var grid = new Grid { ColumnSpacing = 12 };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Auto) });   // 序号
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Auto) });   // 状态
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });   // 标题
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Auto) });   // 箭头
+        var isReading = level.Progress == "reading";
+        var isDone = level.Progress == "done";
 
-        var indexText = new TextBlock
+        var grid = new Grid { Padding = new Thickness(0, 0, 12, 0) };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(40) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(170) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(92) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(20) });
+
+        var marker = new Rectangle
         {
-            Text = index.ToString("00"),
-            FontFamily = Mono,
-            FontSize = 12,
-            Opacity = 0.45,
-            Width = 20,
-            VerticalAlignment = VerticalAlignment.Center,
+            Width = 2,
+            Fill = isReading ? R("AccentBrush") : new SolidColorBrush(Colors.Transparent),
+            HorizontalAlignment = HorizontalAlignment.Left,
         };
-        Grid.SetColumn(indexText, 0);
+        Grid.SetColumn(marker, 0);
+        grid.Children.Add(marker);
+
+        var indexText = Text(index.ToString("00"), 11, "FaintBrush", mono: true);
+        indexText.HorizontalAlignment = HorizontalAlignment.Right;
+        indexText.Margin = new Thickness(0, 0, 8, 0);
+        Grid.SetColumn(indexText, 1);
         grid.Children.Add(indexText);
 
-        var (glyph, color, tip) = level.Progress switch
+        var titlePanel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
+        var title = Text(level.Title, 14, "TextBrush");
+        title.TextTrimming = TextTrimming.CharacterEllipsis;
+        titlePanel.Children.Add(title);
+        if (level.Id == todayId)
         {
-            "done" => ("✓", Color.FromArgb(0xFF, 0x0F, 0x7B, 0x0F), "已完成"),
-            "reading" => ("◐", Color.FromArgb(0xFF, 0xB2, 0x6A, 0x00), "进行中：读过正文，示例还没跑通"),
-            _ => ("○", Color.FromArgb(0xFF, 0x8A, 0x8A, 0x8A), "未开始"),
-        };
-        var statusText = new TextBlock
-        {
-            Text = glyph,
-            FontSize = 16,
-            Foreground = new SolidColorBrush(color),
-            VerticalAlignment = VerticalAlignment.Center,
-        };
-        ToolTipService.SetToolTip(statusText, tip);
-        Grid.SetColumn(statusText, 1);
-        grid.Children.Add(statusText);
-
-        var titlePanel = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
-        titlePanel.Children.Add(new TextBlock { Text = level.Title, FontSize = 15, TextWrapping = TextWrapping.Wrap });
-        titlePanel.Children.Add(new TextBlock { Text = level.Node, FontFamily = Mono, FontSize = 12, Opacity = 0.5 });
+            titlePanel.Children.Add(new Border
+            {
+                BorderBrush = R("AccentBrush"),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(2),
+                Padding = new Thickness(4, 0, 4, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                Child = new TextBlock
+                {
+                    Text = "今日",
+                    FontSize = 10,
+                    FontFamily = Mono,
+                    Foreground = R("AccentTextBrush"),
+                },
+            });
+        }
         Grid.SetColumn(titlePanel, 2);
         grid.Children.Add(titlePanel);
 
-        var chevron = new TextBlock
+        var node = Text(level.Node, 11, "FaintBrush", mono: true);
+        node.TextTrimming = TextTrimming.CharacterEllipsis;
+        Grid.SetColumn(node, 3);
+        grid.Children.Add(node);
+
+        var state = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
+        state.Children.Add(new Ellipse
         {
-            Text = "›",
-            FontSize = 18,
-            Opacity = 0.4,
+            Width = 6,
+            Height = 6,
+            Fill = isDone ? R("OkBrush") : isReading ? R("AccentBrush") : new SolidColorBrush(Color.FromArgb(0xFF, 0x3A, 0x40, 0x48)),
+            VerticalAlignment = VerticalAlignment.Center,
+        });
+        state.Children.Add(Text(isDone ? "已完成" : isReading ? "进行中" : "未开始", 11, "MutedBrush", mono: true));
+        Grid.SetColumn(state, 4);
+        grid.Children.Add(state);
+
+        var chevron = new FontIcon
+        {
+            Glyph = "\uE76C",
+            FontSize = 12,
+            Foreground = R("FaintBrush"),
+            HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Center,
         };
-        Grid.SetColumn(chevron, 3);
+        Grid.SetColumn(chevron, 5);
         grid.Children.Add(chevron);
 
         var button = new Button
         {
+            Style = (Style)Application.Current.Resources["LevelRowButtonStyle"],
             Content = grid,
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            HorizontalContentAlignment = HorizontalAlignment.Stretch,
-            VerticalContentAlignment = VerticalAlignment.Center,
-            Padding = new Thickness(14, 10, 14, 10),
-            CornerRadius = new CornerRadius(6),
+            Background = isReading ? R("AccentSoftBrush") : new SolidColorBrush(Colors.Transparent),
+            Tag = level.Id,
         };
-        // 稳定的自动化 id（纯 ASCII），方便 UI 自动化按关卡点进阅读器
         AutomationProperties.SetAutomationId(button, $"level-{level.Id}");
         button.Click += (_, _) => OpenLevel(level.Id);
         return button;
     }
 
-    private void OpenLevel(string levelId)
-    {
-        if (Frame is { } frame) frame.Navigate(typeof(LevelPage), levelId);
-    }
+    private void OpenLevel(string levelId) => Frame?.Navigate(typeof(LevelPage), levelId);
 }
