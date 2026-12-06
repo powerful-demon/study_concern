@@ -29,6 +29,14 @@ W7（进行中）：`c.type-01`「整型的取值范围」已按同一流程终�
 同一 URL）、`c.pointer-01` 1 份（来源链接拼成 `html-node`）。桌面 smoke `approved=14`、
 `level-reader id=c.pointer-01 正文=400字 代码=384字 来源=2`、`SMOKE PASS`。
 
+`algo.complexity-02`…`algo.hash-04` 14 关（算法章）：全部闸 1 16/16、终审 approved；正文 290–561 字、
+来源各 2 条。来源用 man7 的 `queue(7)` / `hsearch(3)` / `memmove(3)` / `bsearch(3)`、kernel 环形缓冲区文档、
+cppreference 容器页（`en.cppreference.com` 对脚本 403 时按 CB-12 手动填标题/摘要，不绕过）。7 份草稿退回：
+`algo.array-03`（来源重复 + 反例其实会命中）、`algo.list-02`（来源重复）、`algo.list-03`（相遇点手算成 n3，
+实际 n4）、`algo.queue-03`（示例依赖 stdin）、`algo.hash-03`（正文 604 字超长）、`algo.hash-04` 2 份
+（h 计数错、越界注释错）。桌面 smoke `approved=28`、
+`level-reader id=algo.hash-04 正文=536字 代码=356字 来源=2`、`SMOKE PASS`。
+
 ## 启动
 
 需要 **Node.js 22.5+**（用内置 `node:sqlite`，不需要 `npm install`；本机实测 Node 26）。

@@ -67,7 +67,7 @@ build.cmd
 - 来源为 0 时折叠区给出解释文案，不显示空白（PT-7）；`c.var-01` 有 2 条 cppreference 来源用于验证 N>0 的展示
 - 今日页「开始学习」现在可点，直接进今日推荐那一关
 
-**内容现状（重要）**：C 语言章 15 关全部是**真内容**（`c.var-01`、`c.var-02`、`c.type-01`、`c.type-02`、`c.op-01`、`c.op-02`、`c.branch-01`、`c.branch-02`、`c.loop-01`、`c.loop-02`、`c.array-01`、`c.array-02`、`c.func-01`、`c.func-02`、`c.pointer-01`），算法章 `algo.complexity-01` 也是真内容；其余 14 关（算法章）正文/示例是明确标注的「开发占位」。`c.var-01`、`algo.complexity-01` 的示例用 gcc 16.2 编译并核对输出；`c.var-02` 及 W7 产出的 13 关经 W6 内容工作台真实生成、闸 1 16/16、人工终审 `approved`。
+**内容现状（重要）**：30 关全部是**真内容，0 个开发占位**。28 关经 W6 内容工作台真实生成、闸 1 16/16、人工终审 `approved`；`c.var-01`、`algo.complexity-01` 两关是 W3 的人工真内容（示例用 gcc 16.2 编译并核对输出），状态仍为 `published`，按 v0.7 还需补一次终审。
 
 **种子内容迁移**：`setting.seed_content_version` 记录内容版本（当前 2）。老库（W2 建的）启动时自动刷新正文/示例/来源，不需要删库；进度数据不受影响。
 
@@ -127,17 +127,17 @@ build.cmd
 - **实测（真实生成，正式测试库）**：用真实 DeepSeek key 生成 `c.var-02`（GNU C 手册 Scope 来源，生成 3.5–4.0 s，闸 1 16/16），终审后 `smoke content approved=1`、`smoke level-reader id=c.var-02 正文=575字 代码=536字 来源=2`，`SMOKE PASS`。第一版因开头目标不清 / 来源未覆盖 claim 被退回。
 - 真实 AI 生成需要 `DEEPSEEK_API_KEY`；W6 已用真实 key 验证，mock 端点只用于无 key 自检。
 
-## W7：内容产出（C 章 15 关）
+## W7：内容产出（30 关全部有真内容）
 
-- 内容：**C 语言章 15 关全部有真内容**。其中 14 关（`c.var-02`、`c.type-01`、`c.type-02`、`c.op-01`、`c.op-02`、`c.branch-01`、`c.branch-02`、`c.loop-01`、`c.loop-02`、`c.array-01`、`c.array-02`、`c.func-01`、`c.func-02`、`c.pointer-01`）经工作台真实生成 + 闸 1（16/16，真编译真运行）+ 人工终审后 `approved`（各 version 2）；`c.var-01` 是此前的人工真内容。正文 336–465 字、示例 265–676 字符、来源 2–4 条、claims 1–3 条。
-- 冒烟：`smoke content approved=14 draft=0 approvedDrafts=14 rejected=9`；学习路径 30 关里 16 关有真实内容（C 章 15 关 + `algo.complexity-01`），其余 14 关（算法章）仍是占位。
+- 内容：**30 关全部有真内容，0 个开发占位**。28 关经工作台真实生成 + 闸 1（16/16，真编译真运行）+ 人工终审后 `approved`（各 version 2）：C 章 14 关（`c.var-02`、`c.type-01`、`c.type-02`、`c.op-01`、`c.op-02`、`c.branch-01`、`c.branch-02`、`c.loop-01`、`c.loop-02`、`c.array-01`、`c.array-02`、`c.func-01`、`c.func-02`、`c.pointer-01`）+ 算法章 14 关（`algo.complexity-02`、`algo.array-01`、`algo.array-02`、`algo.array-03`、`algo.list-01`、`algo.list-02`、`algo.list-03`、`algo.queue-01`、`algo.queue-02`、`algo.queue-03`、`algo.hash-01`、`algo.hash-02`、`algo.hash-03`、`algo.hash-04`）；`c.var-01`、`algo.complexity-01` 是 W3 的人工真内容，仍为 `published`，按 v0.7 还需补终审。正文 290–575 字、示例 265–1315 字符、来源 2–4 条、claims 1–3 条。
+- 冒烟：`smoke content approved=28 draft=0 approvedDrafts=28 rejected=16`；`smoke level-reader id=algo.hash-04 正文=536字 代码=356字 来源=2`。
 - 新增冒烟入口：`HONGJI_SMOKE_LEVEL=<关卡 id>`（只在 `HONGJI_SMOKE=1` 时生效）让阅读器冒烟打开指定关卡，不必等它成为「今日推荐」：
   ```cmd
   set HONGJI_NOPAUSE=1
-  set HONGJI_SMOKE_LEVEL=c.pointer-01
+  set HONGJI_SMOKE_LEVEL=algo.hash-04
   smoke.cmd
   ```
-  实测日志：`smoke level-reader id=c.pointer-01 正文=400字 代码=384字 来源=2 进度=reading`、`SMOKE PASS`。
+  实测日志：`smoke level-reader id=algo.hash-04 正文=536字 代码=356字 来源=2 进度=reading`、`SMOKE PASS`。
 - 沙箱限制照旧：WebView2 `0x8000FFFF` 降级本机编辑器、Docker 命名管道 permission denied 降级本机 gcc，均非回归；正常桌面仍需验证 Monaco / Docker 路径。
 
 ## 踩过的坑
