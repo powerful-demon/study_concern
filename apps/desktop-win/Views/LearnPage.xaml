@@ -3,9 +3,19 @@
     x:Class="HongJiInn.Desktop.Views.LearnPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <StackPanel Padding="32" Spacing="12">
-        <TextBlock Text="学习" Style="{StaticResource TitleTextBlockStyle}" />
-        <TextBlock Text="W3 实现：30 关列表（C 15 + 算法 15）、完成状态、关卡阅读器。" Opacity="0.75" TextWrapping="Wrap" />
-        <TextBlock Text="排布：变量2·类型2·运算符2·分支2·循环2·数组2·函数2·指针1 / 复杂度2·数组3·链表3·队列3·哈希4" Opacity="0.5" TextWrapping="Wrap" />
-    </StackPanel>
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
+        <!-- 宽由 LearnPage.UpdateContentWidth() 按窗口宽度设成 min(880, ActualWidth)；
+             StackPanel 自己会收缩到内容宽度，不显式给宽行卡片就撑不满 -->
+        <StackPanel x:Name="ContentColumn" Padding="32,28,32,40" Spacing="20" HorizontalAlignment="Left">
+
+            <StackPanel Spacing="6">
+                <TextBlock Text="学习路径" Style="{StaticResource TitleTextBlockStyle}" />
+                <TextBlock x:Name="ProgressText" FontSize="13" Opacity="0.6" TextWrapping="Wrap" Text="加载中…" />
+            </StackPanel>
+
+            <StackPanel x:Name="ChaptersHost" Spacing="28" />
+
+        </StackPanel>
+    </ScrollViewer>
 </Page>

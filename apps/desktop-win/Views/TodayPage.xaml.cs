@@ -5,6 +5,8 @@ namespace HongJiInn.Desktop.Views;
 
 public sealed partial class TodayPage : Page
 {
+    private Database.TodayLevel? _level;
+
     public TodayPage()
     {
         InitializeComponent();
@@ -16,8 +18,11 @@ public sealed partial class TodayPage : Page
         try
         {
             var level = Database.GetTodayLevel();
+            _level = level;
             TodayTitle.Text = level?.Title ?? "暂无已发布关卡";
             TodayMeta.Text = level is null ? "W3 产出内容后这里会出现第一关" : $"{level.Chapter} · {level.Node}";
+            StartButton.IsEnabled = level is not null;
+            StartButton.Content = level is null ? "暂无关卡" : "开始学习";
 
             StreakText.Text = Database.GetStreakDays().ToString();
             DoneText.Text = Database.GetDoneLevelCount().ToString();
@@ -35,5 +40,11 @@ public sealed partial class TodayPage : Page
             TodayMeta.Text = ex.Message;
             Logging.Write("run.log", $"TodayPage 加载失败: {ex}");
         }
+    }
+
+    private void StartButton_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
+    {
+        if (_level is null) return;
+        if (Frame is { } frame) frame.Navigate(typeof(LevelPage), _level.Id);
     }
 }

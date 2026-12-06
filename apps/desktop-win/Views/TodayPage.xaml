@@ -18,7 +18,7 @@
                     <TextBlock Text="今天学这一关" Opacity="0.6" FontSize="13" />
                     <TextBlock x:Name="TodayTitle" FontSize="22" FontWeight="SemiBold" Text="加载中…" />
                     <TextBlock x:Name="TodayMeta" Opacity="0.6" FontSize="13" />
-                    <Button x:Name="StartButton" Content="开始学习" IsEnabled="False" Margin="0,8,0,0" />
+                    <Button x:Name="StartButton" Content="开始学习" IsEnabled="False" Margin="0,8,0,0" Click="StartButton_Click" />
                 </StackPanel>
             </Border>
 

@@ -27,6 +27,7 @@ public static class Database
             cmd.ExecuteNonQuery();
         }
         Seed(conn);
+        MigrateContent(conn);
         TouchDailyUsage(conn);
     }
 
@@ -80,7 +81,7 @@ public static class Database
         return streak;
     }
 
-    public sealed record TodayLevel(string Title, string Node, string Chapter);
+    public sealed record TodayLevel(string Id, string Title, string Node, string Chapter);
 
     /// <summary>今日推荐：按章、按关卡顺序取第一关没做完的已发布关卡。</summary>
     public static TodayLevel? GetTodayLevel()
@@ -88,7 +89,7 @@ public static class Database
         using var conn = Open();
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
-            SELECT l.title, l.node, c.title
+            SELECT l.id, l.title, l.node, c.title
             FROM level l
             JOIN chapter c ON c.id = l.chapter_id
             LEFT JOIN progress_level p ON p.level_id = l.id AND p.user_id = $u
@@ -98,7 +99,108 @@ public static class Database
             """;
         cmd.Parameters.AddWithValue("$u", DefaultUserId);
         using var r = cmd.ExecuteReader();
-        return r.Read() ? new TodayLevel(r.GetString(0), r.GetString(1), r.GetString(2)) : null;
+        return r.Read() ? new TodayLevel(r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3)) : null;
+    }
+
+    public sealed record LevelListItem(string Id, string Node, string Title, string Progress);
+
+    public sealed record ChapterLevels(string Id, string Title, List<LevelListItem> Levels);
+
+    /// <summary>学习路径用：按章分组取全部已发布关卡，附带当前用户的完成状态。</summary>
+    public static List<ChapterLevels> GetChaptersWithLevels()
+    {
+        var chapters = new List<ChapterLevels>();
+        using var conn = Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            SELECT c.id, c.title, l.id, l.node, l.title, COALESCE(p.status, 'new') AS progress
+            FROM chapter c
+            JOIN level l ON l.chapter_id = c.id AND l.status = 'published'
+            LEFT JOIN progress_level p ON p.level_id = l.id AND p.user_id = $u
+            ORDER BY c.sort_order, l.sort_order
+            """;
+        cmd.Parameters.AddWithValue("$u", DefaultUserId);
+        using var r = cmd.ExecuteReader();
+        while (r.Read())
+        {
+            var chapterId = r.GetString(0);
+            var chapterTitle = r.GetString(1);
+            if (chapters.Count == 0 || chapters[^1].Id != chapterId)
+                chapters.Add(new ChapterLevels(chapterId, chapterTitle, new List<LevelListItem>()));
+
+            chapters[^1].Levels.Add(new LevelListItem(r.GetString(2), r.GetString(3), r.GetString(4), r.GetString(5)));
+        }
+        return chapters;
+    }
+
+    public sealed record LevelDetail(string Id, string Node, string Title, string ChapterTitle, string BodyMd, string RunnableJson)
+    {
+        /// <summary>W3 之前种下的占位正文；阅读器据此显示「开发占位」横幅。</summary>
+        public bool IsPlaceholder => BodyMd.Contains("开发占位", StringComparison.Ordinal);
+    }
+
+    public static LevelDetail? GetLevelDetail(string levelId)
+    {
+        using var conn = Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            SELECT l.id, l.node, l.title, c.title, l.body_md, l.runnable_json
+            FROM level l
+            JOIN chapter c ON c.id = l.chapter_id
+            WHERE l.id = $id AND l.status = 'published'
+            """;
+        cmd.Parameters.AddWithValue("$id", levelId);
+        using var r = cmd.ExecuteReader();
+        return r.Read()
+            ? new LevelDetail(r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetString(4), r.GetString(5))
+            : null;
+    }
+
+    public sealed record LevelSourceInfo(string Url, string Title, string UsedFor);
+
+    /// <summary>关卡来源（阅读器底部折叠区，PT-7；目前只有演示关有数据）。</summary>
+    public static List<LevelSourceInfo> GetLevelSources(string levelId)
+    {
+        var list = new List<LevelSourceInfo>();
+        using var conn = Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            SELECT url, title, used_for
+            FROM level_source
+            WHERE level_id = $id
+            ORDER BY sort_order, id
+            """;
+        cmd.Parameters.AddWithValue("$id", levelId);
+        using var r = cmd.ExecuteReader();
+        while (r.Read()) list.Add(new LevelSourceInfo(r.GetString(0), r.GetString(1), r.GetString(2)));
+        return list;
+    }
+
+    /// <summary>当前进度的原始状态：new / reading / done。</summary>
+    public static string GetLevelProgress(string levelId)
+    {
+        using var conn = Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT status FROM progress_level WHERE user_id = $u AND level_id = $id";
+        cmd.Parameters.AddWithValue("$u", DefaultUserId);
+        cmd.Parameters.AddWithValue("$id", levelId);
+        return cmd.ExecuteScalar()?.ToString() ?? "new";
+    }
+
+    /// <summary>打开阅读器即记为 reading；已经 done 的不回退（PT-8：done 要跑通示例）。</summary>
+    public static void MarkLevelReading(string levelId)
+    {
+        using var conn = Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            INSERT INTO progress_level (user_id, level_id, status, completed_at)
+            VALUES ($u, $id, 'reading', NULL)
+            ON CONFLICT(user_id, level_id) DO UPDATE SET status =
+              CASE WHEN progress_level.status = 'done' THEN 'done' ELSE 'reading' END
+            """;
+        cmd.Parameters.AddWithValue("$u", DefaultUserId);
+        cmd.Parameters.AddWithValue("$id", levelId);
+        cmd.ExecuteNonQuery();
     }
 
     /// <summary>已完成关卡数。</summary>
@@ -146,6 +248,110 @@ public static class Database
             """;
         cmd.Parameters.AddWithValue("$u", DefaultUserId);
         cmd.Parameters.AddWithValue("$d", day);
+        cmd.ExecuteNonQuery();
+    }
+
+    /// <summary>
+    /// 种子内容版本迁移：按 setting.seed_content_version 判断是否需要升级。
+    /// 这样 W2 已经建好的库不用删，直接刷新正文/示例/来源；进度数据不受影响。
+    /// </summary>
+    private static void MigrateContent(SqliteConnection conn)
+    {
+        var current = GetSettingInt(conn, "seed_content_version");
+        if (current >= SeedContent.Version) return;
+
+        var demos = SeedContent.Demos.ToDictionary(d => d.Id, StringComparer.Ordinal);
+
+        var levels = new List<(string Id, string Node, string Title)>();
+        using (var cmd = conn.CreateCommand())
+        {
+            cmd.CommandText = "SELECT id, node, title FROM level";
+            using var r = cmd.ExecuteReader();
+            while (r.Read()) levels.Add((r.GetString(0), r.GetString(1), r.GetString(2)));
+        }
+
+        var now = DateTime.UtcNow.ToString("O");
+        using var tx = conn.BeginTransaction();
+
+        void Exec(string sql, params (string Key, object Value)[] ps)
+        {
+            using var cmd = conn.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = sql;
+            foreach (var (k, v) in ps) cmd.Parameters.AddWithValue(k, v);
+            cmd.ExecuteNonQuery();
+        }
+
+        var demoCount = 0;
+        foreach (var (id, node, title) in levels)
+        {
+            if (demos.TryGetValue(id, out var demo))
+            {
+                demoCount++;
+                Exec("""
+                    UPDATE level
+                    SET body_md = $body, runnable_json = $runnable, card_back = $back, updated_at = $now
+                    WHERE id = $id
+                    """,
+                    ("$body", demo.BodyMd),
+                    ("$runnable", SeedContent.RunnableJson(demo.Code, demo.ExpectedOutput)),
+                    ("$back", demo.CardBack),
+                    ("$now", now),
+                    ("$id", id));
+
+                Exec("DELETE FROM level_source WHERE level_id = $id", ("$id", id));
+                for (var i = 0; i < demo.Sources.Length; i++)
+                {
+                    var source = demo.Sources[i];
+                    Exec("""
+                        INSERT INTO level_source (level_id, url, title, used_for, sort_order)
+                        VALUES ($id, $url, $title, $used, $order)
+                        """,
+                        ("$id", id), ("$url", source.Url), ("$title", source.Title),
+                        ("$used", source.UsedFor), ("$order", i + 1));
+                }
+            }
+            else
+            {
+                Exec("""
+                    UPDATE level
+                    SET body_md = $body, runnable_json = $runnable, card_back = $back, updated_at = $now
+                    WHERE id = $id
+                    """,
+                    ("$body", SeedContent.PlaceholderBody(title, node)),
+                    ("$runnable", SeedContent.RunnableJson(SeedContent.PlaceholderCode, SeedContent.PlaceholderExpected)),
+                    ("$back", "待 W6 内容管线产出"),
+                    ("$now", now),
+                    ("$id", id));
+            }
+        }
+
+        SetSetting(conn, tx, "seed_content_version", SeedContent.Version.ToString());
+        tx.Commit();
+        Logging.Write("run.log", $"种子内容已升级到 v{SeedContent.Version}: 演示关 {demoCount} / 占位 {levels.Count - demoCount}");
+    }
+
+    private static int GetSettingInt(SqliteConnection conn, string key)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT value FROM setting WHERE user_id = $u AND key = $k";
+        cmd.Parameters.AddWithValue("$u", DefaultUserId);
+        cmd.Parameters.AddWithValue("$k", key);
+        var raw = cmd.ExecuteScalar()?.ToString();
+        return int.TryParse(raw, out var value) ? value : 0;
+    }
+
+    private static void SetSetting(SqliteConnection conn, SqliteTransaction tx, string key, string value)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = """
+            INSERT INTO setting (user_id, key, value) VALUES ($u, $k, $v)
+            ON CONFLICT(user_id, key) DO UPDATE SET value = excluded.value
+            """;
+        cmd.Parameters.AddWithValue("$u", DefaultUserId);
+        cmd.Parameters.AddWithValue("$k", key);
+        cmd.Parameters.AddWithValue("$v", value);
         cmd.ExecuteNonQuery();
     }
 

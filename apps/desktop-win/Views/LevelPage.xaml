@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="HongJiInn.Desktop.Views.LevelPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
+        <!-- 阅读栏宽由 LevelPage.UpdateContentWidth() 设成 min(820, ActualWidth)：正文 ≤600 字，太宽难读 -->
+        <StackPanel x:Name="ContentColumn" Padding="32,24,32,48" Spacing="16" HorizontalAlignment="Left">
+
+            <Button x:Name="BackButton" Content="&#x2190; 返回" Padding="10,4" Click="BackButton_Click" />
+
+            <StackPanel Spacing="6">
+                <TextBlock x:Name="MetaText" FontSize="13" Opacity="0.6" TextWrapping="Wrap" />
+                <TextBlock x:Name="TitleText" FontSize="30" FontWeight="Bold" TextWrapping="Wrap" Text="加载中…" />
+                <TextBlock x:Name="StatusText" FontSize="13" Opacity="0.6" TextWrapping="Wrap" />
+            </StackPanel>
+
+            <InfoBar x:Name="PlaceholderBar"
+                     Severity="Informational"
+                     IsOpen="False"
+                     IsClosable="False"
+                     Title="开发占位内容"
+                     Message="正式讲法与示例由 W6 内容管线产出、W7–W8 人工终审后替换。" />
+
+            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="24,20,24,24">
+                <StackPanel x:Name="BodyHost" Spacing="8" />
+            </Border>
+
+            <TextBlock Text="可运行示例" FontSize="20" FontWeight="SemiBold" Margin="0,8,0,0" />
+            <TextBlock FontSize="13" Opacity="0.6" TextWrapping="Wrap"
+                       Text="运行按钮在 W4 接入实验室后可用；现在可以先复制到本地编译器试。" />
+
+            <Border Background="#1F808080" BorderBrush="#33808080" BorderThickness="1" CornerRadius="8" Padding="16,12">
+                <StackPanel Spacing="8">
+                    <Grid>
+                        <TextBlock x:Name="CodeLang" FontSize="12" Opacity="0.7" FontFamily="Consolas" VerticalAlignment="Center" />
+                        <Button x:Name="CopyButton" Content="复制代码" FontSize="12" Padding="10,2"
+                                HorizontalAlignment="Right" Click="CopyButton_Click" />
+                    </Grid>
+                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
+                                  HorizontalScrollMode="Enabled" VerticalScrollMode="Disabled">
+                        <TextBlock x:Name="CodeText" FontFamily="Consolas" FontSize="13"
+                                   IsTextSelectionEnabled="True" TextWrapping="NoWrap" />
+                    </ScrollViewer>
+                </StackPanel>
+            </Border>
+
+            <StackPanel x:Name="ExpectedHost" Spacing="4">
+                <TextBlock Text="期望输出" FontSize="13" Opacity="0.6" />
+                <Border Background="#1F808080" CornerRadius="6" Padding="14,10">
+                    <TextBlock x:Name="ExpectedText" FontFamily="Consolas" FontSize="13"
+                               IsTextSelectionEnabled="True" TextWrapping="Wrap" />
+                </Border>
+            </StackPanel>
+
+            <TextBlock FontSize="13" Opacity="0.6" TextWrapping="Wrap"
+                       Text="完成条件（PT-8）：读完正文 + 跑通示例。打开本页记为「进行中」，跑通示例后才会变「已完成」。" />
+
+            <Expander x:Name="SourcesExpander" HorizontalAlignment="Stretch"
+                      HorizontalContentAlignment="Stretch" IsExpanded="False">
+                <Expander.Header>
+                    <TextBlock x:Name="SourcesHeader" FontWeight="SemiBold" Text="参考 0 个来源" />
+                </Expander.Header>
+                <StackPanel x:Name="SourcesHost" Spacing="12" Padding="0,10,0,4" HorizontalAlignment="Stretch" />
+            </Expander>
+
+        </StackPanel>
+    </ScrollViewer>
+</Page>

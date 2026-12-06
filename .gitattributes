@@ -1,0 +1,3 @@
+# Windows 批处理脚本统一 CRLF（cmd 按行解析；README/交接文档里的约定）
+*.cmd text eol=crlf
+*.bat text eol=crlf

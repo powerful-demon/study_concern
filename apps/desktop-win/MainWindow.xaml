@@ -11,14 +11,15 @@
         IsSettingsVisible="False"
         PaneDisplayMode="Left"
         OpenPaneLength="180"
-        SelectionChanged="Nav_SelectionChanged">
+        SelectionChanged="Nav_SelectionChanged"
+        ItemInvoked="Nav_ItemInvoked">
 
         <NavigationView.MenuItems>
-            <NavigationViewItem Content="今日" Tag="today" Icon="Home" />
-            <NavigationViewItem Content="学习" Tag="learn" Icon="Library" />
-            <NavigationViewItem Content="实验室" Tag="lab" Icon="Keyboard" />
-            <NavigationViewItem Content="题集" Tag="problems" Icon="List" />
-            <NavigationViewItem Content="我的" Tag="profile" Icon="Contact" />
+            <NavigationViewItem x:Name="NavToday" Content="今日" Tag="today" Icon="Home" />
+            <NavigationViewItem x:Name="NavLearn" Content="学习" Tag="learn" Icon="Library" />
+            <NavigationViewItem x:Name="NavLab" Content="实验室" Tag="lab" Icon="Keyboard" />
+            <NavigationViewItem x:Name="NavProblems" Content="题集" Tag="problems" Icon="List" />
+            <NavigationViewItem x:Name="NavProfile" Content="我的" Tag="profile" Icon="Contact" />
         </NavigationView.MenuItems>
 
         <Frame x:Name="ContentFrame" />
