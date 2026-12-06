@@ -27,6 +27,7 @@
 | W15 v0.8 课程重建 | ✅ 完成：学习路径重建为 **3 章 / 60 关长课**（C / Python / JavaScript 各 20 关，正文 **53.4 万字**；每关含导读、可运行动手实验、2 条官方来源、1 幅漫画，17 关另有概念图解，共 **77 幅原创 PNG**）；旧 60 短关标记 `retired`（不删、进度保留）；阅读器新增表格 / 提示框 / 图片 / 有序与嵌套列表；内置 **Python 第三方库**（requests / SQLAlchemy / Flask / pytest / bs4 / rich）与 **Node 第三方库**（express / lodash / zod / react / vue / typescript）；安装包 **v0.8.0（186.5 MB，SHA256 `F5D5750C…`）**，干净首启 60 关长课 / 60 题 / 300 用例 / 240 提示 / 0 进度，装后冒烟 `course-levels 60/60`、`course-page images=2/2`、`SMOKE PASS`；详见 [v0.8 课程重建](docs/v0.8-课程重建.md) |
 | W16 知识库 | ✅ 完成：应用内新增「知识库」页，导入 fstudy 的 **12 本技术手册 + 1 本《红极客栈实战》**，共 **13 本 / 244 章 / 2.79 MB**；左侧书目与章节、右侧正文的 **H2 小节均为可折叠大标题**（第一本书/第一小节默认展开，内容按需渲染）；第 13 本是新写的 8 章项目实战（课程、安装包、判题、迁移、排错、验收）；随安装包离线分发，冒烟 `books=13 chapters=244 collapsed=True`、`SMOKE PASS`；安装包 **v0.9.0（187.9 MB，SHA256 `80A65A88…`）**；详见 [知识库](docs/知识库.md) |
 | W17 学习路径扩展 | ✅ 完成：fstudy 其余 9 个方向接入学习路径——HTML / Node.js / React / Vue / Next.js / FastAPI / Docker / Linux / Flutter 各一章，共 **176 关阅读型关卡**；学习页从 **3 章 / 60 关** 扩到 **12 章 / 236 关**（60 关可运行 + 176 关阅读），阅读关读完点「标记已读」完成；`SeedContent.Version=7`，迁移日志 `阅读章节 9 / 阅读关 176`；冒烟 `learn-page 12章/236关`、`reading-level mode=reading`、`SMOKE PASS`；详见 [学习路径扩展](docs/学习路径-v0.9.md) |
+| W18 手机客户端 | ✅ 完成：新增 **离线优先的手机端** `apps/mobile-web/`（原生 HTML/CSS/JS，无构建步骤、零依赖、不部署公网）：今日 / 学习 / 知识库 / 我的 四 Tab，12 章 236 关 + 13 本 244 章 + 60 题只读；沿用深夜终端设计，390×844，阅读器支持表格 / 提示框 / 图片；进度存 localStorage；PWA manifest + SW 按需缓存，「我的 › 离线内容」可一键下载 **561 个文件 / 约 10.8 MB**；`start.cmd` 起本机静态服务器并打印手机局域网地址；数据校验 8912 项、渲染器自测 25 项通过；不做判题（手机无运行时），详见 [手机客户端](docs/手机客户端.md) |
 
 ## 文档
 
@@ -41,6 +42,7 @@
 | [v0.8 课程重建](docs/v0.8-课程重建.md) | **当前课程口径**：60 长课清单、77 幅图、内置第三方库、v0.7 规格差异、安装包验收证据 |
 | [知识库](docs/知识库.md) | **v0.9**：13 本 / 244 章、书目/章节/小节折叠、数据格式、扩写与打包方法 |
 | [学习路径扩展](docs/学习路径-v0.9.md) | **v0.9.1**：12 章 / 236 关（60 可运行 + 176 阅读）、阅读型关卡与迁移 |
+| [手机客户端](docs/手机客户端.md) | **v0.10 阶段**：离线 PWA 的形态取舍、四 Tab、数据管线、PWA/离线、验证记录与已知限制 |
 | [Python 轨道 15 关 15 题](docs/Python-15关15题.md) | **历史**（W13 短关）：v0.8 已重建为 20 关长课 |
 | [JavaScript 轨道 15 关 15 题](docs/JavaScript-15关15题.md) | **历史**（W14 短关）：v0.8 已重建为 20 关长课 |
 
@@ -50,7 +52,8 @@
 study_concer/
 ├─ apps/
 │  ├─ desktop-win/          WinUI 3 桌面端（W11：今日/学习/实验室/题集/判题结果/我的 + installer 安装包）
-│  └─ mobile-android/       v2 才启用，先占位
+│  ├─ mobile-web/           手机端离线 PWA（W18：今日/学习/知识库/我的 + start.cmd 静态服务器）
+│  └─ mobile-android/       v2 原生客户端才启用，先占位
 ├─ design/
 │  └─ hongji-inn/           设计原型（HTML 5 屏 + 设计规范，不是运行时代码）
 ├─ services/
@@ -66,7 +69,7 @@ study_concer/
 └─ .tools/                  .NET SDK + 离线 NuGet 源（gitignore，不入库）
 ```
 
-> 知识库书稿在 `apps/desktop-win/wwwroot/kb/`（13 本 / 244 章，随程序发布）；生成脚本在 `.dsh/kb-build/`（gitignored）。
+> 知识库书稿在 `apps/desktop-win/wwwroot/kb/`（13 本 / 244 章，随程序发布）；生成脚本在 `.dsh/kb-build/`（gitignored）。手机端导出脚本在 `.dsh/mobile-build/`（gitignored），产物提交在 `apps/mobile-web/data/`、`course/`、`icons/`。
 
 ## 快速开始
 
@@ -89,8 +92,15 @@ apps\desktop-win\installer\build-setup.cmd
 :: 189.4 MB（198,642,176 字节），SHA256 9F7E481E5DABF2DF99002AC600FF54187BFC64E8D05899E937E6C6F65EE7A725
 ```
 
-内容工作台（W6，开发用，需要 Node.js 22.5+）：
+手机端（W18，离线 PWA，零额外依赖，不部署公网）：
 
+```cmd
+cd apps\mobile-web
+start.cmd        :: 本机 http://localhost:4173，同时打印手机可用的局域网地址
+:: 手机连同一 Wi-Fi 打开局域网地址；进度存手机浏览器 localStorage
+```
+
+内容工作台（W6，开发用，需要 Node.js 22.5+）：
 ```cmd
 services\admin\start.cmd
 :: 浏览器打开 http://127.0.0.1:8080/admin
@@ -137,6 +147,7 @@ m0\a1-juejin-collector\README.md   :: 掘金可得性结论与脚本
 - v0.8 课程：[docs/v0.8-课程重建.md](docs/v0.8-课程重建.md)；3 章 60 关长课（`v8.c.01`–`v8.js.20`）、正文 53.4 万字、77 幅原创 PNG、旧 60 短关退役保留；内置库与迁移细节见该文档
 - W13 / W14 的 [Python 15 关](docs/Python-15关15题.md) / [JavaScript 15 关](docs/JavaScript-15关15题.md) 文档为**历史**：对应关卡已 `retired`，当前学习路径以 v0.8 长课为准
 - W12 设置页：导出写到 `%LOCALAPPDATA%\HongJiInn\export\hongji-*.md`；清空进度只删 `progress_*` / `submission` / `daily_usage`，60 关长课与 60 题内容保留；统计开关存 `setting.stats_enabled`
+- 手机端（v0.10 阶段）：`apps/mobile-web/`，`start.cmd` 起本机静态服务器；12 章 236 关 + 13 本 244 章 + 60 题只读，进度存 localStorage；PWA 安装与离线缓存在 `localhost` / HTTPS 生效，局域网 HTTP 下可阅读但浏览器不注册 SW；详见 [手机客户端](docs/手机客户端.md)
 - v0.9.1 安装包产物：`apps\desktop-win\installer\dist\HongJiInn-Setup-v0.9.1.exe`（189.4 MB / 198,642,176 字节，SHA256 `9F7E481E…`，gitignored，`installer\build-setup.cmd` 可复现；首启库 12 章 236 关 / 60 题 / 300 用例 / 240 提示 / 0 进度 + 知识库 13 本 / 244 章；装后冒烟 `SMOKE PASS`）
 
 ## W9 题库（30 题）明细

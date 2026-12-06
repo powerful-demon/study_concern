@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-CN" data-state="today">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="dsh-design" content="app">
+  <meta name="dsh-states" content="today:今日,learn:学习,kb:知识库,me:我的,level:关卡阅读,kbchapter:知识库阅读,problems:题集,problem:题目详情">
+  <title>红极客栈 · 手机版</title>
+  <meta name="description" content="红极客栈手机版：离线阅读 12 章 236 关学习路径与 13 本 244 章知识库，进度只存本机。">
+  <meta name="theme-color" content="#0a0c0f">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="红极客栈">
+  <link rel="stylesheet" href="tokens.css?v=2">
+  <link rel="stylesheet" href="app.css?v=3">
+</head>
+<body>
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-sun" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="4"></circle>
+      <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path>
+    </symbol>
+    <symbol id="i-book" viewBox="0 0 24 24">
+      <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"></path>
+      <path d="M4 5.5v16M20 19v2H6.5"></path>
+    </symbol>
+    <symbol id="i-library" viewBox="0 0 24 24">
+      <path d="M4 4v16M9 4v16M14 4v16M19 4v16"></path>
+      <path d="M2 20h20"></path>
+    </symbol>
+    <symbol id="i-user" viewBox="0 0 24 24">
+      <circle cx="12" cy="8" r="3.5"></circle>
+      <path d="M4.5 20a7.5 7.5 0 0 1 15 0"></path>
+    </symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24">
+      <path d="M9 6l6 6-6 6"></path>
+    </symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24">
+      <path d="M6 9l6 6 6-6"></path>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24">
+      <path d="M4.5 12.5l5 5 10-11"></path>
+    </symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 24 24">
+      <path d="M19 12H5M11 6l-6 6 6 6"></path>
+    </symbol>
+    <symbol id="i-play" viewBox="0 0 24 24">
+      <path d="M8 5.5v13l10-6.5z"></path>
+    </symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="8.5"></circle>
+      <path d="M12 7.5V12l3 2"></path>
+    </symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24">
+      <path d="M12 3.5L22 20H2z"></path>
+      <path d="M12 9.5v4.5M12 17.2v.3"></path>
+    </symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24">
+      <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+      <path d="M7 9l3 3-3 3M13 15h4"></path>
+    </symbol>
+    <symbol id="i-search" viewBox="0 0 24 24">
+      <circle cx="10.5" cy="10.5" r="6.5"></circle>
+      <path d="M15.5 15.5L21 21"></path>
+    </symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24">
+      <path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"></path>
+    </symbol>
+    <symbol id="i-info" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="8.5"></circle>
+      <path d="M12 11v6M12 7.5v.3"></path>
+    </symbol>
+    <symbol id="i-offline" viewBox="0 0 24 24">
+      <path d="M3 8.5a15 15 0 0 1 6-3.2M15 5.3a15 15 0 0 1 6 3.2M6.5 12a10 10 0 0 1 4-2.4M13.5 9.6a10 10 0 0 1 4 2.4M9.5 15.5a5 5 0 0 1 5 0"></path>
+      <circle cx="12" cy="19" r="1"></circle>
+      <path d="M3 3l18 18"></path>
+    </symbol>
+    <symbol id="i-code" viewBox="0 0 24 24">
+      <path d="M8.5 7L4 12l4.5 5M15.5 7L20 12l-4.5 5M13.5 4l-3 16"></path>
+    </symbol>
+    <symbol id="i-close" viewBox="0 0 24 24">
+      <path d="M6 6l12 12M18 6L6 18"></path>
+    </symbol>
+    <symbol id="i-download" viewBox="0 0 24 24">
+      <path d="M12 3v11M7.5 9.5L12 14l4.5-4.5M4 20h16"></path>
+    </symbol>
+    <symbol id="i-seal" viewBox="0 0 24 24">
+      <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+      <path d="M8 9h8M12 9v7M9 16h6"></path>
+    </symbol>
+    <symbol id="i-list" viewBox="0 0 24 24">
+      <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"></path>
+    </symbol>
+  </svg>
+
+  <div class="app">
+    <header class="topbar" id="topbar">
+      <div class="topbar-main">
+        <button class="iconbtn topbar-back" id="back-btn" type="button" aria-label="返回" hidden>
+          <svg class="i" aria-hidden="true"><use href="#i-arrow-left"></use></svg>
+        </button>
+        <div class="topbar-titles">
+          <p class="eyebrow" id="eyebrow">红极客栈 · 手机版</p>
+          <h1 id="page-title">今日</h1>
+        </div>
+        <div class="topbar-meta" id="topbar-meta"></div>
+      </div>
+      <div class="readbar" id="readbar" hidden><span id="readbar-fill"></span></div>
+    </header>
+
+    <main class="view" id="view" tabindex="-1">
+      <div class="boot">
+        <div class="boot-seal" aria-hidden="true">红</div>
+        <p class="boot-title">红极客栈 · 手机版</p>
+        <p class="boot-sub">正在打开本地书箱…</p>
+        <div class="boot-bar"><span></span></div>
+      </div>
+      <noscript>
+        <div class="empty">
+          <p class="empty-title">需要开启 JavaScript</p>
+          <p class="empty-text">手机版是离线阅读应用，请在浏览器设置中允许 JavaScript 后刷新。</p>
+        </div>
+      </noscript>
+    </main>
+
+    <div class="actions-bar" id="actions-bar" hidden></div>
+
+    <nav class="tabbar" id="tabbar" aria-label="主导航">
+      <a class="tab" href="#/today" data-tab="today">
+        <svg class="i" aria-hidden="true"><use href="#i-sun"></use></svg>
+        <span>今日</span>
+      </a>
+      <a class="tab" href="#/learn" data-tab="learn">
+        <svg class="i" aria-hidden="true"><use href="#i-book"></use></svg>
+        <span>学习</span>
+      </a>
+      <a class="tab" href="#/kb" data-tab="kb">
+        <svg class="i" aria-hidden="true"><use href="#i-library"></use></svg>
+        <span>知识库</span>
+      </a>
+      <a class="tab" href="#/me" data-tab="me">
+        <svg class="i" aria-hidden="true"><use href="#i-user"></use></svg>
+        <span>我的</span>
+      </a>
+    </nav>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <div class="sheet" id="sheet" hidden>
+    <div class="sheet-backdrop" data-sheet-close></div>
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <div class="sheet-head">
+        <h2 id="sheet-title">确认</h2>
+        <button class="iconbtn" type="button" data-sheet-close aria-label="关闭">
+          <svg class="i" aria-hidden="true"><use href="#i-close"></use></svg>
+        </button>
+      </div>
+      <p class="sheet-text" id="sheet-text"></p>
+      <div class="sheet-actions" id="sheet-actions"></div>
+    </div>
+  </div>
+
+  <script src="markdown.js?v=2" defer></script>
+  <script src="app.js?v=9" defer></script>
+</body>
+</html>

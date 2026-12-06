@@ -2,6 +2,9 @@
 
 **首版不做安卓**。v0.7 把它排在 v2，触发条件是「换设备需要同步」或「想给同学用」。
 
+> 现阶段手机端先做了 **离线 PWA**：见 [`apps/mobile-web/`](../mobile-web/README.md) 与 [手机客户端](../../docs/手机客户端.md)。
+> 本目录的 Kotlin + Compose 原生计划保持不变，等 v2 有 Android SDK/JDK 环境时再启用；Web 端导出的数据与阅读器可直接复用。
+
 ## 为什么留这个目录
 
 v0.6 的 D8 定了首版只做 Android、不做 iOS；技术栈是 Kotlin + Compose。如果现在删掉，
