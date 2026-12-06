@@ -16,7 +16,8 @@
 | W3.5 界面重做 | ✅ 完成：深夜终端设计系统 + 5 屏原型（`design/hongji-inn/`）+ WinUI 原生落地 |
 | W4 实验室接入 | ✅ 完成：WebView2 + 本地 Monaco + 本机运行/降级 + 阅读器→完成闭环（沙箱里 WebView2 受限，详见桌面端 README） |
 | W5 判题服务 | ✅ 完成：LB-4 固定容器参数 + 5 s 超时 + 64 KB 截断 + 环境体检；5 道样例题正解 5/5、错解 5/5、0 误判（沙箱 Docker 权限不足，走本机 gcc 显式降级） |
-| W6 内容管线 | ⏳ 下一步：粘贴框、生成、gcc 闸、工作台三动作（能产 1 关并终审） |
+| W6 内容管线 v1 | ✅ 完成：本机工作台（`127.0.0.1:8080/admin`）+ 粘贴抓取 + DeepSeek 生成 + 闸 1 真编译 + 三动作终审；自检 41/41，approved 关卡进入学习路径 |
+| W7–W8 产出 30 关 | ⏳ 下一步：C 15 + 算法 15，全部人工终审 |
 
 ## 文档
 
@@ -38,7 +39,8 @@ study_concer/
 ├─ design/
 │  └─ hongji-inn/           设计原型（HTML 5 屏 + 设计规范，不是运行时代码）
 ├─ services/
-│  └─ api/                  v2 才启用，先占位（首版无服务端）
+│  ├─ api/                  v2 才启用，先占位（首版无服务端）
+│  └─ admin/                W6 本机内容工作台（Node + SQLite，127.0.0.1:8080/admin）
 ├─ packages/
 │  ├─ contracts/            关卡/题目 JSON Schema
 │  ├─ content/              内容管线（原型在 m0/a3-llm-level）
@@ -55,6 +57,14 @@ study_concer/
 cd apps\desktop-win
 build.cmd        :: 首次约 1 分钟（自包含发布）
 run.cmd          :: 启动
+```
+
+内容工作台（W6，开发用，需要 Node.js 22.5+）：
+
+```cmd
+services\admin\start.cmd
+:: 浏览器打开 http://127.0.0.1:8080/admin
+:: 真实生成前设置 DEEPSEEK_API_KEY；自检：node services\admin\selftest.mjs
 ```
 
 M0 的三个原型：
@@ -76,7 +86,8 @@ m0\a1-juejin-collector\README.md   :: 掘金可得性结论与脚本
 | 本机 Docker 判题 | 真隔离；参数固定，点击到输出 377 ms（A2） |
 | 本机 gcc 降级 | Docker 管道/镜像不可用时明确提示后本机直跑（W4 实测 694 ms，输出与期望一致） |
 | SQLite | 首版无服务端，避免过早引入 Postgres |
-| DeepSeek（OpenAI 兼容） | 4.7 秒生成 1 关草稿（A3） |
+| 内容工作台：Node 自带 `node:sqlite` | 本机 Web 工作台不占桌面端工期；不用 `npm install`，只绑 127.0.0.1 |
+| DeepSeek（OpenAI 兼容） | 4.7 秒生成 1 关草稿（A3）；W6 工作台已接入，无 key 时明确拒绝生成 |
 
 ## 硬约束（改代码前先看）
 
@@ -86,8 +97,8 @@ m0\a1-juejin-collector\README.md   :: 掘金可得性结论与脚本
 4. **代码必须真跑**：AI 生成的示例代码要 gcc 编译 + 运行 + 输出比对（A3 实测字段检查会漏编译错误）；
 5. **不删内容**：过期关卡/题目加 `retired` 与横幅，不物理删除。
 
-## 下一步（W6）
+## 下一步（W7–W8）
 
-- 内容管线 v1：人工粘贴 URL → 抓标题/摘要 → 填 3 条要点 → DeepSeek 生成草稿
-- 闸 1：真编译 + 真运行 + 与 `expected_output` 逐字比对（复用 W5 判题进程层）
-- 内容工作台：预览、通过 / 退回 / 稍后三个动作；产 1 关并人工终审
+- 用 W6 工作台按 30 关排布逐关生成：C 15（变量/类型/运算符/分支/循环/数组/函数/指针）+ 算法 15（复杂度/数组/链表/队列/哈希）
+- 每关都要过闸 1（真编译 + 真运行）与人工终审（来源 + claims + 8 条清单），状态 `approved`
+- 真实 AI 生成需要 `DEEPSEEK_API_KEY`；无 key 时只能跑 fixture 自检，不伪造内容

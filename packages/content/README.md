@@ -1,16 +1,24 @@
 # packages/content · 内容
 
-首版这里是「内容管线的工作区」，逻辑原型已经跑通，见 `m0/a3-llm-level/`。
+首版这里的「内容管线」已经从原型（`m0/a3-llm-level/`）落成可运行的工作台：
+**`services/admin/`（W6，127.0.0.1:8080/admin）**。本目录保留契约与后续脚本位置。
 
 ## 首版管线（v0.7 CB-1~CB-8 收窄版）
 
 ```
 人工粘贴 URL ─→ 抓标题/摘要 ─→ 填 3 条要点 ─→ 生成关卡草稿
-      ─→ 闸 1：gcc 真编译 + 真运行 + 输出逐字比对
-      ─→ 闸 2：claims.verified_by 人工点开确认
-      ─→ 闸 3：工作台 通过 / 退回
-      ─→ 发布（status=published）
+      ─→ 闸 1：契约检查 + 真编译 + 真运行 + 输出逐字比对 + 相似度近似
+      ─→ 闸 2：claims.verified_by / 来源 人工点开确认
+      ─→ 闸 3：工作台 通过 / 退回 / 稍后
+      ─→ 通过：level.status = approved（v0.7：客户端可见；无跳过/批量/直接发布）
 ```
+
+实现见 [`services/admin/README.md`](../../services/admin/README.md)：
+
+- 采集：`robots.txt` + 单域名 ≤1 req/s + UA `HongJiInn/0.1`，只存标题/摘要/站点；
+- 生成：OpenAI 兼容协议（默认 DeepSeek），输出符合 6.6.5 契约；
+- 闸 1：C 代码优先 Docker（LB-4 参数），不可用时显式降级本机 gcc；
+- 终审：没有批量通过，退回必须用固定 6 标签。
 
 ## 为什么不做自动发现（A1 实测）
 
@@ -31,6 +39,6 @@
 | --- | --- |
 | `levels/*.json` | 已发布的关卡（符合 `contracts/level.schema.json`） |
 | `problems/*.json` | 题库（符合 `contracts/problem.schema.json`） |
-| `scripts/` | 生成、质检、导入脚本（从 `m0/a3-llm-level` 迁移） |
+| `scripts/` | 批量生成、质检、导入脚本（从 W6 工作台与 `m0/a3-llm-level` 迁移） |
 
-> 首版**不做**多源聚合、相似度比对、定时采集；这些进 v1。
+> 首版**不做**多源聚合、全文相似度、定时采集；这些进 v1。

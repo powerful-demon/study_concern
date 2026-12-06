@@ -44,6 +44,16 @@ public static class Database
 
     private static string ResolvePath()
     {
+        // 测试 / 多库场景显式指定；smoke 与 W6 内容管线自检用得到
+        var overridePath = Environment.GetEnvironmentVariable("HONGJI_DB_PATH");
+        if (!string.IsNullOrWhiteSpace(overridePath))
+        {
+            var full = Path.GetFullPath(overridePath);
+            var dir = Path.GetDirectoryName(full);
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            return full;
+        }
+
         var candidates = new List<string>();
         var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         if (!string.IsNullOrWhiteSpace(local)) candidates.Add(Path.Combine(local, "HongJiInn"));
@@ -94,7 +104,7 @@ public static class Database
             FROM level l
             JOIN chapter c ON c.id = l.chapter_id
             LEFT JOIN progress_level p ON p.level_id = l.id AND p.user_id = $u
-            WHERE l.status = 'published' AND (p.status IS NULL OR p.status != 'done')
+            WHERE l.status IN ('approved', 'published') AND (p.status IS NULL OR p.status != 'done')
             ORDER BY c.sort_order, l.sort_order
             LIMIT 1
             """;
@@ -116,7 +126,7 @@ public static class Database
         cmd.CommandText = """
             SELECT c.id, c.title, l.id, l.node, l.title, COALESCE(p.status, 'new') AS progress
             FROM chapter c
-            JOIN level l ON l.chapter_id = c.id AND l.status = 'published'
+            JOIN level l ON l.chapter_id = c.id AND l.status IN ('approved', 'published')
             LEFT JOIN progress_level p ON p.level_id = l.id AND p.user_id = $u
             ORDER BY c.sort_order, l.sort_order
             """;
@@ -148,7 +158,7 @@ public static class Database
             SELECT l.id, l.node, l.title, c.title, l.body_md, l.runnable_json
             FROM level l
             JOIN chapter c ON c.id = l.chapter_id
-            WHERE l.id = $id AND l.status = 'published'
+            WHERE l.id = $id AND l.status IN ('approved', 'published')
             """;
         cmd.Parameters.AddWithValue("$id", levelId);
         using var r = cmd.ExecuteReader();
@@ -246,7 +256,7 @@ public static class Database
         cmd.CommandText = """
             SELECT l.id
             FROM level l JOIN chapter c ON c.id = l.chapter_id
-            WHERE l.status = 'published'
+            WHERE l.status IN ('approved', 'published')
             ORDER BY c.sort_order, l.sort_order
             """;
         using (var r = cmd.ExecuteReader())
@@ -558,6 +568,35 @@ public static class Database
         return Convert.ToInt32(cmd.ExecuteScalar());
     }
 
+    // ===== 内容工作台（W6） =====
+
+    public sealed record ContentDraftStats(int Pending, int Approved, int Rejected);
+
+    /// <summary>W6 工作台的草稿数：只读展示，写入由 127.0.0.1 的 Node 工作台负责。</summary>
+    public static ContentDraftStats GetContentDraftStats()
+    {
+        using var conn = Open();
+
+        int Count(string status)
+        {
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = "SELECT COUNT(*) FROM content_draft WHERE status = $s";
+            cmd.Parameters.AddWithValue("$s", status);
+            return Convert.ToInt32(cmd.ExecuteScalar());
+        }
+
+        return new ContentDraftStats(Count("draft"), Count("approved"), Count("rejected"));
+    }
+
+    /// <summary>已通过人工终审的关卡数（v0.7：approved 客户端可见）。</summary>
+    public static int GetApprovedLevelCount()
+    {
+        using var conn = Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT COUNT(*) FROM level WHERE status = 'approved'";
+        return Convert.ToInt32(cmd.ExecuteScalar());
+    }
+
     private static void TouchDailyUsage(SqliteConnection conn)
     {
         var day = DateTime.Now.ToString("yyyy-MM-dd");
@@ -583,12 +622,12 @@ public static class Database
 
         var demos = SeedContent.Demos.ToDictionary(d => d.Id, StringComparer.Ordinal);
 
-        var levels = new List<(string Id, string Node, string Title)>();
+        var levels = new List<(string Id, string Node, string Title, string Status)>();
         using (var cmd = conn.CreateCommand())
         {
-            cmd.CommandText = "SELECT id, node, title FROM level";
+            cmd.CommandText = "SELECT id, node, title, status FROM level";
             using var r = cmd.ExecuteReader();
-            while (r.Read()) levels.Add((r.GetString(0), r.GetString(1), r.GetString(2)));
+            while (r.Read()) levels.Add((r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3)));
         }
 
         var now = DateTime.UtcNow.ToString("O");
@@ -604,8 +643,16 @@ public static class Database
         }
 
         var demoCount = 0;
-        foreach (var (id, node, title) in levels)
+        var approvedSkipped = 0;
+        foreach (var (id, node, title, status) in levels)
         {
+            // 已终审的关卡是 W6 内容管线的产出，种子升级不能把人工终审过的正文覆盖回占位
+            if (status == "approved")
+            {
+                approvedSkipped++;
+                continue;
+            }
+
             if (demos.TryGetValue(id, out var demo))
             {
                 demoCount++;
@@ -649,7 +696,7 @@ public static class Database
 
         SetSetting(conn, tx, "seed_content_version", SeedContent.Version.ToString());
         tx.Commit();
-        Logging.Write("run.log", $"种子内容已升级到 v{SeedContent.Version}: 演示关 {demoCount} / 占位 {levels.Count - demoCount}");
+        Logging.Write("run.log", $"种子内容已升级到 v{SeedContent.Version}: 演示关 {demoCount} / 占位 {levels.Count - demoCount - approvedSkipped} / 跳过已终审 {approvedSkipped}");
     }
 
     /// <summary>
@@ -958,6 +1005,20 @@ public static class Database
           note TEXT,
           created_at TEXT NOT NULL
         );
+
+        CREATE TABLE IF NOT EXISTS content_draft (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          target_level_id TEXT NOT NULL REFERENCES level(id),
+          status TEXT NOT NULL DEFAULT 'draft',
+          provider TEXT NOT NULL DEFAULT '',
+          model TEXT NOT NULL DEFAULT '',
+          payload_json TEXT NOT NULL,
+          gate_json TEXT NOT NULL,
+          similarity REAL NOT NULL DEFAULT 0,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_content_draft_status ON content_draft(status, updated_at DESC);
 
         CREATE TABLE IF NOT EXISTS daily_usage (
           user_id TEXT NOT NULL,

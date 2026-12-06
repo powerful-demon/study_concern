@@ -397,6 +397,20 @@ public sealed partial class MainWindow : Window
         await CheckResultPageAsync(judge?.SampleResult, judge?.SampleCode ?? string.Empty, "passed");
         await CheckResultPageAsync(judge?.SampleFailureResult, judge?.SampleFailureCode ?? string.Empty, "failed");
 
+        // W6 内容管线：approved 关卡应进入学习路径（普通库为 0，W6 临时库用于验证）
+        try
+        {
+            var approved = Data.Database.GetApprovedLevelCount();
+            var contentStats = Data.Database.GetContentDraftStats();
+            Logging.Write("run.log",
+                $"smoke content approved={approved} draft={contentStats.Pending} " +
+                $"approvedDrafts={contentStats.Approved} rejected={contentStats.Rejected}");
+        }
+        catch (Exception ex)
+        {
+            Logging.Write("run.log", $"smoke content 统计失败: {ex.Message}");
+        }
+
         Logging.Write("run.log", failed == 0 ? "SMOKE PASS" : $"SMOKE FAIL ({failed})");
         Application.Current.Exit();
     }

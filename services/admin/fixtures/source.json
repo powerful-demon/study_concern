@@ -1,0 +1,6 @@
+{
+  "url": "https://en.cppreference.com/w/c/language/scope",
+  "title": "C 语言作用域（cppreference）",
+  "summary": "C 标准规定了标识符的可见范围与存储期；块作用域从声明处开始，到代码块结束为止。",
+  "site": "cppreference.com"
+}

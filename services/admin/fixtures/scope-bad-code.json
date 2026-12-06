@@ -1,0 +1,39 @@
+{
+  "title": "变量的作用域与生命周期（坏代码样例）",
+  "node": "c.var-02",
+  "body_md": "## 类比\n变量像客栈里的房间。\n\n## 反例\n内层同名变量会遮蔽外层。\n\n## 结论\n局部变量默认块作用域。",
+  "runnable": {
+    "lang": "c",
+    "code": "#include <stdio.h>\n\nint main(void) {\n    int x = 1;\n    {\n        int x = 2;\n        printf(\"inner x=%d\\n\", x);\n    printf(\"outer x=%d\\n\", x);\n    return 0;\n}\n",
+    "expected_output": "inner x=2\nouter x=1"
+  },
+  "quiz": [
+    {
+      "q": "内层代码块结束后外层 x 会怎样？",
+      "options": ["变成内层的值", "保持不变", "变成 0", "未定义"],
+      "answer": 1
+    }
+  ],
+  "card": {
+    "front": "作用域是什么？",
+    "back": "变量名可见的代码范围。"
+  },
+  "sources": [
+    {
+      "url": "https://en.cppreference.com/w/c/language/scope",
+      "title": "C 语言作用域（cppreference）",
+      "used_for": "讲法参考"
+    },
+    {
+      "url": "https://en.cppreference.com/w/c/language/storage_duration",
+      "title": "C 语言存储期与链接（cppreference）",
+      "used_for": "事实核对"
+    }
+  ],
+  "claims": [
+    {
+      "claim": "C 的局部变量默认具有块作用域。",
+      "verified_by": "https://en.cppreference.com/w/c/language/scope"
+    }
+  ]
+}

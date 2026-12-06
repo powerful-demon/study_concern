@@ -84,6 +84,26 @@
                 </Grid>
             </StackPanel>
 
+            <StackPanel>
+                <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="0,16,0,10">
+                    <TextBlock Text="内容工作台（W6 · 开发用）" Style="{StaticResource SectionTitleTextStyle}" />
+                </Border>
+                <StackPanel Spacing="8" Padding="0,14">
+                    <TextBlock Text="http://127.0.0.1:8080/admin" FontFamily="{StaticResource MonoFont}"
+                               FontSize="12" Foreground="{StaticResource TextBrush}" />
+                    <TextBlock Text="只绑本机回环、免登录。先运行仓库里的 services\admin\start.cmd，再打开工作台；生成需要配置 DEEPSEEK_API_KEY。"
+                               FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button x:Name="OpenAdminButton" Content="打开工作台" Style="{StaticResource GhostButtonStyle}"
+                                Height="30" Padding="12,0" Click="OpenAdminButton_Click" />
+                        <Button x:Name="CopyAdminCmdButton" Content="复制启动命令" Style="{StaticResource QuietButtonStyle}"
+                                Height="30" Click="CopyAdminCmdButton_Click" />
+                    </StackPanel>
+                    <TextBlock x:Name="ContentStatsText" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                               Foreground="{StaticResource MutedBrush}" Text="草稿 — · 已通过 — · 已退回 —" />
+                </StackPanel>
+            </StackPanel>
+
             <TextBlock Text="设置页的交互在 W12 完成；现在只展示信息架构与视觉。" Style="{StaticResource SmallMutedTextStyle}" />
         </StackPanel>
     </ScrollViewer>

@@ -24,3 +24,6 @@ v0.6 的 7.6 规划了 NestJS + Postgres + Redis + MinIO，那是为 M4 云端�
 - 不做微服务、不做分库分表、不做多租户。
 
 > 现在这个目录里除了本 README 什么都没有，是**故意的**。
+>
+> W6 的内容工作台 `/admin` 不在这里：它是 `services/admin/`（本机 Node + SQLite，只绑 127.0.0.1），
+> 属于开发工具，不是 v2 的服务端。

@@ -1,8 +1,8 @@
 # apps/desktop-win · 红极客栈 Windows 桌面端
 
-W5 进度：今日 / 学习 / 阅读器 / 实验室 / 题集 / 判题结果 / 我的七个页面可用；
-判题服务（LB-4 固定参数 + 环境体检）已接入，5 道样例题正解全过、错解全拦下（0 误判）。
-Docker 不可用时显式降级本机 gcc，界面写明原因。
+W6 进度：今日 / 学习 / 阅读器 / 实验室 / 题集 / 判题结果 / 我的七个页面可用；
+判题服务（W5）与内容工作台入口（W6）已接入；approved 关卡现在会进入学习路径。
+Docker / WebView2 不可用时仍显式降级，界面写明原因。
 
 ## 技术栈（依据 v0.7 与 M0 实测）
 
@@ -44,6 +44,7 @@ build.cmd
 - [x] W3.5：深夜终端界面（自定义标题栏 + 窄导航 + 5 页重排）
 - [x] W4：实验室（Monaco 本地打包 + 运行 + 本机降级）、阅读器→完成闭环
 - [x] W5：判题服务（容器参数 / 超时 / 截断 / 环境体检）、题集与结果页、5 道样例题 0 误判
+- [x] W6：approved 关卡客户端可见（`status IN ('approved','published')`）、内容工作台入口、`HONGJI_DB_PATH` 测试覆盖
 
 ## W2：SQLite 与今日页
 
@@ -112,6 +113,19 @@ build.cmd
 
 **冒烟新增**：`smoke problems-page`、`smoke judge-env`、`smoke judge-selftest`、`smoke problem-page`、`smoke lab-judge`、`smoke judge-result passed/failed`；`smoke.cmd` 除 `SMOKE PASS` 外还会 `findstr` 断言这些判题日志存在。
 
+## W6：内容工作台衔接（approved 可见）
+
+- 客户端读取规则改为 `level.status IN ('approved','published')`：W6 工作台通过终审的关卡不用等 `published` 就能进学习路径（v0.7 §8：30 关以 `approved` 交付且客户端可见）。涉及 `GetTodayLevel` / `GetChaptersWithLevels` / `GetLevelDetail` / `GetAdjacentLevelIds`。
+- `MigrateContent` 遇到 `status='approved'` 的关卡会跳过，种子内容升级不会把人工终审过的正文覆盖回占位；日志写「跳过已终审 N」。
+- 数据库新增 `content_draft` 表（与 `services/admin` 共用同一 SQLite），工作台写草稿/闸 1 结果；桌面端只读取统计，不写入。
+- 「我的」页新增「内容工作台（W6 · 开发用）」：显示 `127.0.0.1:8080/admin`、启动命令、草稿/已通过/已退回/已终审关卡计数，可打开浏览器或复制 `services\admin\start.cmd`。
+- `HONGJI_DB_PATH` 环境变量可覆盖数据库路径（与工作台共用），用于：
+  - W6 自检把正式库复制到 `.dsh/w6-selftest/hongji.db`，通过工作台审批一关；
+  - 用 `set HONGJI_DB_PATH=...\hongji.db` 跑 `smoke.cmd`，验证 approved 关卡在学习路径/阅读器可见。
+- 冒烟日志新增 `smoke content approved=… draft=… approvedDrafts=… rejected=…`；正式库为 0，W6 临时库为 1。
+- **实测（W6 临时库）**：`smoke content approved=1`、`smoke level-reader id=c.var-02 正文=298字 代码=225字 来源=2`，`SMOKE PASS`。
+- 真实 AI 生成需要 `DEEPSEEK_API_KEY`；本沙箱没有 key，生成客户端路径用本地 mock 端点验证（见 `services/admin/selftest.mjs`），fixture 只用于测试、界面会标注。
+
 ## 踩过的坑
 
 - **NavigationViewItem 的 `Icon` 只接受 `Symbol` 枚举里的名字**：`Book`、`Code` 都不存在，XAML 会在运行时抛 `XamlParseException`，编译期不报错。合法例子：`Home`、`Library`、`Keyboard`、`List`、`Contact`。
@@ -128,3 +142,9 @@ build.cmd
 - **Docker 判题脚本依赖镜像里的 coreutils `timeout`**：`gcc:13` 是 Debian 基础镜像，自带；如果换了精简镜像导致 `timeout: not found`，服务会显式降级本机 gcc，不会把 shell 报错当成用户代码错误。
 - **WebView2 初始化失败现在立即降级**：`CoreWebView2Initialized` 报错后不再空等 2 s 轮询；沙箱冒烟从 ~3 s 降到 ~0.4 s。
 - **判题样例题迁移不会动做题记录**：`seed_problem_version` 只刷新题目/用例/提示；换题面版本时 `submission`、`progress_problem` 原样保留。
+- **approved 不是 published**：v0.7 要求终审后 `approved` 就可见；客户端查询必须写成 `IN ('approved','published')`，只查 `published` 会让 W6 产出「审过了但看不到」。
+- **种子升级不能覆盖已终审内容**：`MigrateContent` 遇到 `approved` 必须跳过，否则一次内容版本升级会把人工审过的关打回占位。
+- **Node 的 `node:sqlite` 返回 BigInt**：`lastInsertRowid` 等要 `Number(...)` 再比较/JSON 序列化，否则 `JSON.stringify` 直接抛错。
+- **沙箱里 Node 子进程管道受限**：工作台跑 gcc/docker 时统一用 fd 重定向到临时文件（与 A3 一致），不要用默认 `stdio: 'pipe'` 捕获大输出。
+- **内容工作台改动要刷新浏览器**：静态文件没有热更新；改 `services/admin/public/*` 后按 Ctrl+F5。
+- **相似度是近似值**：W6 只比对来源标题/摘要的 4-gram，不是全文相似度；首版按 CB-2 不落全文，正式库等 W7 内容量大后再换。

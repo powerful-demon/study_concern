@@ -1,0 +1,114 @@
+# services/admin · 内容工作台（W6）
+
+本机内容生产工作台：**只监听 `127.0.0.1:8080`**，浏览器打开 `/admin`，免登录。
+按 v0.7 CB-1~CB-8 收窄版实现：人工粘贴来源 → 填 3 条要点 → 生成草稿 → 闸 1 真编译 → 人工核对 → 通过 / 退回 / 稍后。
+
+## 启动
+
+需要 **Node.js 22.5+**（用内置 `node:sqlite`，不需要 `npm install`；本机实测 Node 26）。
+
+```cmd
+cd services\admin
+start.cmd
+```
+
+或：
+
+```cmd
+set DEEPSEEK_API_KEY=sk-...
+set HONGJI_ADMIN_PORT=8080
+node services/admin/server.mjs
+```
+
+浏览器打开 <http://127.0.0.1:8080/admin>。
+
+### 数据库在哪
+
+按以下顺序找，找到第一个已存在的：
+
+1. `HONGJI_DB_PATH` 环境变量（也支持桌面端用同一变量覆盖，便于自检）
+2. `%LOCALAPPDATA%\HongJiInn\hongji.db`
+3. `apps/desktop-win/bin/Release/.../win-x64/publish/data/hongji.db`（沙箱里桌面端回退到这里）
+4. `apps/desktop-win/bin/Release/.../win-x64/data/hongji.db`
+
+找不到会提示「先启动一次桌面端生成数据库」。工作台直接读写这个 SQLite 文件；写之前先关掉正在跑的桌面端不是必须的（SQLite 有 busy_timeout），但同时在两边操作时建议错开。
+
+## 环境变量
+
+| 变量 | 默认 | 说明 |
+| --- | --- | --- |
+| `DEEPSEEK_API_KEY` / `LLM_API_KEY` | 空 | 真实生成必需；不设置时生成接口明确返回 `NO_LLM_KEY`，**不会伪造内容** |
+| `LLM_BASE_URL` | `https://api.deepseek.com/v1` | 任何 OpenAI 兼容端点（可换 Ollama 等） |
+| `LLM_MODEL` | `deepseek-chat` | 模型名 |
+| `HONGJI_ADMIN_PORT` | `8080` | 端口 |
+| `HONGJI_DB_PATH` | 见上 | 指定数据库 |
+| `HONGJI_LLM_FIXTURE` | 空 | **仅测试**：设为 `1` 时用 `fixtures/` 里的测试替身，界面明确标注「fixture（测试替身，非 AI 生成）」 |
+| `HONGJI_ALLOW_FIXTURE` | 空 | 仅测试：允许请求指定 fixture 文件名（自检用） |
+| `HONGJI_FETCH_FIXTURE` | 空 | 仅测试：抓取改用本地 fixture，不访问网络 |
+
+## 一次完整流程（CB-12）
+
+1. **粘贴来源**：填 https 链接 → 「抓取标题/摘要」。服务端先读 `robots.txt`，单域名 ≤1 req/s，UA `HongJiInn/0.1 (+personal study)`；只保存标题 / 摘要 / 站点，不落全文、不存原图。遇到 401/403/429（例如 cppreference 对脚本 403）会明确提示并允许手动填标题/摘要，不绕过。
+2. **目标关卡 + 3 条要点**：目标必须是 30 关槽位之一；要点必须正好 3 条。
+3. **生成草稿**：走 OpenAI 兼容接口，要求符合 6.6.5 契约（title / node / body_md / runnable / quiz / card / sources / claims），`node` 必须等于目标关卡 id。
+4. **闸 1（服务端自动）**：16 项检查，包括：
+   - 契约字段、node、标题、正文 ≤600 字、类比/反例/结论、禁用糊弄词；
+   - 随堂题、复习卡、来源（≥2 条、https、至少 1 条官方文档）、claims 每条官方 `verified_by`（禁止 Wikipedia）；
+   - 与来源标题/摘要的 4-gram 重合度 < 30%（近似相似度，不是全文比对）；
+   - **真编译 + 真运行 + 输出与 `expected_output` 逐字一致**。优先 Docker（LB-4 固定参数）；Docker 权限/镜像/守护进程不可用时显式降级本机 gcc，结果里写明原因。
+5. **人工终审**：逐条点开来源与 `verified_by` 并勾选，再勾 8 条终审清单；「通过终审」才启用。点「通过」后服务端会**再校验一遍**闸 1、claims、来源与 8 条清单。
+6. **三个动作**：通过 / 退回（固定 6 标签：代码跑不通 / 讲得太浅 / 事实存疑 / 跑题 / 太长 / 其他）/ 稍后。没有「批量通过」「跳过终审」。
+
+通过后的关卡 `status='approved'`，正文 / 可运行示例 / 来源 / 随堂题写入 `level`、`level_source`、`level_quiz`，`content_review` 记一条 approve；桌面端随后能看到（v0.7：approved 可见，W6 起 `Database` 查询 `status IN ('approved','published')`）。
+
+## 无后门（CB-7 / CB-8）
+
+- `POST /api/publish`、`/api/drafts/:id/skip`、`/api/batch-approve` 一律 **403**；
+- 只有 `/api/drafts/:id/approve` 能改 `level.status`，且必须同时满足：闸 1 通过 + 每条 claim 勾选 + 每条来源勾选 + 8 条清单全勾；
+- 界面没有「跳过 / 批量 / 直接发布」入口。
+
+## 自检
+
+```cmd
+node services/admin/selftest.mjs
+```
+
+- 不联网、不需要真 key；使用本地 fixture 与本地 mock OpenAI 端点；
+- 复制正式库到 `.dsh/w6-selftest/hongji.db`，不写正式库；
+- 覆盖 41 项：绑定 127.0.0.1、页面、闸 1 真编译、通过/退回/稍后、坏代码拦截、无 key 报错、OpenAI 兼容客户端（鉴权头 / JSON 模式 / 响应解析）、绕过测试等；
+- 最后输出 `W6 SELFTEST PASS` 和临时库路径。用这个临时库跑桌面端冒烟，可验证 approved 关卡在学习路径 / 阅读器可见：
+
+```cmd
+set HONGJI_DB_PATH=D:\study_system\study_concer\.dsh\w6-selftest\hongji.db
+apps\desktop-win\smoke.cmd
+```
+
+预期日志：`smoke content approved=1`、`smoke level-reader id=c.var-02 正文=298字 ... 来源=2`。
+
+## 已知限制（W6 边界）
+
+- **真实 DeepSeek 生成未在本环境实测**：沙箱没有 `DEEPSEEK_API_KEY`；客户端路径用 mock 端点验证，真实内容需设置 key 后生成并人工终审。
+- **Docker 路径未在本沙箱实测**：命名管道权限不足；正常桌面需 Docker Desktop + `gcc:13` 镜像 + `docker-users` 组，闸 1 会显示 `Docker`，否则显示降级原因。
+- 相似度只是与来源标题/摘要的 4-gram 近似，不是全文相似度（首版只存摘要，不落全文）；W7 内容量大后可换正式库。
+- 只支持 C；一次生成 1 关；没有自动发现 / 定时采集（A1 结论）。
+- 工作台是开发工具，不随桌面安装包分发；正式使用需本机 Node。
+
+## 接口一览
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/admin` | 工作台页面 |
+| GET | `/api/health` | 环境（LLM / 闸 1 / DB / 统计） |
+| GET | `/api/levels` | 30 关槽位 |
+| GET | `/api/drafts` | 终审队列 |
+| GET | `/api/drafts/:id` | 草稿详情 |
+| POST | `/api/fetch` | 抓标题/摘要（robots + 限速） |
+| POST | `/api/generate` | 生成 + 闸 1，落草稿 |
+| POST | `/api/drafts/:id/approve` | 通过终审（硬校验） |
+| POST | `/api/drafts/:id/reject` | 退回（6 标签） |
+| POST | `/api/drafts/:id/later` | 稍后（不改状态） |
+| POST | `/api/publish` 等 | **固定 403**（无后门） |
+
+## 下一步（W7–W8）
+
+按 30 关排布逐关生成、终审、发布，每关留来源与 `verified_by`；W6 只要求「能产 1 关并终审」，当前自检已用 fixture 走通全链路，真实 AI 生成请在配好 key 的正常桌面执行。

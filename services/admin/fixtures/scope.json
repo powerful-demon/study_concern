@@ -1,0 +1,43 @@
+{
+  "title": "变量的作用域与生命周期",
+  "node": "c.var-02",
+  "body_md": "## 类比\n变量像客栈里的房间：房间号（变量名）只在所属楼层（作用域）有效，退房（生命周期结束）后门牌就换人了。\n\n## 反例\n在内层代码块里再写一个同名 `int x`，它不会改外层那个 `x`；块结束时内层 `x` 被销毁，外层仍是原值。误以为改的是同一个变量，就会打印出意外的数字。\n\n## 结论\nC 的局部变量默认是块作用域：从声明处开始，到所在 `{}` 结束；自动变量随代码块进出而创建、销毁。需要跨块保留时用 `static`（让变量在程序运行期间一直存在）或把变量声明在外层，并想清楚生命周期。\n\n运行下面的例子，注意 `inner x=2` 与 `outer x=1` 的差别。",
+  "runnable": {
+    "lang": "c",
+    "code": "#include <stdio.h>\n\nint main(void) {\n    int x = 1;              /* 外层 main 的 x */\n    {\n        int x = 2;          /* 内层代码块的 x，遮蔽外层 */\n        printf(\"inner x=%d\\n\", x);\n    }\n    printf(\"outer x=%d\\n\", x);\n    return 0;\n}\n",
+    "expected_output": "inner x=2\nouter x=1"
+  },
+  "quiz": [
+    {
+      "q": "内层代码块里的 `int x` 结束后，外层 `x` 的值会怎样？",
+      "options": ["变成内层的值", "保持不变", "变成 0", "未定义"],
+      "answer": 1
+    }
+  ],
+  "card": {
+    "front": "C 局部变量的作用域与生命周期怎么算？",
+    "back": "默认块作用域：从声明处到所在 {} 结束；自动变量随代码块进出创建/销毁。"
+  },
+  "sources": [
+    {
+      "url": "https://en.cppreference.com/w/c/language/scope",
+      "title": "C 语言作用域（cppreference）",
+      "used_for": "讲法参考"
+    },
+    {
+      "url": "https://en.cppreference.com/w/c/language/storage_duration",
+      "title": "C 语言存储期与链接（cppreference）",
+      "used_for": "事实核对"
+    }
+  ],
+  "claims": [
+    {
+      "claim": "C 的局部变量默认具有块作用域，从声明处到所在代码块结束。",
+      "verified_by": "https://en.cppreference.com/w/c/language/scope"
+    },
+    {
+      "claim": "自动存储期变量在离开代码块时结束生命周期。",
+      "verified_by": "https://en.cppreference.com/w/c/language/storage_duration"
+    }
+  ]
+}
