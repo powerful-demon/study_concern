@@ -62,7 +62,8 @@ public static class ProcessRunner
         string? workDir,
         string? stdin,
         int timeoutMs,
-        string mode = "local")
+        string mode = "local",
+        IReadOnlyDictionary<string, string>? environment = null)
     {
         var psi = new ProcessStartInfo(exe)
         {
@@ -71,11 +72,17 @@ public static class ProcessRunner
             RedirectStandardInput = true,
             UseShellExecute = false,
             CreateNoWindow = true,
-            StandardOutputEncoding = Encoding.UTF8,
-            StandardErrorEncoding = Encoding.UTF8,
+            StandardOutputEncoding = new UTF8Encoding(false),
+            StandardErrorEncoding = new UTF8Encoding(false),
+            // 注意不能用 Encoding.UTF8：它会带 BOM，写到子进程 stdin 会把第一行弄坏
+            StandardInputEncoding = new UTF8Encoding(false),
         };
         if (!string.IsNullOrWhiteSpace(workDir)) psi.WorkingDirectory = workDir;
         foreach (var arg in args) psi.ArgumentList.Add(arg);
+        if (environment is not null)
+        {
+            foreach (var (key, value) in environment) psi.Environment[key] = value;
+        }
 
         try
         {

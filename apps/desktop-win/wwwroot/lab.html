@@ -50,8 +50,8 @@
 <body>
 <div id="app">
   <div class="bar">
-    <span class="tab" aria-selected="true">main.c</span>
-    <span class="tab" aria-selected="false">solution.c</span>
+    <span class="tab" id="tab-main" aria-selected="true">main.c</span>
+    <span class="tab" id="tab-extra" aria-selected="false">solution.c</span>
     <span class="spacer"></span>
     <span class="meta" id="editor-meta">C · UTF-8 · 4 spaces</span>
   </div>
@@ -98,6 +98,20 @@ int main(void) {
   let running = false;
   let showingExpected = false;
   let lastRun = null;
+  let currentLang = 'c';
+
+  function editorLanguage(lang) {
+    return lang === 'python' ? 'python' : 'cpp';
+  }
+
+  function applyLangUi(lang) {
+    currentLang = lang === 'python' ? 'python' : 'c';
+    const isPython = currentLang === 'python';
+    $('tab-main').textContent = isPython ? 'main.py' : 'main.c';
+    $('tab-extra').textContent = isPython ? 'solution.py' : 'solution.c';
+    $('editor-meta').textContent = (isPython ? 'Python' : 'C') + ' · UTF-8 · 4 spaces';
+    if (editor) monaco.editor.setModelLanguage(editor.getModel(), editorLanguage(currentLang));
+  }
 
   function monacoTheme() {
     monaco.editor.defineTheme('hongji-dark', {
@@ -138,7 +152,7 @@ int main(void) {
       monacoTheme();
       editor = monaco.editor.create($('editor'), {
         value: initialCode,
-        language: 'cpp',
+        language: editorLanguage(currentLang),
         theme: 'hongji-dark',
         automaticLayout: true,
         fontSize: 13,
@@ -217,7 +231,7 @@ int main(void) {
     if (running) return;
     running = true;
     setStatus([{ text: '运行中…', cls: 'warn' }]);
-    post({ type: 'run', code: getCode(), lang: 'c' });
+    post({ type: 'run', code: getCode(), lang: currentLang });
   }
 
   window.hongjiRun = hongjiRun;
@@ -226,9 +240,10 @@ int main(void) {
     setOutput('已重置为初始代码。', false);
     setStatus([{ text: '就绪' }]);
   };
-  window.setLevel = (code, expectedOutput, title) => {
+  window.setLevel = (code, expectedOutput, title, lang) => {
     expected = expectedOutput || '';
     setCode(code || DEFAULT_CODE);
+    applyLangUi(lang || 'c');
     lastRun = null;
     showingExpected = false;
     showOutputTab(false);

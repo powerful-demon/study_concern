@@ -130,10 +130,13 @@ public sealed partial class ProfilePage : Page
 
         EnvNote.Text = report.Mode switch
         {
-            "docker" => "判题会走 Docker（容器参数按 LB-4 固定），本机 gcc 只作为降级备选。",
-            "local" => $"Docker 当前不可用（{report.DockerStatus}），判题会显式降级本机 gcc，并在结果页写明原因。",
-            _ => "Docker 与本机 gcc 都不可用：判题会直接报错，不会假装通过。",
-        } + $"  检测时间 {report.CheckedAt:HH:mm:ss}。";
+            "docker" => "C 判题走 Docker（容器参数按 LB-4 固定），本机 gcc 只作为降级备选。",
+            "local" => $"Docker 当前不可用（{report.DockerStatus}），C 判题会显式降级本机 gcc，并在结果页写明原因。",
+            _ => "Docker 与本机 gcc 都不可用：C 判题会直接报错，不会假装通过。",
+        } + (report.PythonFound && report.PythonPackages
+            ? "  Python 走安装包内置解释器（pandas / FastAPI 已就绪）。"
+            : "  Python 运行时未就绪：Python 关卡与题目会显式报错。")
+          + $"  检测时间 {report.CheckedAt:HH:mm:ss}。";
     }
 
     private async void RefreshEnvButton_Click(object sender, RoutedEventArgs e) => await CheckEnvironmentAsync();
@@ -217,7 +220,7 @@ public sealed partial class ProfilePage : Page
         var dialog = new ContentDialog
         {
             Title = "清空学习进度？",
-            Content = "会删除关卡进度、做题记录、提交历史与本地统计；30 关内容与 30 题题库保留。此操作不可撤销。",
+            Content = "会删除关卡进度、做题记录、提交历史与本地统计；45 关内容与 45 题题库保留。此操作不可撤销。",
             PrimaryButtonText = "清空",
             CloseButtonText = "取消",
             DefaultButton = ContentDialogButton.Close,

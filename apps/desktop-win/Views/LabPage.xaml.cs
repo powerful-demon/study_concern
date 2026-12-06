@@ -44,6 +44,7 @@ public sealed partial class LabPage : Page
     private Database.ProblemDetail? _problem;
     private string _code = DefaultCode;
     private string _expected = DefaultExpected;
+    private string _lang = "c";
     private bool _webReady;
     private bool _webInitStarted;
     private bool _webInitFailed;
@@ -106,12 +107,13 @@ public sealed partial class LabPage : Page
             _problem = Database.GetProblemDetail(problemId);
             if (_problem is not null)
             {
+                _lang = NormalizeLang(_problem.Lang);
                 var starter = ParseStarter(_problem.StarterJson);
                 _code = string.IsNullOrWhiteSpace(presetCode) ? starter : presetCode!;
                 var tests = Database.GetProblemTests(_problem.Id);
                 _expected = tests.FirstOrDefault()?.Expected ?? string.Empty;
                 Logging.Write("run.log",
-                    $"LabPage 题目判题模式: problem={_problem.Id} 用例={tests.Count} 代码={_code.Length}字");
+                    $"LabPage 题目判题模式: problem={_problem.Id} lang={_lang} 用例={tests.Count} 代码={_code.Length}字");
             }
             else
             {
@@ -124,6 +126,7 @@ public sealed partial class LabPage : Page
             if (_level is not null)
             {
                 var runnable = Runnable.Parse(_level.RunnableJson);
+                _lang = NormalizeLang(runnable.Lang);
                 _code = string.IsNullOrWhiteSpace(runnable.Code) ? DefaultCode : runnable.Code;
                 _expected = runnable.ExpectedOutput;
             }
@@ -131,9 +134,14 @@ public sealed partial class LabPage : Page
 
         BuildBrief(levelId ?? problemId);
         Logging.Write("run.log",
-            $"LabPage 加载: level={levelId ?? "(default)"} problem={problemId ?? "-"} 代码={_code.Length} 字");
+            $"LabPage 加载: level={levelId ?? "(default)"} problem={problemId ?? "-"} lang={_lang} 代码={_code.Length} 字");
         if (_webReady) _ = ApplyLevelAsync();
     }
+
+    private static string NormalizeLang(string? lang) =>
+        string.Equals(lang, "python", StringComparison.OrdinalIgnoreCase) ? "python" : "c";
+
+    private static string LangLabel(string lang) => lang == "python" ? "Python" : "C 语言";
 
     private void BuildBrief(string? id)
     {
@@ -154,7 +162,7 @@ public sealed partial class LabPage : Page
             Fill = R("AccentBrush"),
             VerticalAlignment = VerticalAlignment.Center,
         });
-        eyebrow.Children.Add(Text("实验 · C 语言", 11, "MutedBrush", mono: true));
+        eyebrow.Children.Add(Text($"实验 · {LangLabel(_lang)}", 11, "MutedBrush", mono: true));
         BriefHost.Children.Add(eyebrow);
 
         var title = Text(_level?.Title ?? "求 1 到 n 的和", 20, "TextStrongBrush", wrap: true);
@@ -169,7 +177,9 @@ public sealed partial class LabPage : Page
         BriefHost.Children.Add(Text(
             _level is null
                 ? "用循环把 1 到 n 累加起来，输出最后的和。先让它跑通，再想有没有别的写法。"
-                : "运行示例，确认输出与期望一致后，本关记为已完成。Docker 不可用时降级本机 gcc，会明确标注。",
+                : _lang == "python"
+                    ? "运行示例，确认输出与期望一致后，本关记为已完成。Python 走安装包内置的解释器，结果会写明运行环境。"
+                    : "运行示例，确认输出与期望一致后，本关记为已完成。Docker 不可用时降级本机 gcc，会明确标注。",
             13, "TextBrush", wrap: true));
 
         var cap = Text("期望输出", 11, "MutedBrush", mono: true);
@@ -191,7 +201,9 @@ public sealed partial class LabPage : Page
         hintCap.Margin = new Thickness(0, 8, 0, 0);
         BriefHost.Children.Add(hintCap);
         BriefHost.Children.Add(Text(
-            "Ctrl+Enter 在本地沙箱里跑当前代码；输出与期望一致会自动完成本关。完整用例判题在题集里（W5）。",
+            _lang == "python"
+                ? "Ctrl+Enter 在安装包内置的 Python 里跑当前代码（每用例 5 s 超时、输出截断 64 KB）；输出与期望一致会自动完成本关。"
+                : "Ctrl+Enter 在本地沙箱里跑当前代码；输出与期望一致会自动完成本关。完整用例判题在题集里（W5）。",
             12, "MutedBrush", wrap: true));
 
         if (_level is not null)
@@ -208,7 +220,7 @@ public sealed partial class LabPage : Page
             BriefHost.Children.Add(reader);
         }
 
-        SmokeSummary = $"level={_level?.Id ?? "(default)"} 代码={_code.Length}字 期望={_expected.Length}字";
+        SmokeSummary = $"level={_level?.Id ?? "(default)"} lang={_lang} 代码={_code.Length}字 期望={_expected.Length}字";
     }
 
     /// <summary>题集题目模式：左边显示题面摘要与示例，运行按钮变成「跑全部用例判题」。</summary>
@@ -234,7 +246,7 @@ public sealed partial class LabPage : Page
         BriefHost.Children.Add(title);
 
         BriefHost.Children.Add(Text(
-            $"{DifficultyLabel(problem.Difficulty)} · {TopicsLabel(problem.TopicsJson)} · {tests.Count} 个用例",
+            $"{DifficultyLabel(problem.Difficulty)} · {TopicsLabel(problem.TopicsJson)} · {tests.Count} 个用例 · {LangLabel(_lang)}",
             11, "MutedBrush", mono: true, wrap: true));
 
         BriefHost.Children.Add(Text(PlainExcerpt(problem.StatementMd, 260), 13, "TextBrush", wrap: true));
@@ -262,8 +274,11 @@ public sealed partial class LabPage : Page
         ruleCap.Margin = new Thickness(0, 10, 0, 0);
         BriefHost.Children.Add(ruleCap);
         BriefHost.Children.Add(Text(
-            "Ctrl+Enter 运行全部用例（每个 5 s 超时，输出截断 64 KB）。Docker 不可用时显式降级本机 gcc；" +
-            "通过/失败、首个失败用例与耗时在结果页显示。",
+            _lang == "python"
+                ? "Ctrl+Enter 用安装包内置的 Python 跑全部用例（每个 5 s 超时，输出截断 64 KB）；" +
+                  "通过/失败、首个失败用例与耗时在结果页显示。"
+                : "Ctrl+Enter 运行全部用例（每个 5 s 超时，输出截断 64 KB）。Docker 不可用时显式降级本机 gcc；" +
+                  "通过/失败、首个失败用例与耗时在结果页显示。",
             12, "MutedBrush", wrap: true));
 
         var back = new Button
@@ -278,7 +293,7 @@ public sealed partial class LabPage : Page
         BriefHost.Children.Add(back);
 
         SmokeSummary =
-            $"problem={problem.Id} 模式=judge 用例={tests.Count} 代码={_code.Length}字";
+            $"problem={problem.Id} 模式=judge lang={_lang} 用例={tests.Count} 代码={_code.Length}字";
     }
 
     private Border ExampleBlock(string label, string value) => new()
@@ -442,10 +457,10 @@ public sealed partial class LabPage : Page
         NativeFallbackBanner.Text =
             "WebView2 不可用（当前受限环境）· 已降级本机编辑器；正常桌面环境会用 Monaco。";
         NativeOutputStatus.Text = "本机编辑器 · 未运行";
-        ToolbarStatus.Text = "本机编辑器 · gcc";
+        ToolbarStatus.Text = $"本机编辑器 · {(_lang == "python" ? "Python" : "gcc")}";
         SmokeSummary = _problem is not null
-            ? $"problem={_problem.Id} 模式=judge 编辑器=native 代码={_code.Length}字"
-            : $"level={_level?.Id ?? "(default)"} 编辑器=native 代码={_code.Length}字";
+            ? $"problem={_problem.Id} 模式=judge lang={_lang} 编辑器=native 代码={_code.Length}字"
+            : $"level={_level?.Id ?? "(default)"} lang={_lang} 编辑器=native 代码={_code.Length}字";
         Logging.Write("run.log", $"LabPage 降级本机编辑器: {FirstLine(message)}");
     }
 
@@ -457,9 +472,10 @@ public sealed partial class LabPage : Page
             var codeJson = JsonSerializer.Serialize(_code);
             var expectedJson = JsonSerializer.Serialize(_expected);
             var titleJson = JsonSerializer.Serialize(_problem?.Title ?? _level?.Title ?? "红极客栈 · 实验室");
-            await Web.ExecuteScriptAsync($"window.setLevel({codeJson}, {expectedJson}, {titleJson});");
+            var langJson = JsonSerializer.Serialize(_lang);
+            await Web.ExecuteScriptAsync($"window.setLevel({codeJson}, {expectedJson}, {titleJson}, {langJson});");
             ToolbarStatus.Text = _problem is not null
-                ? "判题 · 每用例 5 s · 64 KB 截断"
+                ? $"判题 · {LangLabel(_lang)} · 每用例 5 s · 64 KB 截断"
                 : _level is null
                     ? "示例代码 · 运行试试"
                     : $"{_level.Node} · 运行后核对输出";
@@ -537,7 +553,12 @@ public sealed partial class LabPage : Page
             Web.CoreWebView2.PostWebMessageAsJson(payload);
         }
 
-        var modeLabel = result.Mode == "docker" ? "Docker" : "本机 gcc";
+        var modeLabel = result.Mode switch
+        {
+            "docker" => "Docker",
+            "python" => "内置 Python",
+            _ => "本机 gcc",
+        };
         ToolbarStatus.Text = $"{modeLabel} · {sw.ElapsedMilliseconds} ms";
 
         if (_nativeFallback)
@@ -548,9 +569,12 @@ public sealed partial class LabPage : Page
                                       + (matched ? " · 输出一致" : _expected.Length > 0 ? " · 与期望不一致" : string.Empty);
         }
 
-        MainWindow.Instance?.SetDockerStatus(
-            result.Mode == "docker",
-            result.Mode == "docker" ? "Docker 就绪" : "Docker 不可用 · 本机 gcc");
+        if (result.Mode != "python")
+        {
+            MainWindow.Instance?.SetDockerStatus(
+                result.Mode == "docker",
+                result.Mode == "docker" ? "Docker 就绪" : "Docker 不可用 · 本机 gcc");
+        }
 
         if (matched && _level is not null)
         {
@@ -587,7 +611,8 @@ public sealed partial class LabPage : Page
         try
         {
             result = await JudgeService.JudgeAsync(
-                problem.Id, code, tests.Select(t => new JudgeTest(t.Order, t.Input, t.Expected, t.IsEdge)).ToList());
+                problem.Id, code, tests.Select(t => new JudgeTest(t.Order, t.Input, t.Expected, t.IsEdge)).ToList(),
+                lang: _lang);
         }
         catch (Exception ex)
         {
@@ -605,7 +630,7 @@ public sealed partial class LabPage : Page
         try
         {
             var submissionId = Database.SaveSubmission(
-                problem.Id, "c", code, result.Status, result.FailedCase, result.DurationMs);
+                problem.Id, _lang, code, result.Status, result.FailedCase, result.DurationMs);
             Database.RecordProblemAttempt(problem.Id, result.Status);
             Logging.Write("run.log",
                 $"LabPage 提交已记录: id={submissionId} problem={problem.Id} status={result.Status} " +
@@ -616,9 +641,12 @@ public sealed partial class LabPage : Page
             Logging.Write("run.log", $"LabPage 提交记录失败: {ex.Message}");
         }
 
-        MainWindow.Instance?.SetDockerStatus(
-            result.Mode == "docker",
-            result.Mode == "docker" ? "Docker 就绪" : "Docker 不可用 · 本机 gcc");
+        if (result.Mode != "python")
+        {
+            MainWindow.Instance?.SetDockerStatus(
+                result.Mode == "docker",
+                result.Mode == "docker" ? "Docker 就绪" : "Docker 不可用 · 本机 gcc");
+        }
         MainWindow.Instance?.RefreshStatusCounts();
 
         if (_nativeFallback)
@@ -636,6 +664,12 @@ public sealed partial class LabPage : Page
 
     private async Task<RunResult> ExecuteAsync(string code)
     {
+        if (_lang == "python")
+        {
+            var pythonDir = Path.Combine(_workDir, "run-python");
+            return await PythonRunner.RunAsync(code, null, pythonDir, JudgeService.TimeoutMs);
+        }
+
         Directory.CreateDirectory(_workDir);
         var file = Path.Combine(_workDir, "main.c");
         await File.WriteAllTextAsync(file, code, new UTF8Encoding(false));
@@ -773,7 +807,7 @@ public sealed partial class LabPage : Page
             NativeEditor.Text = _code;
             NativeOutputText.Text = "已重置为初始代码。";
             NativeOutputStatus.Text = "本机编辑器 · 未运行";
-            ToolbarStatus.Text = "本机编辑器 · gcc";
+            ToolbarStatus.Text = $"本机编辑器 · {(_lang == "python" ? "Python" : "gcc")}";
         }
     }
 

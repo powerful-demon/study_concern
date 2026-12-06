@@ -312,6 +312,23 @@ public sealed partial class MainWindow : Window
             Logging.Write("run.log", $"smoke judge FAILED: {ex.GetType().Name}: {ex.Message}");
         }
 
+        // W13 Python 判题自检（15 题）+ 15 关可运行示例自检
+        try
+        {
+            var pythonJudge = await JudgeSelfTest.RunAsync("python");
+            Logging.Write("run.log", $"smoke python judge 自检: {pythonJudge.Summary}");
+            if (!pythonJudge.Ok) failed++;
+
+            var pythonLevels = await PythonLevelSelfTest.RunAsync();
+            Logging.Write("run.log", $"smoke python levels 自检: {pythonLevels.Summary}");
+            if (!pythonLevels.Ok) failed++;
+        }
+        catch (Exception ex)
+        {
+            failed++;
+            Logging.Write("run.log", $"smoke python FAILED: {ex.GetType().Name}: {ex.Message}");
+        }
+
         // W10 错题入口：用自检里真实判失败的错解，按实验室判题同一写入路径落一条 submission，
         // 再重建今日页，验证「最近错题」有条目、且每条都绑定了点击跳转（PT-3 / PB-7）。
         try
@@ -468,6 +485,68 @@ public sealed partial class MainWindow : Window
                 failed++;
                 Logging.Write("run.log", $"smoke lab-judge FAILED: {ex.GetType().Name}: {ex.Message}");
             }
+        }
+
+        // W13：Python 题目详情（语言标签 + 5 用例 + 4 级提示）
+        try
+        {
+            var pyProblem = Data.Database.GetProblems().FirstOrDefault(p => p.Lang == "python");
+            if (pyProblem is null)
+            {
+                failed++;
+                Logging.Write("run.log", "smoke python-problem-page FAILED: 题库里没有 Python 题");
+            }
+            else
+            {
+                ContentFrame.Navigate(typeof(ProblemPage), pyProblem.Id);
+                await Task.Delay(350);
+                if (ContentFrame.Content is ProblemPage pyPage && pyPage.SmokeOk
+                    && pyPage.SmokeSummary.Contains("lang=python", StringComparison.Ordinal))
+                {
+                    Logging.Write("run.log", $"smoke python-problem-page {pyPage.SmokeSummary}");
+                }
+                else
+                {
+                    failed++;
+                    Logging.Write("run.log",
+                        $"smoke python-problem-page FAILED: " +
+                        $"{(ContentFrame.Content as ProblemPage)?.SmokeSummary ?? "(null)"}");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            failed++;
+            Logging.Write("run.log", $"smoke python-problem-page FAILED: {ex.GetType().Name}: {ex.Message}");
+        }
+
+        // W13：Python 关卡进入实验室时按 python 语言加载（编辑器模式/运行环境标签）
+        try
+        {
+            var pyLevelId = Data.SeedPythonContent.Levels[0].Id;
+            ContentFrame.Navigate(typeof(LabPage), pyLevelId);
+            var ready = false;
+            for (var i = 0; i < 48; i++)
+            {
+                await Task.Delay(250);
+                if (ContentFrame.Content is LabPage lab && lab.ReadyForInput)
+                {
+                    ready = true;
+                    Logging.Write("run.log", $"smoke python-lab {lab.SmokeSummary}");
+                    if (!lab.SmokeSummary.Contains("lang=python", StringComparison.Ordinal)) failed++;
+                    break;
+                }
+            }
+            if (!ready)
+            {
+                failed++;
+                Logging.Write("run.log", "smoke python-lab FAILED: WebView2 / 本机编辑器均未就绪");
+            }
+        }
+        catch (Exception ex)
+        {
+            failed++;
+            Logging.Write("run.log", $"smoke python-lab FAILED: {ex.GetType().Name}: {ex.Message}");
         }
 
         // 判题结果页：正解（通过）与错解（失败）各渲染一次，验证 PB-5 的期望 vs 实际块

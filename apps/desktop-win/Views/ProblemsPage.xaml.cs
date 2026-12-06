@@ -63,10 +63,11 @@ public sealed partial class ProblemsPage : Page
             StatsHost.Children.Add(Stat("原创 / 改编", $"{stats.Original} / {stats.Adapted}", "题"));
             StatsHost.Children.Add(Stat("用例", stats.CaseCount.ToString(), $"含边界 {stats.EdgeCaseCount}"));
 
-            BannerTitle.Text = $"W9 题库 · 30 题（原创 18 + 改编 12）";
+            BannerTitle.Text = "题库 · 45 题（C 30 + Python 15；原创 33 + 改编 12）";
             BannerText.Text =
-                "判题走 LB-4 固定容器参数（--network none / --user / --read-only / --memory 256m / --cpus 1 / --pids-limit 64），" +
-                "单用例 5 s 超时、输出截断 64 KB。Docker 权限/镜像/守护进程不可用时明确提示并降级本机 gcc，不静默。";
+                "C 判题走 LB-4 固定容器参数（--network none / --user / --read-only / --memory 256m / --cpus 1 / --pids-limit 64），" +
+                "Docker 不可用时明确提示并降级本机 gcc；Python 判题走安装包内置解释器（pandas / FastAPI 已就绪）。" +
+                "单用例 5 s 超时、输出截断 64 KB，不静默。";
 
             ListHost.Children.Clear();
             if (problems.Count == 0)
@@ -103,19 +104,22 @@ public sealed partial class ProblemsPage : Page
                 .All(p => !string.IsNullOrWhiteSpace(p.OriginUrl)
                           && p.OriginUrl.StartsWith("https://", StringComparison.Ordinal)
                           && Uri.TryCreate(p.OriginUrl, UriKind.Absolute, out _));
+            var pythonCount = problems.Count(p => p.Lang == "python");
+            var cCount = problems.Count(p => p.Lang != "python");
             ListMeta.Text = $"{problems.Count} 题 · {grouped.Count} 个专题 · 共 {stats.CaseCount} 个用例";
-            SmokeOk = problems.Count >= 30 && allHaveCases && hintsOk && adaptedOk
-                      && stats.Original == 18 && stats.Adapted == 12 && grouped.Count >= 10;
+            SmokeOk = problems.Count >= 45 && allHaveCases && hintsOk && adaptedOk
+                      && stats.Original == 33 && stats.Adapted == 12 && grouped.Count >= 13
+                      && pythonCount == 15 && cCount == 30;
             SmokeSummary =
                 $"{problems.Count}题 {grouped.Count}专题 已解={stats.Solved}/{stats.Total} 原创={stats.Original} 改编={stats.Adapted} " +
-                $"用例={stats.CaseCount} 边界={stats.EdgeCaseCount} 每题用例>=5={allHaveCases} " +
+                $"C={cCount} Python={pythonCount} 用例={stats.CaseCount} 边界={stats.EdgeCaseCount} 每题用例>=5={allHaveCases} " +
                 $"提示4级={hintsOk} 改编标注={adaptedOk}";
             Logging.Write("run.log", $"ProblemsPage 加载完成: {SmokeSummary}");
-            // W10 冒烟断言用的 ASCII 行（smoke.cmd 只认 ASCII）
+            // W13 冒烟断言用的 ASCII 行（smoke.cmd 只认 ASCII）
             Logging.Write("run.log",
                 $"problems-page count={problems.Count} original={stats.Original} adapted={stats.Adapted} " +
                 $"cases={stats.CaseCount} edges={stats.EdgeCaseCount} hints4={hintsOk} origin={adaptedOk} " +
-                $"groups={grouped.Count} grouped=True");
+                $"groups={grouped.Count} grouped=True c={cCount} py={pythonCount}");
         }
         catch (Exception ex)
         {
@@ -167,9 +171,10 @@ public sealed partial class ProblemsPage : Page
         var grid = new Grid { Padding = new Thickness(0, 0, 12, 0) };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(40) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(64) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(120) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(160) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(150) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(120) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(20) });
 
@@ -188,6 +193,12 @@ public sealed partial class ProblemsPage : Page
         Grid.SetColumn(indexText, 1);
         grid.Children.Add(indexText);
 
+        var langText = Text(problem.Lang == "python" ? "Python" : "C", 10,
+            problem.Lang == "python" ? "AccentTextBrush" : "FaintBrush", mono: true);
+        langText.VerticalAlignment = VerticalAlignment.Center;
+        Grid.SetColumn(langText, 2);
+        grid.Children.Add(langText);
+
         var titlePanel = new StackPanel
         {
             Orientation = Orientation.Horizontal,
@@ -197,17 +208,17 @@ public sealed partial class ProblemsPage : Page
         var title = Text(problem.Title, 14, "TextBrush");
         title.TextTrimming = TextTrimming.CharacterEllipsis;
         titlePanel.Children.Add(title);
-        Grid.SetColumn(titlePanel, 2);
+        Grid.SetColumn(titlePanel, 3);
         grid.Children.Add(titlePanel);
 
         var difficulty = Text(DifficultyLabel(problem.Difficulty), 11,
             problem.Difficulty == "hard" ? "AccentTextBrush" : "MutedBrush", mono: true);
-        Grid.SetColumn(difficulty, 3);
+        Grid.SetColumn(difficulty, 4);
         grid.Children.Add(difficulty);
 
         var topics = Text(TopicsLabel(problem.TopicsJson), 11, "FaintBrush", mono: true);
         topics.TextTrimming = TextTrimming.CharacterEllipsis;
-        Grid.SetColumn(topics, 4);
+        Grid.SetColumn(topics, 5);
         grid.Children.Add(topics);
 
         var state = new StackPanel
@@ -226,7 +237,7 @@ public sealed partial class ProblemsPage : Page
         state.Children.Add(Text(
             solved ? $"已解决 · {problem.CaseCount} 用例" : attempted ? $"尝试过 · {problem.CaseCount} 用例" : $"未开始 · {problem.CaseCount} 用例",
             11, "MutedBrush", mono: true));
-        Grid.SetColumn(state, 5);
+        Grid.SetColumn(state, 6);
         grid.Children.Add(state);
 
         var chevron = new FontIcon
@@ -237,7 +248,7 @@ public sealed partial class ProblemsPage : Page
             HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Center,
         };
-        Grid.SetColumn(chevron, 6);
+        Grid.SetColumn(chevron, 7);
         grid.Children.Add(chevron);
 
         var button = new Button
@@ -252,11 +263,12 @@ public sealed partial class ProblemsPage : Page
         return button;
     }
 
-    /// <summary>专题展示顺序：先算法专题，后 C 基础专题；未知专题排最后。</summary>
+    /// <summary>专题展示顺序：先算法/C 专题，再 Python 的 JSON / pandas / FastAPI；未知专题排最后。</summary>
     private static readonly string[] TopicOrder =
     [
         "数组", "字符串", "链表", "栈", "队列", "哈希",
         "双指针", "排序", "二分", "数学", "分支", "循环", "指针",
+        "JSON", "pandas", "FastAPI",
     ];
 
     private UIElement TopicHeader(string topic, int count)

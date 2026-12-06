@@ -15,8 +15,8 @@ namespace HongJiInn.Desktop.Data;
 /// </summary>
 public static partial class SeedProblems
 {
-    /// <summary>题库内容版本；Database 用它决定是否给已有库刷新题目、用例与提示。</summary>
-    public const int Version = 2;
+    /// <summary>题库内容版本；Database 用它决定是否给已有库刷新题目、用例与提示（W13：30 题 + Python 15 题）。</summary>
+    public const int Version = 3;
 
     public sealed record Sample(
         string Id,
@@ -33,7 +33,8 @@ public static partial class SeedProblems
         string WrongCode,
         string SourceType = "original",
         string? OriginUrl = null,
-        string? OriginNote = null);
+        string? OriginNote = null,
+        string Lang = "c");
 
     /// <summary>W5 的 5 道基础题（保留 id，已有做题记录不受影响），归入原创 18。</summary>
     private static readonly Sample[] BasicSamples =
@@ -443,12 +444,12 @@ public static partial class SeedProblems
                 """),
     ];
 
-    /// <summary>正式题库 30 题：原创 C 基础 5 + 原创 C 进阶 8 + 原创算法 5 + 改编 12。</summary>
+    /// <summary>正式题库：原创 C 基础 5 + 原创 C 进阶 8 + 原创算法 5 + 改编 12 + W13 Python 15。</summary>
     public static Sample[] Samples { get; }
 
     static SeedProblems()
     {
-        Samples = [.. BasicSamples, .. NewCProblems, .. NewAlgoProblems, .. AdaptedProblems];
+        Samples = [.. BasicSamples, .. NewCProblems, .. NewAlgoProblems, .. AdaptedProblems, .. NewPythonProblems];
     }
 
     public static Sample? Find(string id) =>
@@ -457,7 +458,7 @@ public static partial class SeedProblems
     public static string TopicsJson(Sample sample) => JsonSerializer.Serialize(sample.Topics);
 
     public static string StarterJson(Sample sample) =>
-        JsonSerializer.Serialize(new { lang = "c", code = sample.StarterCode });
+        JsonSerializer.Serialize(new { lang = sample.Lang, code = sample.StarterCode });
 
     public static string ReferenceCode(string id) => Find(id)?.ReferenceCode ?? string.Empty;
 

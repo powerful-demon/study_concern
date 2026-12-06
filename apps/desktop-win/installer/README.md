@@ -1,22 +1,25 @@
-# installer · 红极客栈 v0.7 安装包（W11）
+# installer · 红极客栈 v0.7 安装包（W11 / W13）
 
-一个**单文件 exe 安装程序**：用 Windows 自带 .NET Framework 4.8 编译，目标机器不需要预装 .NET 8 / SDK / Node；双击后按控制台向导安装到当前用户目录。
+一个**单文件 exe 安装程序**：用 Windows 自带 .NET Framework 4.8 编译，目标机器不需要预装 .NET 8 / SDK / Node；W13 起还内置 **Python 3.12 + pandas + FastAPI**，干净 Windows 也能直接学 Python。双击后按控制台向导安装到当前用户目录。
 
-当前产物（2026-12-06 构建）：`HongJiInn-Setup-v0.7.0.exe`，67.7 MB，
-SHA256 `7E0C0DD26E17840A13CD0884AB7AF7596F88DDABF6B4F48A7FD01E788EF2C034`。
+当前产物（2026-12-06 最终构建）：`HongJiInn-Setup-v0.7.0.exe`，**117.0 MB**，
+SHA256 `5762C1CDDA06BF6018F253E00982A8D0E45962A5D2CFEDF1722CE5E6ABEF36BA`。
 
 ## 产物
 
 ```cmd
-apps\desktop-win\installer\build-setup.cmd
-:: → apps\desktop-win\installer\dist\HongJiInn-Setup-v0.7.0.exe
-:: → apps\desktop-win\installer\dist\SHA256SUMS.txt
+apps\desktop-win\installer\build-python-runtime.cmd   :: 首次构建前：组装内置 Python（144.5 MB）
+apps\desktop-win\installer\build-setup.cmd            :: → dist\HongJiInn-Setup-v0.7.0.exe + SHA256SUMS.txt
 ```
 
 安装包内嵌：
-- 桌面端 self-contained 发布产物（WinUI 3 + .NET 8 运行时，约 208 MB 解压后）；
-- 首启内容库 `seed\hongji.db`：30 关全部 `approved` + 30 题（150 用例 / 120 提示），已清掉进度、提交与内容工作台历史；
+
+- 桌面端 self-contained 发布产物（WinUI 3 + .NET 8 运行时）；
+- **内置 Python 运行时** `python\`：CPython 3.12.10 + pandas 3.1.0 + numpy 2.5.4 + FastAPI 0.165.0 + pydantic 2.14.4 + httpx 0.29.0（5236 个文件，含许可证），供 Python 关卡示例与 Python 判题使用；
+- 首启内容库 `seed\hongji.db`：**45 关全部 `approved`（C 30 + Python 15）+ 45 题（225 用例 / 180 提示）**，已清掉进度、提交与内容工作台历史；
 - `uninstall.cmd` / `uninstall.ps1`。
+
+解压后安装目录约 **333.6 MB / 5813 个文件**。
 
 ## 安装行为
 
@@ -42,21 +45,25 @@ apps\desktop-win\installer\build-setup.cmd
 
 ## 构建依赖
 
+- **内置 Python 来源**（`build-python-runtime.cmd` 默认路径，可用环境变量覆盖）：
+  - `HONGJI_PY_BASE`：完整 CPython 3.12 安装（默认 `D:\study_system`，需含 `python.exe` / `DLLs` / `Lib`）；
+  - `HONGJI_PY_FASTAPI_VENV`：含 fastapi / pydantic / starlette / httpx 的 venv（默认 `D:\study_system\fastapi\.venv`）；
+  - `HONGJI_PY_PANDAS_VENV`：含 pandas / numpy / dateutil / tzdata 的 venv（默认 `D:\study_system\pythonstudy\venv`）。
 - 仓库根 `.tools\dotnet`（.NET SDK，和 `apps\desktop-win\build.cmd` 相同；只用于发布桌面端）；
 - Node.js 22.5+（`make-seed-db.mjs` 用 `node:sqlite` 清库）；
-- 能写出 `apps\desktop-win\bin\...\publish\data\hongji.db` 的桌面端发布（W9 测试库，SHA256 见根 README）；
+- 能写出 `apps\desktop-win\bin\...\publish\data\hongji.db` 的桌面端发布（会随冒烟迁移出 45 关 / 45 题）；
 - Windows 自带 `%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe`（编译安装器壳，**不需要** .NET 8 SDK 打包）；
-- Windows PowerShell 5.1（构建脚本用 `powershell.exe` 执行，UTF-8 BOM 保存；不要用 PowerShell 7 改存）。
+- Windows PowerShell 5.1（`build-setup.ps1` 含中文，必须 UTF-8 with BOM 保存；编辑后若丢失 BOM 会报「字符串没有结束符」）。
 
 `-SkipPublish` 可复用已有 publish 目录，只重打安装包。
 
 ## 已验证 / 未验证
 
-- 已在本沙箱验证（最终包）：
-  - 静默安装到临时目录：577 个文件 + 首启库 `levels=30 / problems=30 / drafts=0 / progress=0`；
-  - 安装后的 exe 跑 `HONGJI_SMOKE=1`：`problems-page count=30 … groups=13`、`judge-selftest total=30 ref=30 wrong=30 misjudged=0`、`smoke content approved=30`、`SMOKE PASS`；
+- 已在本沙箱验证（最终包 `5762C1CD…`）：
+  - 静默安装到临时目录：**5813 个文件 / 333.6 MB** + 首启库 `levels=45 / problems=45 / tests=225 / hints=180 / drafts=0 / progress=0`；`app\python\python.exe` 可导入 `pandas 3.1.0 / fastapi 0.165.0 / httpx 0.29.0`；
+  - 安装后的 exe 跑 `HONGJI_SMOKE=1`（`HONGJI_DB_PATH` 指向首启库）：`problems-page count=45 original=33 adapted=12 … groups=16 … c=30 py=15`、`judge-selftest total=30 ref=30 wrong=30 misjudged=0`、`python-selftest total=15 ref=15 wrong=15 misjudged=0 mode=python`、`python-levels total=15 passed=15`、`smoke content approved=45 draft=0 approvedDrafts=0`、`SMOKE PASS`；
   - `uninstall.cmd` 退出码 0，程序目录删除、`hongji.db` 保留（延迟 2 秒删除，避免删掉正在执行的批处理）；
   - 详细记录见 `docs/验收清单-14天.md`。
-- **未验证**：干净 Windows（没有 .NET / Node / SDK）上的双击安装、SmartScreen 提示（安装包未签名）、WebView2 Evergreen 运行时缺失时的降级体验、`docker-users` 的 UAC 加组；这些需要在一台干净机器上按验收清单执行。
+- **未验证**：干净 Windows（没有 .NET / Python / Node / SDK）上的双击安装、SmartScreen 提示（安装包未签名）、WebView2 Evergreen 运行时缺失时的降级体验、`docker-users` 的 UAC 加组；这些需要在一台干净机器上按验收清单执行。
 - 安装包没有代码签名：Windows SmartScreen 可能提示「未知发布者」，选择「仍要运行」即可（自用工具）。
 - 本沙箱无法启动自解压 GUI 安装包（7z SFX / IExpress 都会挂起），所以安装器壳选型为 .NET Framework 控制台 exe；这也是它能在沙箱里端到端验证的原因。

@@ -46,16 +46,25 @@ else {
 $desktopExe = Join-Path $publish 'HongJiInn.Desktop.exe'
 if (-not (Test-Path $desktopExe)) { throw "publish output missing: $desktopExe" }
 
-Write-Host '[2/5] 准备安装载荷（程序文件 + 首启内容库 + 卸载脚本）…'
+Write-Host '[2/5] 准备安装载荷（程序文件 + 内置 Python + 首启内容库 + 卸载脚本）…'
 $stage = Join-Path $PSScriptRootPath 'stage'
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 New-Item -ItemType Directory $stage | Out-Null
 
 # 排除测试库 / 冒烟日志 / WebView2 用户数据；安装器会单独放 seed\hongji.db。
 & robocopy $publish $stage /E `
-    /XD (Join-Path $publish 'data') (Join-Path $publish 'out') (Join-Path $publish 'webview2') `
+    /XD (Join-Path $publish 'data') (Join-Path $publish 'out') (Join-Path $publish 'webview2') (Join-Path $publish 'python') `
     /NFL /NDL /NJH /NJS /NP | Out-Null
 if ($LASTEXITCODE -ge 8) { throw "robocopy failed: $LASTEXITCODE" }
+$global:LASTEXITCODE = 0
+
+# W13：内置 Python（CPython + pandas + FastAPI），由 build-python-runtime.cmd 组装
+$pythonRuntime = Join-Path $PSScriptRootPath 'python-runtime'
+if (-not (Test-Path (Join-Path $pythonRuntime 'python.exe'))) {
+    throw "missing bundled Python runtime: $pythonRuntime（先跑 apps\desktop-win\installer\build-python-runtime.cmd）"
+}
+& robocopy $pythonRuntime (Join-Path $stage 'python') /E /NFL /NDL /NJH /NJS /NP | Out-Null
+if ($LASTEXITCODE -ge 8) { throw "robocopy python runtime failed: $LASTEXITCODE" }
 $global:LASTEXITCODE = 0
 
 $seedDir = Join-Path $stage 'seed'

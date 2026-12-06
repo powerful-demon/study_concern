@@ -45,8 +45,11 @@ public sealed class JudgeResult
 
     public long DurationMs { get; init; }
 
-    /// <summary>docker / local / none。</summary>
+    /// <summary>docker / local / python / none。</summary>
     public required string Mode { get; init; }
+
+    /// <summary>提交语言：c / python（W13）。</summary>
+    public string Lang { get; init; } = "c";
 
     /// <summary>Docker 不可用的原因 + 已降级说明；不静默（LB-5）。</summary>
     public string? Note { get; init; }
@@ -75,12 +78,13 @@ public sealed class JudgeResult
     {
         "docker" => "Docker",
         "local" => "本机 gcc",
+        "python" => "内置 Python",
         "none" => "无可用环境",
         _ => Mode,
     };
 
     /// <summary>写日志用的一行摘要（不含代码）。</summary>
     public string LogLine =>
-        $"problem={ProblemId} status={Status} 通过={PassedCount}/{TotalCases} failedCase={FailedCase?.ToString() ?? "-"} " +
+        $"problem={ProblemId} lang={Lang} status={Status} 通过={PassedCount}/{TotalCases} failedCase={FailedCase?.ToString() ?? "-"} " +
         $"mode={Mode} ms={DurationMs} note={Note ?? "-"}";
 }

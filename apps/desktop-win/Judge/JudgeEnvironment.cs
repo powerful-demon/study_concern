@@ -24,6 +24,12 @@ public sealed class JudgeEnvironmentReport
     public bool LocalGcc { get; init; }
     public string LocalGccDetail { get; init; } = string.Empty;
 
+    /// <summary>W13：内置 Python 运行时（pandas / FastAPI / httpx）。</summary>
+    public bool PythonFound { get; init; }
+    public string PythonVersion { get; init; } = string.Empty;
+    public bool PythonPackages { get; init; }
+    public string PythonDetail { get; init; } = string.Empty;
+
     /// <summary>docker / local / none。</summary>
     public required string Mode { get; init; }
 
@@ -177,6 +183,9 @@ public static class JudgeEnvironment
                 : $"gcc --version 失败：{FirstLine(version.Text, "无输出")}";
         }
 
+        // 6) W13 内置 Python（pandas / FastAPI 学习轨道）
+        var py = await PythonRuntime.GetAsync();
+
         var mode = dockerDaemon && imageReady ? "docker" : gccOk ? "local" : "none";
         var reason = !dockerCli
             ? "Docker 未安装"
@@ -194,6 +203,7 @@ public static class JudgeEnvironment
             "local" => $"{reason} · 本机 gcc",
             _ => $"{reason} · 无本机 gcc",
         };
+        summary += py.Found && py.PackagesReady ? " · Python 就绪" : " · Python 缺失";
 
         return new JudgeEnvironmentReport
         {
@@ -207,6 +217,10 @@ public static class JudgeEnvironment
             DockerImageDetail = imageDetail,
             LocalGcc = gccOk,
             LocalGccDetail = gccDetail,
+            PythonFound = py.Found,
+            PythonVersion = py.Version,
+            PythonPackages = py.PackagesReady,
+            PythonDetail = py.Detail,
             Mode = mode,
             Summary = summary,
             DockerStatus = reason,
@@ -217,6 +231,8 @@ public static class JudgeEnvironment
                 new("docker-users 组", usersGroup, usersDetail),
                 new($"判题镜像 {DockerImage}", imageReady, imageDetail),
                 new("本机 gcc（降级链路）", gccOk, gccDetail),
+                new("内置 Python（pandas / FastAPI）", py.Found && py.PackagesReady,
+                    py.Found ? $"{py.Detail} · {py.Path}" : py.Detail),
             ],
         };
     }

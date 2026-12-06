@@ -94,7 +94,7 @@ public sealed partial class ProblemPage : Page
             OpenLabButton.Content = _problem.Progress == "solved" ? "再做一次 →" : "在实验室做题 →";
             SmokeOk = !string.IsNullOrWhiteSpace(_problem.StatementMd) && tests.Count >= 5 && _hints.Count == 4;
             SmokeSummary =
-                $"id={_problem.Id} 题面={_problem.StatementMd.Length}字 用例={tests.Count} " +
+                $"id={_problem.Id} lang={_problem.Lang} 题面={_problem.StatementMd.Length}字 用例={tests.Count} " +
                 $"边界={tests.Count(t => t.IsEdge)} 提示={_hints.Count} 进度={_problem.Progress}";
             Logging.Write("run.log", $"ProblemPage 加载完成: {SmokeSummary}");
         }
@@ -111,6 +111,7 @@ public sealed partial class ProblemPage : Page
         MetaHost.Children.Add(Chip(DifficultyLabel(problem.Difficulty), "AccentTextBrush", "AccentBrush"));
         foreach (var topic in Topics(problem.TopicsJson)) MetaHost.Children.Add(Chip(topic, "MutedBrush", "LineStrongBrush"));
         MetaHost.Children.Add(Chip(problem.SourceType == "original" ? "原创" : "改编", "MutedBrush", "LineStrongBrush"));
+        MetaHost.Children.Add(Chip(problem.Lang == "python" ? "Python" : "C", "MutedBrush", "LineStrongBrush"));
     }
 
     private UIElement Chip(string text, string foreground, string border)

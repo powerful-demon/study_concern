@@ -15,8 +15,8 @@ namespace HongJiInn.Desktop.Data;
 /// </summary>
 public static class SeedContent
 {
-    /// <summary>当前种子内容版本；Database 用它决定要不要给已有库做内容迁移。</summary>
-    public const int Version = 3;
+    /// <summary>当前种子内容版本；Database 用它决定要不要给已有库做内容迁移（W13：v4 追加 Python 章）。</summary>
+    public const int Version = 4;
 
     public sealed record Source(string Url, string Title, string UsedFor);
 

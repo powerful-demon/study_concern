@@ -7,6 +7,7 @@ public sealed class JudgeSelfTestReport
 {
     public bool Ok { get; set; }
     public string Summary { get; set; } = "(未运行)";
+    public string Lang { get; set; } = "c";
     public List<string> Failures { get; } = [];
 
     /// <summary>第一道样例题的「正解通过」结果，冒烟时用来验证判题结果页渲染。</summary>
@@ -20,9 +21,9 @@ public sealed class JudgeSelfTestReport
 }
 
 /// <summary>
-/// 判题自检（W9 起覆盖正式 30 题）：验证每道题的参考解全过、每份错解都被拦下、0 误判，
-/// 以及超时 / 截断 / 编译错误三条机制。
-/// 只用种子里的已知正解与已知错解，不引入外部依赖；正常桌面会自动走 Docker（若环境就绪）。
+/// 判题自检：C 覆盖 30 题、Python 覆盖 15 题（W13）。验证每道题的参考解全过、
+/// 每份错解都被拦下、0 误判，以及超时 / 截断 / 编译（语法）错误三条机制。
+/// 只用种子里的已知正解与已知错解，不引入外部依赖。
 /// </summary>
 public static class JudgeSelfTest
 {
@@ -57,11 +58,26 @@ public static class JudgeSelfTest
         }
         """;
 
-    public static async Task<JudgeSelfTestReport> RunAsync()
+    private const string PythonTimeoutCode = """
+        while True:
+            pass
+        """;
+
+    private const string PythonLargeOutputCode = """
+        print("x" * 200000)
+        """;
+
+    private const string PythonCompileErrorCode = """
+        def broken(:
+            pass
+        """;
+
+    public static async Task<JudgeSelfTestReport> RunAsync(string lang = "c")
     {
-        var report = new JudgeSelfTestReport();
+        var isPython = string.Equals(lang, "python", StringComparison.OrdinalIgnoreCase);
+        var report = new JudgeSelfTestReport { Lang = isPython ? "python" : "c" };
         var sw = Stopwatch.StartNew();
-        var samples = SeedProblems.Samples;
+        var samples = SeedProblems.Samples.Where(s => string.Equals(s.Lang, lang, StringComparison.OrdinalIgnoreCase)).ToArray();
         var referencePassed = 0;
         var wrongRejected = 0;
         var misjudged = 0;
@@ -76,7 +92,7 @@ public static class JudgeSelfTest
                 continue;
             }
 
-            var reference = await JudgeService.JudgeAsync(sample.Id, sample.ReferenceCode, tests);
+            var reference = await JudgeService.JudgeAsync(sample.Id, sample.ReferenceCode, tests, lang);
             if (reference.Passed)
             {
                 referencePassed++;
@@ -93,7 +109,7 @@ public static class JudgeSelfTest
                 report.Failures.Add($"{sample.Id}: 正解被判 {reference.Status}（首个失败 #{reference.FailedCase}）");
             }
 
-            var wrong = await JudgeService.JudgeAsync(sample.Id, sample.WrongCode, tests);
+            var wrong = await JudgeService.JudgeAsync(sample.Id, sample.WrongCode, tests, lang);
             if (wrong.Passed)
             {
                 misjudged++;
@@ -115,46 +131,51 @@ public static class JudgeSelfTest
             }
 
             Logging.Write("run.log",
-                $"judge-selftest {sample.Id} 正解={reference.Status}/{reference.PassedCount} " +
+                $"judge-selftest {sample.Id} lang={lang} 正解={reference.Status}/{reference.PassedCount} " +
                 $"错解={wrong.Status}#{wrong.FailedCase?.ToString() ?? "-"} mode={reference.Mode}");
         }
 
+        var probe = samples[0];
+        var timeoutCode = isPython ? PythonTimeoutCode : TimeoutCode;
+        var largeCode = isPython ? PythonLargeOutputCode : LargeOutputCode;
+        var compileCode = isPython ? PythonCompileErrorCode : CompileErrorCode;
+
         // 超时：5 s 内必须被强杀并判 timeout
-        var timeoutTests = LoadTests(samples[0].Id);
-        var timeout = await JudgeService.JudgeAsync(samples[0].Id, TimeoutCode, timeoutTests);
+        var timeout = await JudgeService.JudgeAsync(probe.Id, timeoutCode, LoadTests(probe.Id), lang);
         var timeoutOk = timeout.Status == "timeout" && timeout.FailedCase == 1;
-        Logging.Write("run.log", $"judge-selftest 超时 status={timeout.Status} failedCase={timeout.FailedCase} ms={timeout.DurationMs}");
+        Logging.Write("run.log", $"judge-selftest 超时 lang={lang} status={timeout.Status} failedCase={timeout.FailedCase} ms={timeout.DurationMs}");
         if (!timeoutOk) report.Failures.Add($"超时机制异常：status={timeout.Status} failedCase={timeout.FailedCase}");
 
         // 截断：20 万字符输出必须截在 64 KB 并留下标记
-        var large = await JudgeService.JudgeAsync(samples[0].Id, LargeOutputCode, LoadTests(samples[0].Id));
+        var large = await JudgeService.JudgeAsync(probe.Id, largeCode, LoadTests(probe.Id), lang);
         var largeCase = large.FirstFailure;
         var truncateOk = largeCase is not null
                          && largeCase.Actual.Contains("[输出已截断 64KB]", StringComparison.Ordinal)
                          && largeCase.Actual.Length <= RunResult.OutputLimit + 32;
         Logging.Write("run.log",
-            $"judge-selftest 截断 ok={truncateOk} actual长度={largeCase?.Actual.Length ?? 0}");
+            $"judge-selftest 截断 lang={lang} ok={truncateOk} actual长度={largeCase?.Actual.Length ?? 0}");
         if (!truncateOk) report.Failures.Add("输出截断 64KB 机制异常");
 
-        // 编译错误：必须 status=error 且有编译器输出
-        var compile = await JudgeService.JudgeAsync(samples[0].Id, CompileErrorCode, LoadTests(samples[0].Id));
+        // 编译 / 语法错误：必须 status=error 且有输出
+        var compile = await JudgeService.JudgeAsync(probe.Id, compileCode, LoadTests(probe.Id), lang);
         var compileOk = compile.Status == "error" && !string.IsNullOrWhiteSpace(compile.CompileOutput);
-        Logging.Write("run.log", $"judge-selftest 编译错误 status={compile.Status} 输出长度={compile.CompileOutput.Length}");
-        if (!compileOk) report.Failures.Add("编译错误未被识别");
+        Logging.Write("run.log", $"judge-selftest 编译错误 lang={lang} status={compile.Status} 输出长度={compile.CompileOutput.Length}");
+        if (!compileOk) report.Failures.Add("编译/语法错误未被识别");
 
         report.Ok = report.Failures.Count == 0 && referencePassed == samples.Length && wrongRejected == samples.Length
                     && timeoutOk && truncateOk && compileOk;
         report.Summary =
-            $"正解 {referencePassed}/{samples.Length} · 错解拦下 {wrongRejected}/{samples.Length} · " +
-            $"编译错误 {(compileOk ? 1 : 0)}/1 · 超时 {(timeoutOk ? 1 : 0)}/1 · 截断 {(truncateOk ? 1 : 0)}/1 · " +
+            $"lang={lang} 正解 {referencePassed}/{samples.Length} · 错解拦下 {wrongRejected}/{samples.Length} · " +
+            $"语法错误 {(compileOk ? 1 : 0)}/1 · 超时 {(timeoutOk ? 1 : 0)}/1 · 截断 {(truncateOk ? 1 : 0)}/1 · " +
             $"误判 {misjudged} · mode={report.SampleResult?.Mode ?? "?"} ms={sw.ElapsedMilliseconds}";
         if (report.Failures.Count > 0)
             report.Summary += $" · 失败: {string.Join("; ", report.Failures)}";
 
         Logging.Write("run.log", $"smoke judge-selftest {report.Summary}");
-        // W9 冒烟断言用的 ASCII 行（smoke.cmd 只认 ASCII）
+        // 冒烟断言用的 ASCII 行（smoke.cmd 只认 ASCII）
+        var prefix = isPython ? "python-selftest" : "judge-selftest";
         Logging.Write("run.log",
-            $"judge-selftest total={samples.Length} ref={referencePassed} wrong={wrongRejected} " +
+            $"{prefix} total={samples.Length} ref={referencePassed} wrong={wrongRejected} " +
             $"misjudged={misjudged} timeout={(timeoutOk ? 1 : 0)} truncate={(truncateOk ? 1 : 0)} " +
             $"compile={(compileOk ? 1 : 0)} mode={report.SampleResult?.Mode ?? "?"} ms={sw.ElapsedMilliseconds}");
         return report;

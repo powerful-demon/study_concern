@@ -1,9 +1,9 @@
 # apps/desktop-win · 红极客栈 Windows 桌面端
 
-W12 进度：今日 / 学习 / 阅读器 / 实验室 / 题集 / 判题结果 / 我的七个页面可用；
+W13 进度：今日 / 学习 / 阅读器 / 实验室 / 题集 / 判题结果 / 我的七个页面可用；
 判题服务（W5）与内容工作台入口（W6）已接入；approved 关卡进入学习路径；
-题库 **30 题（原创 18 + 改编 12）**，题集按 13 个专题分组，题目详情 4 级提示逐级解锁，今日页错题可点进题目详情；
-**安装包**（`installer/dist/HongJiInn-Setup-v0.7.0.exe`）可静默安装、写入首启内容库、卸载保留数据；
+**C 30 关 + 算法 15 关 + Python 15 关 = 45 关**，题集 **45 题（C 30 + Python 15）**，按 16 个专题分组，题目详情 4 级提示逐级解锁，今日页错题可点进题目详情；
+**安装包**（`installer/dist/HongJiInn-Setup-v0.7.0.exe`，117.0 MB）内置 **Python 3.12 + pandas + FastAPI**，可静默安装、写入首启内容库、卸载保留数据；
 「我的」页接通 Markdown 导出、本地统计开关、清空学习进度（内容保留）与模型配置状态。
 Docker / WebView2 不可用时仍显式降级，界面写明原因。
 
@@ -18,13 +18,19 @@ Docker / WebView2 不可用时仍显式降级，界面写明原因。
 
 ## 构建
 
-双击 `build.cmd`，或在命令行：
+首次构建前先组装内置 Python（约 144.5 MB，只做一次）：
+
+```cmd
+installer\build-python-runtime.cmd
+```
+
+然后双击 `build.cmd`，或在命令行：
 
 ```cmd
 build.cmd
 ```
 
-工具链在仓库根 `.tools\`（.NET SDK + 离线 NuGet 源），已 gitignore，不入库。
+`build.cmd` 会把 `installer\python-runtime` 复制到 `publish\python`；工具链在仓库根 `.tools\`（.NET SDK + 离线 NuGet 源），已 gitignore，不入库。
 
 ## 运行
 
@@ -174,7 +180,7 @@ build.cmd
 ## W11：安装包（单文件 self-contained）
 
 - 安装器源码在 `installer/`：`src/HongJiInn.Setup.cs` 用 **Windows 自带 .NET Framework 4.8 `csc.exe`** 编译成单文件 exe，把 `payload.zip`（桌面端发布产物 + 首启内容库）作为嵌入资源；目标机器不需要预装 .NET 8 / SDK / Node（Win10/11 自带 Framework 4.8）。
-- 构建：`installer\build-setup.cmd`（内部 `build-setup.ps1`，Windows PowerShell 5.1；`-SkipPublish` 可复用已有 publish）。产物 `installer\dist\HongJiInn-Setup-v0.7.0.exe`（67.7 MB）+ `SHA256SUMS.txt`，`dist/`、`payload.zip`、`stage/` 已 gitignore。
+- 构建：`installer\build-setup.cmd`（内部 `build-setup.ps1`，Windows PowerShell 5.1；`-SkipPublish` 可复用已有 publish）。产物 `installer\dist\HongJiInn-Setup-v0.7.0.exe` + `SHA256SUMS.txt`，`dist/`、`payload.zip`、`stage/` 已 gitignore。**W13 重打后为 117.0 MB（含内置 Python + 45 关/45 题），见 W13 段**。
 - 安装行为：默认 `%LOCALAPPDATA%\HongJiInn\app`；首启库写到 `%LOCALAPPDATA%\HongJiInn\hongji.db`（已存在则保留）；开始菜单/桌面快捷方式；`docker-users` 步骤（可选，UAC）；可传 `--silent --force --no-shortcut --no-launch --no-docker-prompt --dir --data-dir` 自动化。
 - 首启内容库由 `make-seed-db.mjs` 从 W9 测试库生成：保留 chapter/level/source/quiz/problem/test/hint 与 setting，清掉 `content_draft`、`content_review`、`progress_*`、`submission`、`daily_usage`，`VACUUM` 后约 288 KB。
 - 卸载：程序目录里的 `uninstall.cmd` / `uninstall.ps1`，只删程序与快捷方式，`hongji.db` 保留；程序目录延迟 2 秒删除，避免删掉正在执行的批处理。
@@ -182,7 +188,7 @@ build.cmd
   - 静默安装：577 个文件 + 首启库 `levels=30 / problems=30 / drafts=0 / progress=0`；
   - 装后 exe 冒烟：`problems-page count=30 … groups=13`、`judge-selftest total=30 ref=30 wrong=30 misjudged=0`、`smoke content approved=30 draft=0 approvedDrafts=0`、`SMOKE PASS`；
   - 卸载：退出码 0、程序目录删除、数据保留；
-  - SHA256 `7E0C0DD26E17840A13CD0884AB7AF7596F88DDABF6B4F48A7FD01E788EF2C034`。
+  - SHA256 `7E0C0DD26E17840A13CD0884AB7AF7596F88DDABF6B4F48A7FD01E788EF2C034`（W11/W12 版；W13 重打后为 `5762C1CD…`，见 W13 段）。
 - **未验证**：干净 Windows 双击安装（无 .NET/Node/SDK）、SmartScreen（未签名）、WebView2 Evergreen 缺失、`docker-users` UAC 加组。按 `docs/验收清单-14天.md` 在正常桌面验证。
 - 沙箱限制：7z SFX 与 IExpress 生成的自解压包在 DSH 沙箱里一启动就挂起（同类 GUI 限制），所以安装器壳改用 .NET Framework 控制台 exe，才能端到端自动验收。
 
@@ -197,8 +203,30 @@ build.cmd
   - 正常冒烟：`profile-smoke export=ok chars=4467 stats-toggle=True`、`SMOKE PASS`；
   - 清空验证：`profile-smoke clear=ok levels=30 problems=1 submissions=1 days=1`（seed 库里的 30 条阅读进度、1 条错题提交被清掉），随后 `smoke content approved=30`、`SMOKE PASS`，确认内容未受影响；
   - 清空后再跑正常冒烟：错题入口重新出现 1 条（`wrong-list nonempty=1 clickable=1`），`SMOKE PASS`，说明清空后系统可继续用。
-- 安装包已用 W12 桌面端 + 清空后的首启库重打：67.7 MB、SHA256 `7E0C0DD2…`；装后冒烟含 `profile-smoke export=ok`，卸载退出码 0 且数据保留。
+- 安装包已用 W12 桌面端 + 清空后的首启库重打：67.7 MB、SHA256 `7E0C0DD2…`；装后冒烟含 `profile-smoke export=ok`，卸载退出码 0 且数据保留（W13 最终包为 117.0 MB / `5762C1CD…`，见 W13 段）。
 - **仍未做（如实记录）**：i18n 资源化（v0.7 §7.9 要求「文案走资源文件、中文首发」）、独立的启动失败错误页、安装包代码签名/图标。这些不影响单人自用验收，列入后续打磨。
+
+## W13：Python 轨道（内置运行时 + 15 关 + 15 题）
+
+- **内置 Python 运行时**：`installer\python-runtime\` = CPython 3.12.10 + pandas 3.1.0 + numpy 2.5.4 + FastAPI 0.165.0 + pydantic 2.14.4 + httpx 0.29.0，约 144.5 MB / 5236 文件（gitignored）。组装脚本 `installer\build-python-runtime.ps1`（默认从本机 CPython 与 `fastapi\.venv`、`pythonstudy\venv` 复制，可用环境变量覆盖来源），许可证收在 `licenses\`。
+- **查找顺序**：`<app>\python\python.exe` → `HONGJI_PYTHON` → `PATH` 的 `python.exe`（跳过 Windows 商店占位符）。缺解释器时判题显式 `error`，不假装通过。
+- **判题语言抽象**：`JudgeService.JudgeAsync(..., lang)` 支持 `c` / `python`；Python 走 `Judge\PythonRunner.cs`（写 `main.py` → `py_compile` 语法检查 → 逐用例 `python -B main.py`，5 s 超时、64 KB 截断）。结果 `Mode=python`，结果页显示「内置 Python」。
+- **为什么 Python 不进 Docker**：判题镜像是 Linux，pandas / numpy / pydantic-core 是 Windows cp312 二进制扩展，挂进容器无法加载；C 判题仍按 LB-4 优先 Docker，Python 走「内置解释器 + 超时 + 截断」并在结果页明确标注。
+- **首次 import 预热**：Windows 上第一次 `import pandas` 可能 2–4 s。判题在跑用例前按需 import pandas / fastapi 预热一次，避免把 import 时间算进首个用例的 5 s 超时（预热不计入用户代码耗时）；实验室单次运行同样先预热。
+- **内容**：`Data\SeedPythonContent.cs`（15 关：基础 10 + pandas 3 + FastAPI 2，每关 2–3 条官方来源）、`Data\SeedProblemsPy.cs`（15 题，每题 5 用例 / 4 级提示 / 正解 + 错解）。数据库迁移：`seed_content_version=4` 插入 `py` 章，`seed_problem_version=3` 写入 15 题并补 `problem.lang` 列（老库不丢进度）。
+- **界面**：学习页 3 章 45 关；题集 45 题 / 16 专题，行上标 C / Python；题目详情显示语言 chip；实验室按 level `runnable_json.lang` 或题目 `lang` 切换 Monaco 语言（C / Python）、标签与运行环境文案；「我的」页环境体检新增「内置 Python（pandas / FastAPI）」一行。
+- **冒烟新增**（`smoke.cmd` 断言）：
+  - `python-selftest total=15 ref=15 wrong=15 misjudged=0 ... mode=python`
+  - `python-levels total=15 passed=15 failed=0 mode=python`
+  - `problems-page count=45 original=33 adapted=12 ... groups=16 ... c=30 py=15`
+  - `smoke python-problem-page`、`smoke python-lab`（语言标签加载）
+- **实测（本沙箱）**：
+  - C：`judge-selftest total=30 ref=30 wrong=30 misjudged=0 ms=51092`
+  - Python：`python-selftest total=15 ref=15 wrong=15 misjudged=0 mode=python ms=44795`
+  - Python 关卡示例：`python-levels total=15 passed=15 failed=0 ms=6890`
+  - 题集：`45题 16专题 原创=33 改编=12 C=30 Python=15 用例=225 边界=80`、`SMOKE PASS`
+- **安装包**：`installer\build-setup.cmd` 会把 `python-runtime` 复制进 `stage\python`；最终包 117.0 MB，首启库 45 关 / 45 题 / 225 用例 / 180 提示。
+- **未验证**：干净 Windows 双击安装、SmartScreen、Monaco / Docker 路径照旧需要正常桌面验收；Python 判题在本机执行（无 Docker 的 `--network none` / `--read-only`），单人自用可接受，见 `docs\Python-15关15题.md` 的已知边界。
 
 ## 踩过的坑
 
@@ -223,6 +251,11 @@ build.cmd
 - **内容工作台改动要刷新浏览器**：静态文件没有热更新；改 `services/admin/public/*` 后按 Ctrl+F5。
 - **相似度是近似值**：W6 只比对来源标题/摘要的 4-gram，不是全文相似度；首版按 CB-2 不落全文，正式库等 W7 内容量大后再换。
 - **安装器脚本编码**：`build-setup.ps1` / `uninstall.ps1` 含中文，必须保存为 **UTF-8 with BOM**；Windows PowerShell 5.1 把无 BOM 的 UTF-8 当 ANSI 读，会出现「字符串没有结束符」之类的假语法错误（本次踩过）。
-- **PS 5.1 的 ZipArchive 重载不全**：`ZipFile.CreateFromDirectory` 的 4 参重载和 `CreateEntry(string, CompressionLevel)` 在 in-box .NET Framework 里不可用，安装包构建改用逐文件 `CreateEntry(string)`（默认 Optimal 压缩），payload 67.7 MB。
+- **PS 5.1 的 ZipArchive 重载不全**：`ZipFile.CreateFromDirectory` 的 4 参重载和 `CreateEntry(string, CompressionLevel)` 在 in-box .NET Framework 里不可用，安装包构建改用逐文件 `CreateEntry(string)`（默认 Optimal 压缩），payload 67.7 MB（W13 含 Python 后 117.0 MB）。
 - **WinUI 进程的 `%LOCALAPPDATA%` 是系统 Known Folder**：只改环境变量 `LOCALAPPDATA` 不会改变 `Environment.GetFolderPath(LocalApplicationData)`；沙箱里验证首启库要用 `HONGJI_DB_PATH` 指到安装器写出的 `hongji.db`，正常桌面则直接落到真实 `%LOCALAPPDATA%\HongJiInn`。
 - **沙箱里 `Start-Process` 启动 GUI 会挂起**：冒烟/装后验证统一用 `cmd /c start "" /wait <exe>`（smoke.cmd 一直如此）；`Start-Process` 只用于控制台安装器。
+- **`ProcessStartInfo.StandardInputEncoding` 不能用 `Encoding.UTF8`**：它带 BOM，写到子进程 stdin 会让 C 的 `scanf` 和 Python 的 `int(...)` 一起失败（表现是大量「正解被判 error」）。用 `new UTF8Encoding(false)`。
+- **pandas 首次 import 在 Windows 上可能 2–4 s**：直接塞进 5 s 用例超时会误判 timeout；判题前按需预热 pandas / FastAPI 一次（`PythonRunner.WarmupAsync`）。
+- **Python 不能用 Linux 判题镜像跑第三方包**：pandas / numpy / pydantic-core 的 Windows cp312 二进制扩展在 Linux 容器里加载不了；要么内置 Windows 解释器（当前方案），要么专门构建带包的 Linux 镜像。
+- **FastAPI 的 TestClient 会打 deprecation warning**：判题与实验室都设 `PYTHONWARNINGS=ignore`，示例代码开头也 `warnings.filterwarnings("ignore")`，避免 warning 混进结果页的 stderr。
+- **改 `installer\build-setup.ps1` 后必须补 UTF-8 BOM**：编辑工具存盘会去掉 BOM，Windows PowerShell 5.1 按 ANSI 读中文会报「字符串没有结束符」；可以先用 `UTF8Encoding($true)` 重写一次再构建。

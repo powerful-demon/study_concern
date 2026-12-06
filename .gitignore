@@ -23,3 +23,6 @@ apps/desktop-win/installer/payload.zip
 apps/desktop-win/installer/stage/
 apps/desktop-win/installer/dist/
 
+# W13 内置 Python 运行时（约 134 MB，由 build-python-runtime.cmd 本机组装）
+apps/desktop-win/installer/python-runtime/
+

@@ -6,7 +6,7 @@
 //
 // 安装内容：
 //   - 程序文件 → %LOCALAPPDATA%\HongJiInn\app
-//   - 首启内容库（30 关 approved + 30 题）→ %LOCALAPPDATA%\HongJiInn\hongji.db（已存在则保留）
+//   - 首启内容库（45 关 approved + 45 题：C 30 + Python 15）→ %LOCALAPPDATA%\HongJiInn\hongji.db（已存在则保留）
 //   - 开始菜单 / 桌面快捷方式（失败只警告，不阻断）
 // 只有「加入 docker-users」这一步会请求 UAC（可选）。
 //
@@ -141,7 +141,7 @@ namespace HongJiInn.Setup
         {
             Console.WriteLine("==============================================");
             Console.WriteLine("  红极客栈 HongJi Inn · v" + Version + " 安装程序");
-            Console.WriteLine("  30 关 · 30 题 · 本机判题 · 不需要预装 .NET");
+            Console.WriteLine("  45 关 · 45 题 · 内置 Python · 本机判题 · 不需要预装 .NET");
             Console.WriteLine("==============================================");
             Console.WriteLine();
         }
@@ -186,7 +186,7 @@ namespace HongJiInn.Setup
 
             Directory.CreateDirectory(dataDir);
             File.Copy(seed, target);
-            Console.WriteLine("已写入首启内容库（30 关 + 30 题）: " + target);
+            Console.WriteLine("已写入首启内容库（45 关 + 45 题）: " + target);
         }
 
         private static void CreateShortcuts(string installDir)

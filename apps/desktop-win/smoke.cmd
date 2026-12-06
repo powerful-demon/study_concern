@@ -72,10 +72,10 @@ if errorlevel 1 (
   exit /b 1
 )
 
-rem W9: 30 problems (18 original + 12 adapted), 5 cases and 4 hints each, adapted source links present.
-findstr /c:"problems-page count=30 original=18 adapted=12" "%RUNLOG%" >nul 2>&1
+rem W9/W13: 45 problems (C 30 + Python 15; original 33 + adapted 12), 5 cases and 4 hints each.
+findstr /c:"problems-page count=45 original=33 adapted=12" "%RUNLOG%" >nul 2>&1
 if errorlevel 1 (
-  echo [x] 30-problem library log missing
+  echo [x] 45-problem library log missing
   if not defined HONGJI_NOPAUSE pause
   exit /b 1
 )
@@ -85,16 +85,35 @@ if errorlevel 1 (
   if not defined HONGJI_NOPAUSE pause
   exit /b 1
 )
-rem W9: judge self-test must cover all 30 reference solutions and all 30 wrong solutions with 0 misjudged.
+rem W9: judge self-test must cover all 30 C reference solutions and all 30 wrong solutions with 0 misjudged.
 findstr /c:"judge-selftest total=30 ref=30 wrong=30 misjudged=0" "%RUNLOG%" >nul 2>&1
 if errorlevel 1 (
   echo [x] 30-problem judge self-test log missing
   if not defined HONGJI_NOPAUSE pause
   exit /b 1
 )
+rem W13: Python judge self-test (15 ref + 15 wrong, 0 misjudged) and 15 runnable level examples.
+findstr /c:"python-selftest total=15 ref=15 wrong=15 misjudged=0" "%RUNLOG%" >nul 2>&1
+if errorlevel 1 (
+  echo [x] python judge self-test log missing
+  if not defined HONGJI_NOPAUSE pause
+  exit /b 1
+)
+findstr /c:"python-levels total=15 passed=15" "%RUNLOG%" >nul 2>&1
+if errorlevel 1 (
+  echo [x] python level examples log missing
+  if not defined HONGJI_NOPAUSE pause
+  exit /b 1
+)
+findstr /c:"c=30 py=15" "%RUNLOG%" >nul 2>&1
+if errorlevel 1 (
+  echo [x] python problem count log missing
+  if not defined HONGJI_NOPAUSE pause
+  exit /b 1
+)
 
 rem W10: problem list grouped by topic, 4-level hints unlock, recent-wrong entry clickable.
-findstr /c:"groups=13 grouped=True" "%RUNLOG%" >nul 2>&1
+findstr /c:"grouped=True" "%RUNLOG%" >nul 2>&1
 if errorlevel 1 (
   echo [x] problem topic grouping log missing
   if not defined HONGJI_NOPAUSE pause

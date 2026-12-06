@@ -29,6 +29,20 @@ if errorlevel 1 (
   exit /b 1
 )
 
+rem W13: copy the bundled Python runtime next to the app (assembled by installer\build-python-runtime.cmd).
+if exist "%~dp0installer\python-runtime\python.exe" (
+  robocopy "%~dp0installer\python-runtime" "%~dp0bin\Release\net8.0-windows10.0.19041.0\win-x64\publish\python" /E /NFL /NDL /NJH /NJS /NP >nul
+  if errorlevel 8 (
+    echo [x] python runtime copy failed
+    pause
+    exit /b 1
+  )
+  echo [ok] bundled python runtime copied to publish\python
+) else (
+  echo [!] installer\python-runtime missing - Python lessons will report a missing runtime.
+  echo     Run installer\build-python-runtime.cmd once to assemble it.
+)
+
 echo.
 echo [ok] published to bin\Release\net8.0-windows10.0.19041.0\win-x64\publish
 pause

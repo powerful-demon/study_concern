@@ -26,6 +26,7 @@ public static class Database
             cmd.CommandText = Schema;
             cmd.ExecuteNonQuery();
         }
+        EnsureProblemLangColumn(conn);
         Seed(conn);
         MigrateContent(conn);
         MigrateProblems(conn);
@@ -345,12 +346,12 @@ public static class Database
 
     public sealed record ProblemListItem(
         string Id, string Title, string Difficulty, string TopicsJson, string Progress, int CaseCount,
-        string SourceType, string? OriginUrl);
+        string SourceType, string? OriginUrl, string Lang);
 
     public sealed record ProblemDetail(
         string Id, string Title, string Difficulty, string TopicsJson, string StatementMd,
         string InputFormat, string OutputFormat, string StarterJson, string SourceType,
-        string? OriginUrl, string? OriginNote, string Progress);
+        string? OriginUrl, string? OriginNote, string Progress, string Lang);
 
     public sealed record ProblemTestInfo(int Order, string Input, string Expected, bool IsEdge);
 
@@ -370,7 +371,7 @@ public static class Database
             SELECT p.id, p.title, p.difficulty, p.topics_json,
                    COALESCE(pp.status, 'new') AS progress,
                    (SELECT COUNT(*) FROM problem_test t WHERE t.problem_id = p.id) AS cases,
-                   p.source_type, p.origin_url
+                   p.source_type, p.origin_url, p.lang
             FROM problem p
             LEFT JOIN progress_problem pp ON pp.problem_id = p.id AND pp.user_id = $u
             WHERE p.status = 'published'
@@ -382,7 +383,7 @@ public static class Database
         {
             list.Add(new ProblemListItem(
                 r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetString(4), r.GetInt32(5),
-                r.GetString(6), r.IsDBNull(7) ? null : r.GetString(7)));
+                r.GetString(6), r.IsDBNull(7) ? null : r.GetString(7), r.GetString(8)));
         }
         return list;
     }
@@ -394,7 +395,7 @@ public static class Database
         cmd.CommandText = """
             SELECT p.id, p.title, p.difficulty, p.topics_json, p.statement_md,
                    p.input_format, p.output_format, p.starter_json, p.source_type,
-                   p.origin_url, p.origin_note, COALESCE(pp.status, 'new') AS progress
+                   p.origin_url, p.origin_note, COALESCE(pp.status, 'new') AS progress, p.lang
             FROM problem p
             LEFT JOIN progress_problem pp ON pp.problem_id = p.id AND pp.user_id = $u
             WHERE p.id = $id AND p.status = 'published'
@@ -408,7 +409,7 @@ public static class Database
             r.GetString(5), r.GetString(6), r.GetString(7), r.GetString(8),
             r.IsDBNull(9) ? null : r.GetString(9),
             r.IsDBNull(10) ? null : r.GetString(10),
-            r.GetString(11));
+            r.GetString(11), r.GetString(12));
     }
 
     public static List<ProblemTestInfo> GetProblemTests(string problemId)
@@ -910,9 +911,61 @@ public static class Database
             }
         }
 
+        // W13：Python 章（15 关）随内容版本 4 插入。已存在的关不覆盖（只看 id，幂等）。
+        Exec("INSERT OR IGNORE INTO chapter (id, title, sort_order) VALUES ($id, $title, $sort)",
+            ("$id", SeedPythonContent.ChapterId),
+            ("$title", SeedPythonContent.ChapterTitle),
+            ("$sort", SeedPythonContent.ChapterSort));
+
+        var pythonInserted = 0;
+        for (var i = 0; i < SeedPythonContent.Levels.Length; i++)
+        {
+            var level = SeedPythonContent.Levels[i];
+            var exists = false;
+            using (var check = conn.CreateCommand())
+            {
+                check.Transaction = tx;
+                check.CommandText = "SELECT COUNT(*) FROM level WHERE id = $id";
+                check.Parameters.AddWithValue("$id", level.Id);
+                exists = Convert.ToInt64(check.ExecuteScalar()) > 0;
+            }
+            if (exists) continue;
+
+            Exec("""
+                INSERT INTO level (id, chapter_id, node, title, body_md, runnable_json, card_front, card_back,
+                                   status, safety, version, published_at, created_at, updated_at, sort_order)
+                VALUES ($id, $chapter, $node, $title, $body, $runnable, $front, $back,
+                        'approved', 0, 1, $now, $now, $now, $order)
+                """,
+                ("$id", level.Id),
+                ("$chapter", SeedPythonContent.ChapterId),
+                ("$node", level.Node),
+                ("$title", level.Title),
+                ("$body", level.BodyMd),
+                ("$runnable", SeedPythonContent.RunnableJson(level.Code, level.ExpectedOutput)),
+                ("$front", level.Title),
+                ("$back", level.CardBack),
+                ("$now", now),
+                ("$order", i + 1));
+
+            for (var s = 0; s < level.Sources.Length; s++)
+            {
+                var source = level.Sources[s];
+                Exec("""
+                    INSERT INTO level_source (level_id, url, title, used_for, sort_order)
+                    VALUES ($id, $url, $title, $used, $order)
+                    """,
+                    ("$id", level.Id), ("$url", source.Url), ("$title", source.Title),
+                    ("$used", source.UsedFor), ("$order", s + 1));
+            }
+            pythonInserted++;
+        }
+
         SetSetting(conn, tx, "seed_content_version", SeedContent.Version.ToString());
         tx.Commit();
-        Logging.Write("run.log", $"种子内容已升级到 v{SeedContent.Version}: 演示关 {demoCount} / 占位 {levels.Count - demoCount - approvedSkipped} / 跳过已终审 {approvedSkipped}");
+        Logging.Write("run.log",
+            $"种子内容已升级到 v{SeedContent.Version}: 演示关 {demoCount} / 占位 {levels.Count - demoCount - approvedSkipped} / " +
+            $"跳过已终审 {approvedSkipped} / 新增 Python 关 {pythonInserted}");
     }
 
     /// <summary>
@@ -942,9 +995,9 @@ public static class Database
         {
             Exec("""
                 INSERT INTO problem (id, title, difficulty, topics_json, statement_md, input_format, output_format,
-                                     starter_json, source_type, origin_url, origin_note, status, created_at, updated_at)
+                                     starter_json, source_type, origin_url, origin_note, status, created_at, updated_at, lang)
                 VALUES ($id, $title, $difficulty, $topics, $statement, $input, $output,
-                        $starter, $sourceType, $originUrl, $originNote, 'published', $now, $now)
+                        $starter, $sourceType, $originUrl, $originNote, 'published', $now, $now, $lang)
                 ON CONFLICT(id) DO UPDATE SET
                   title = excluded.title,
                   difficulty = excluded.difficulty,
@@ -957,7 +1010,8 @@ public static class Database
                   origin_url = excluded.origin_url,
                   origin_note = excluded.origin_note,
                   status = 'published',
-                  updated_at = excluded.updated_at
+                  updated_at = excluded.updated_at,
+                  lang = excluded.lang
                 """,
                 ("$id", sample.Id), ("$title", sample.Title), ("$difficulty", sample.Difficulty),
                 ("$topics", SeedProblems.TopicsJson(sample)), ("$statement", sample.StatementMd),
@@ -966,6 +1020,7 @@ public static class Database
                 ("$sourceType", sample.SourceType),
                 ("$originUrl", (object?)sample.OriginUrl ?? DBNull.Value),
                 ("$originNote", (object?)sample.OriginNote ?? DBNull.Value),
+                ("$lang", sample.Lang),
                 ("$now", now));
 
             Exec("DELETE FROM problem_test WHERE problem_id = $id", ("$id", sample.Id));
@@ -1022,6 +1077,31 @@ public static class Database
         cmd.Parameters.AddWithValue("$k", key);
         cmd.Parameters.AddWithValue("$v", value);
         cmd.ExecuteNonQuery();
+    }
+
+    /// <summary>W13：老库补 problem.lang 列（新库建表时已包含）。</summary>
+    private static void EnsureProblemLangColumn(SqliteConnection conn)
+    {
+        var hasLang = false;
+        using (var info = conn.CreateCommand())
+        {
+            info.CommandText = "PRAGMA table_info(problem)";
+            using var r = info.ExecuteReader();
+            while (r.Read())
+            {
+                if (string.Equals(r.GetString(1), "lang", StringComparison.OrdinalIgnoreCase))
+                {
+                    hasLang = true;
+                    break;
+                }
+            }
+        }
+
+        if (hasLang) return;
+        using var alter = conn.CreateCommand();
+        alter.CommandText = "ALTER TABLE problem ADD COLUMN lang TEXT NOT NULL DEFAULT 'c'";
+        alter.ExecuteNonQuery();
+        Logging.Write("run.log", "problem 表已补 lang 列（W13 Python 题库）");
     }
 
     private static void Seed(SqliteConnection conn)
@@ -1171,7 +1251,8 @@ public static class Database
           origin_note TEXT,
           status TEXT NOT NULL DEFAULT 'draft',
           created_at TEXT NOT NULL,
-          updated_at TEXT NOT NULL
+          updated_at TEXT NOT NULL,
+          lang TEXT NOT NULL DEFAULT 'c'
         );
 
         CREATE TABLE IF NOT EXISTS problem_test (

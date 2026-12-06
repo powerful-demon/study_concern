@@ -18,13 +18,17 @@ public static class JudgeService
     public const int CompileTimeoutMs = 10000;
     public const string DockerUser = "65534:65534";
 
-    /// <summary>5 道样例题（W5）判题入口；tests 来自 problem_test，按 sort_order。</summary>
+    /// <summary>判题入口；lang = c（默认，Docker 优先）或 python（W13，内置解释器）。tests 来自 problem_test，按 sort_order。</summary>
     public static async Task<JudgeResult> JudgeAsync(
         string problemId,
         string code,
         IReadOnlyList<JudgeTest> tests,
+        string lang = "c",
         CancellationToken ct = default)
     {
+        if (string.Equals(lang, "python", StringComparison.OrdinalIgnoreCase))
+            return await JudgePythonAsync(problemId, code, tests, ct);
+
         var sw = Stopwatch.StartNew();
         if (tests.Count == 0)
             return Error(problemId, "题目没有判题用例", sw.ElapsedMilliseconds, "none");
@@ -199,6 +203,114 @@ public static class JudgeService
         }, null);
     }
 
+    /// <summary>
+    /// W13 Python 判题：内置解释器逐用例执行，语法/导入错误单独算 error（CompileOutput 带 traceback）。
+    /// 不走 Docker（Linux 容器加载不了 Windows cp312 二进制包），结果 Note 里明确写清。
+    /// </summary>
+    private static async Task<JudgeResult> JudgePythonAsync(
+        string problemId,
+        string code,
+        IReadOnlyList<JudgeTest> tests,
+        CancellationToken ct)
+    {
+        var sw = Stopwatch.StartNew();
+        if (tests.Count == 0)
+            return Error(problemId, "题目没有判题用例", sw.ElapsedMilliseconds, "none", PythonRunner.RuntimeNote, "python");
+
+        var python = PythonRuntime.FindPython();
+        if (python is null)
+        {
+            return Error(problemId,
+                "找不到 Python 运行时：安装目录 python\\python.exe 不存在，也没有 HONGJI_PYTHON / PATH 可用解释器。",
+                sw.ElapsedMilliseconds, "none", PythonRunner.RuntimeNote, "python");
+        }
+
+        var workDir = Path.Combine(
+            AppContext.BaseDirectory, "work", "judge",
+            $"py-{Sanitize(problemId)}-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(workDir);
+        await File.WriteAllTextAsync(Path.Combine(workDir, "main.py"), code, new UTF8Encoding(false), ct);
+
+        try
+        {
+            var compile = await PythonRunner.CompileAsync(python, workDir, CompileTimeoutMs);
+            if (compile is not null)
+            {                if (compile.TimedOut)
+                {
+                    return new JudgeResult
+                    {
+                        ProblemId = problemId,
+                        Status = "error",
+                        Cases = [],
+                        TotalCases = tests.Count,
+                        Mode = "python",
+                        Lang = "python",
+                        DurationMs = sw.ElapsedMilliseconds,
+                        CompileOutput = string.IsNullOrWhiteSpace(compile.Text) ? compile.Stderr : compile.Text,
+                        Note = PythonRunner.RuntimeNote + "\n语法/导入检查超过 10 s 被终止：检查是否在顶层 import 了极慢的库。",
+                    };
+                }
+
+                return new JudgeResult
+                {
+                    ProblemId = problemId,
+                    Status = "error",
+                    Cases = [],
+                    TotalCases = tests.Count,
+                    Mode = "python",
+                    Lang = "python",
+                    DurationMs = sw.ElapsedMilliseconds,
+                    CompileOutput = string.IsNullOrWhiteSpace(compile.Stderr) ? compile.Text : compile.Stderr,
+                    Note = PythonRunner.RuntimeNote + "\n语法/导入检查失败：先修好错误，再看用例。",
+                };
+            }
+
+            // 先按需预热 pandas / FastAPI，避免第一个用例把 import 时间算进 5 s 超时
+            await PythonRunner.WarmupAsync(python, workDir, code);
+
+            var cases = new List<JudgeCaseResult>();
+            int? failedCase = null;
+            var failureStatus = "failed";
+            foreach (var test in tests)
+            {
+                var caseSw = Stopwatch.StartNew();
+                var run = await PythonRunner.RunCaseAsync(python, workDir, test.Input);
+                caseSw.Stop();
+
+                var passed = !run.TimedOut && run.ExitCode == 0
+                             && Normalize(run.Stdout) == Normalize(test.Expected);
+                cases.Add(new JudgeCaseResult(
+                    test.Order, test.IsEdge, test.Input, test.Expected,
+                    run.Stdout, run.Stderr, run.TimedOut ? 124 : run.ExitCode,
+                    caseSw.ElapsedMilliseconds, run.TimedOut, passed));
+
+                if (!passed)
+                {
+                    failedCase = test.Order;
+                    failureStatus = run.TimedOut ? "timeout" : run.ExitCode != 0 ? "error" : "failed";
+                    break;
+                }
+            }
+
+            return new JudgeResult
+            {
+                ProblemId = problemId,
+                Status = cases.All(c => c.Passed) ? "passed" : failureStatus,
+                Cases = cases,
+                TotalCases = tests.Count,
+                FailedCase = failedCase,
+                Mode = "python",
+                Lang = "python",
+                DurationMs = sw.ElapsedMilliseconds,
+                Note = PythonRunner.RuntimeNote,
+            };
+        }
+        finally
+        {
+            try { Directory.Delete(workDir, true); } catch { /* 清理失败不影响判题结果 */ }
+        }
+    }
+
     private static async Task<JudgeResult> LocalAsync(
         string problemId,
         string workDir,
@@ -274,13 +386,15 @@ public static class JudgeService
         string message,
         long durationMs,
         string mode,
-        string? note = null) => new()
+        string? note = null,
+        string lang = "c") => new()
     {
         ProblemId = problemId,
         Status = "error",
         Cases = [],
         TotalCases = 0,
         Mode = mode,
+        Lang = lang,
         DurationMs = durationMs,
         Note = note is null ? message : $"{note}\n{message}",
         CompileOutput = string.Empty,
