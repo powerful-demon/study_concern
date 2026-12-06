@@ -1,10 +1,11 @@
 # apps/desktop-win · 红极客栈 Windows 桌面端
 
-W15 进度（v0.8）：今日 / 学习 / 阅读器 / 实验室 / 题集 / 判题结果 / 我的七个页面可用；
+W16 进度（v0.9）：今日 / 学习 / 阅读器 / 知识库 / 实验室 / 题集 / 判题结果 / 我的八个页面可用；
 判题服务（W5）与内容工作台入口（W6）已接入；approved 关卡进入学习路径；
 **学习路径 3 章 60 关长课**（C / Python / JavaScript 各 20 关，正文 53.4 万字；每关 1 个可运行动手实验 + 2 条官方来源 + 1 幅漫画，17 关带概念图解，共 77 幅原创 PNG）；旧 60 短关 `retired` 保留、进度不动；
+**知识库**：13 本手册 / 244 章（fstudy 12 本 + 《红极客栈实战》8 章），左侧书目/章节与右侧 H2 小节均可折叠，内容随包离线；
 题集 **60 题（C 30 + Python 15 + JavaScript 15）**，按 16 个专题分组，题目详情 4 级提示逐级解锁，今日页错题可点进题目详情；
-**安装包**（`installer/dist/HongJiInn-Setup-v0.8.0.exe`，186.5 MB）内置 **Python 3.12 + requests/SQLAlchemy/Flask/pytest/bs4/rich 等**与 **Node.js 26 + express/lodash/zod/react/vue/typescript**，可静默安装、写入首启内容库、卸载保留数据；
+**安装包**（`installer/dist/HongJiInn-Setup-v0.9.0.exe`）内置 **Python 3.12 + requests/SQLAlchemy/Flask/pytest/bs4/rich 等**与 **Node.js 26 + express/lodash/zod/react/vue/typescript**，可静默安装、写入首启内容库、卸载保留数据；
 「我的」页接通 Markdown 导出、本地统计开关、清空学习进度（内容保留）与模型配置状态。
 Docker / WebView2 不可用时仍显式降级，界面写明原因。
 
@@ -267,6 +268,21 @@ build.cmd
   - 安装后冒烟：`course-levels … ms=24423`、`course-page images=2/2`、`python-selftest 15/15 ms=119389`（冷缓存）、`js-selftest 15/15`、`python-levels` / `node-levels` 15/15、`SMOKE PASS`（21:59:43）；
   - 卸载：`uninstall.cmd` 退出码 0，程序目录删除，`hongji.db` 保留。
 - **规格变更**：v0.7 的「正文 ≤600 字 / 3–5 分钟」被长课取代（3,987–22,590 字，阅读器估算 12–65 分钟）；这是有意的 v0.8 变更，v0.7 文档保留为历史，详见 `docs\v0.8-课程重建.md`。
+
+## W16：知识库（13 本 / 244 章，大标题折叠）
+
+- **入口**：左侧窄导航新增「知识库」（书本图标，tag `kb`），`Views/KnowledgePage.xaml(.cs)`；MainWindow 的导航、标题上下文与冒烟都接入。
+- **内容**：fstudy 的 12 本技术手册（HTML / C / Python / JavaScript / Flutter / React / Vue / Next.js / Node.js / FastAPI / Linux / Docker，236 章）+ 新写的《红极客栈实战》（8 章），共 **244 章 / 209 万字符 / 2.79 MB**，全部离线。书稿在 `wwwroot/kb/books/<book>/*.md`，元数据在 `wwwroot/kb/index.json`。
+- **两套折叠**：
+  - 左侧 **书 → 章**：每本书一个 `Expander`，点书名展开/折叠 20 章，默认展开第一本；
+  - 右侧 **H2 小节**：章节按 `##` 切成小节（跳过代码块内的 `##`），每节一个 `Expander`；默认展开第一节，其余首次展开才渲染（`MarkdownLite.RenderInto`），避免 2 万字的 JavaScript 章一次渲染卡顿；顶部有「全部展开 / 全部折叠」。
+- **第 13 本**：《红极客栈实战》把项目自身知识整理成 8 章（全景与版本、v0.8 课程、安装包与运行时、判题与实验室、数据库迁移、内容工作台、故障排错、发布与验收），作为知识库的扩写内容。
+- **生成**：`.dsh\kb-build\build_kb.py` 从 `D:\study_system\fstudy\docs` 复制 12 本书稿并生成索引；第 13 本作者稿在 `.dsh\kb-build\hongji`。重建命令：
+  `apps\desktop-win\installer\python-runtime\python.exe .dsh\kb-build\build_kb.py`
+- **冒烟**：导航到知识库后检查 13 本 / 244 章、第一本书与第一小节折叠/展开、首节渲染块数；日志行 `smoke kb books=13 chapters=244 sections=6 blocks=4 collapsed=True bookCollapsed=True`，`smoke.cmd` 新增两条 findstr 断言。
+- **实测**：开发冒烟 `smoke kb … SMOKE PASS`；装后冒烟同样通过。知识库页首屏加载约 0.5 s（索引 123 KB，只渲染首节）。
+- **安装包**：`HongJiInn-Setup-v0.9.0.exe` **187.9 MB（197,000,192 字节）**，SHA256 `80A65A883B54581511D2C173AFA70D006209FB07499C0B7264532354FB3766F5`；payload 11,877 文件；干净安装 11,877 文件 / 536.8 MB，知识库 245 文件 / 2.79 MB；装后冒烟含 `smoke kb books=13 chapters=244 … collapsed=True bookCollapsed=True`。
+- **未做**：全文搜索、最近阅读、折叠状态持久化；12 本手册目前无图片，纯 Markdown 渲染。详见 `docs\知识库.md`。
 
 ## 踩过的坑
 

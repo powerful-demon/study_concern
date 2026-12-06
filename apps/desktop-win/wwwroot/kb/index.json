@@ -1,0 +1,3994 @@
+{
+  "generatedAt": "2026-12-06",
+  "books": [
+    {
+      "id": "html",
+      "mark": "</>",
+      "title": "HTML 学习手册",
+      "subtitle": "从文档结构到表单、多媒体与可访问性",
+      "version": "HTML Living Standard",
+      "updated": "2026-02",
+      "category": "language",
+      "categoryTitle": "语言",
+      "groups": [
+        {
+          "name": "起步",
+          "ids": [
+            "01",
+            "02",
+            "03"
+          ]
+        },
+        {
+          "name": "文档结构",
+          "ids": [
+            "04",
+            "05",
+            "06"
+          ]
+        },
+        {
+          "name": "内容与文本",
+          "ids": [
+            "07",
+            "08",
+            "09"
+          ]
+        },
+        {
+          "name": "交互元素",
+          "ids": [
+            "10",
+            "11",
+            "12"
+          ]
+        },
+        {
+          "name": "资源、布局与可访问性",
+          "ids": [
+            "13",
+            "14",
+            "15"
+          ]
+        },
+        {
+          "name": "工程与实战",
+          "ids": [
+            "16",
+            "17",
+            "18",
+            "19",
+            "20"
+          ]
+        }
+      ],
+      "chapters": [
+        {
+          "id": "01",
+          "file": "01-overview.md",
+          "title": "认识 HTML",
+          "desc": "标记语言的定位、HTML 与 CSS/JavaScript 的分工、HTML5 与 Living Standard 的由来、语义化的价值、常见误解与学习路线。",
+          "level": "入门",
+          "minutes": 14,
+          "tags": [
+            "概念",
+            "HTML5",
+            "语义化"
+          ]
+        },
+        {
+          "id": "02",
+          "file": "02-environment.md",
+          "title": "环境、工具与调试",
+          "desc": "编辑器、浏览器 DevTools、本地静态服务器、格式化与校验（W3C Validator）、VS Code 插件、实时预览与调试流程。",
+          "level": "入门",
+          "minutes": 16,
+          "tags": [
+            "DevTools",
+            "校验",
+            "编辑器"
+          ]
+        },
+        {
+          "id": "03",
+          "file": "03-structure.md",
+          "title": "网页的基本结构",
+          "desc": "DOCTYPE、html、head、body 五大基础元素，meta 与字符编码、title、视口设置、图标与 manifest、脚本与样式的引入位置。",
+          "level": "基础",
+          "minutes": 22,
+          "tags": [
+            "DOCTYPE",
+            "head",
+            "meta"
+          ]
+        },
+        {
+          "id": "04",
+          "file": "04-semantics.md",
+          "title": "语义化页面骨架",
+          "desc": "header、nav、main、article、section、aside、footer 的选择与嵌套规则，标题层级、大纲算法、区域与地标（landmark）的意义。",
+          "level": "基础",
+          "minutes": 24,
+          "tags": [
+            "语义化",
+            "landmark",
+            "标题层级"
+          ]
+        },
+        {
+          "id": "05",
+          "file": "05-text.md",
+          "title": "文本与排版元素",
+          "desc": "标题、段落、换行、水平线、强调（em/strong）、引用、代码、上下标、标记与删除、时间、地址、实体字符与空白处理。",
+          "level": "基础",
+          "minutes": 24,
+          "tags": [
+            "文本",
+            "实体",
+            "空白"
+          ]
+        },
+        {
+          "id": "06",
+          "file": "06-lists-tables.md",
+          "title": "列表、表格与分组",
+          "desc": "有序/无序/描述列表的用法，table 的完整结构（caption、thead/tbody/tfoot、th 与 scope）、合并单元格、可排序列与响应式表格的语义做法。",
+          "level": "核心",
+          "minutes": 26,
+          "tags": [
+            "列表",
+            "表格",
+            "无障碍表格"
+          ]
+        },
+        {
+          "id": "07",
+          "file": "07-links.md",
+          "title": "链接与导航",
+          "desc": "a 的 href 各种形态（相对、绝对、页内锚点、mailto、tel）、target 与 rel 的安全问题、download、导航的多种写法与面包屑、分页。",
+          "level": "核心",
+          "minutes": 22,
+          "tags": [
+            "链接",
+            "导航",
+            "锚点"
+          ]
+        },
+        {
+          "id": "08",
+          "file": "08-images.md",
+          "title": "图片与图形",
+          "desc": "img 的必填属性、srcset 与 sizes 响应式图片、picture 与艺术方向、懒加载与 decoding、figure/figcaption、SVG 与 canvas 的选择、图片格式对比。",
+          "level": "核心",
+          "minutes": 26,
+          "tags": [
+            "图片",
+            "响应式",
+            "SVG"
+          ]
+        },
+        {
+          "id": "09",
+          "file": "09-media.md",
+          "title": "音视频与嵌入内容",
+          "desc": "video 与 audio 的属性与字幕轨（track）、autoplay 的自动播放策略、iframe 与 srcdoc、sandbox 与 allow、嵌入第三方内容的安全与性能。",
+          "level": "核心",
+          "minutes": 24,
+          "tags": [
+            "video",
+            "iframe",
+            "字幕"
+          ]
+        },
+        {
+          "id": "10",
+          "file": "10-forms.md",
+          "title": "表单元素",
+          "desc": "form 的提交机制，input 的全部类型（含 email、url、date、file、range、color），new 属性（placeholder、pattern、required、autocomplete、inputmode）。",
+          "level": "核心",
+          "minutes": 30,
+          "tags": [
+            "表单",
+            "input",
+            "校验"
+          ]
+        },
+        {
+          "id": "11",
+          "file": "11-form-controls.md",
+          "title": "表单控件与数据提交",
+          "desc": "select 与 optgroup、textarea、button 三种 type、label 与 for 的关联、fieldset/legend 分组、输出与进度、application/x-www-form-urlencoded 与 multipart 的差别。",
+          "level": "核心",
+          "minutes": 26,
+          "tags": [
+            "select",
+            "label",
+            "提交"
+          ]
+        },
+        {
+          "id": "12",
+          "file": "12-interactive.md",
+          "title": "交互元素与细节",
+          "desc": "details/summary 折叠面板、dialog 对话框、popover 属性、progress 与 meter、data-* 自定义属性、模板与插槽元素、可聚焦元素 tabindex。",
+          "level": "进阶",
+          "minutes": 24,
+          "tags": [
+            "details",
+            "dialog",
+            "popover"
+          ]
+        },
+        {
+          "id": "13",
+          "file": "13-metadata-assets.md",
+          "title": "元数据、SEO 与资源加载",
+          "desc": "meta 描述与关键词、Open Graph 与社交卡片、canonical、structured data（JSON-LD）、favicon 与 manifest、预加载与预连接、lang 与 hreflang。",
+          "level": "进阶",
+          "minutes": 24,
+          "tags": [
+            "SEO",
+            "OG",
+            "预加载"
+          ]
+        },
+        {
+          "id": "14",
+          "file": "14-a11y.md",
+          "title": "可访问性与 ARIA",
+          "desc": "可访问性基础、语义元素优先原则、ARIA 角色与状态、aria-label 与 aria-describedby、键盘可达与焦点管理、屏幕阅读器兼容、常见错误清单与测试方法。",
+          "level": "进阶",
+          "minutes": 28,
+          "tags": [
+            "a11y",
+            "ARIA",
+            "键盘"
+          ]
+        },
+        {
+          "id": "15",
+          "file": "15-layout.md",
+          "title": "页面布局与响应式",
+          "desc": "从零写一个响应式页面：盒模型、flex 与 grid 的基础用法、移动优先与媒体查询、视口单位与容器查询、响应式图片与排版、常见布局模板。",
+          "level": "进阶",
+          "minutes": 28,
+          "tags": [
+            "布局",
+            "响应式",
+            "CSS Grid"
+          ]
+        },
+        {
+          "id": "16",
+          "file": "16-engineering.md",
+          "title": "工程化与性能",
+          "desc": "站点结构组织、HTML 模板与组件化、构建工具与压缩、图片与字体优化、首屏关键资源、Core Web Vitals 与 HTML 相关的优化项、静态托管与部署。",
+          "level": "工程",
+          "minutes": 24,
+          "tags": [
+            "性能",
+            "构建",
+            "部署"
+          ]
+        },
+        {
+          "id": "17",
+          "file": "17-validation.md",
+          "title": "校验、兼容与调试",
+          "desc": "HTML 校验器与常见错误、浏览器兼容性查询、渐进增强与优雅降级、特性检测、HTML 解析规则与容错、常见渲染差异与排查方法。",
+          "level": "工程",
+          "minutes": 22,
+          "tags": [
+            "校验",
+            "兼容",
+            "调试"
+          ]
+        },
+        {
+          "id": "18",
+          "file": "18-pitfalls.md",
+          "title": "经典陷阱与面试题",
+          "desc": "div 泛滥、标题层级跳跃、表单缺少 label、图片缺 alt、嵌套错误、重复 id、点击事件绑在非交互元素上，以及高频面试题。",
+          "level": "实战",
+          "minutes": 24,
+          "tags": [
+            "陷阱",
+            "面试",
+            "规范"
+          ]
+        },
+        {
+          "id": "19",
+          "file": "19-practices.md",
+          "title": "实战案例与代码规范",
+          "desc": "四个完整页面案例（营销页、文章页、登录页、后台表格页）的结构拆解，命名与缩进规范、模板片段、可复用的页面骨架。",
+          "level": "实战",
+          "minutes": 26,
+          "tags": [
+            "案例",
+            "规范",
+            "骨架"
+          ]
+        },
+        {
+          "id": "20",
+          "file": "20-summary.md",
+          "title": "避坑与速查",
+          "desc": "一页纸速查：常用元素与属性表、表单类型对照、meta 清单、可访问性检查表、HTML5 新特性索引，用来查漏补缺。",
+          "level": "实战",
+          "minutes": 20,
+          "tags": [
+            "速查",
+            "清单",
+            "索引"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c",
+      "mark": "C",
+      "title": "C 语言学习手册",
+      "subtitle": "从语法细节到内存与系统编程",
+      "version": "C23 · CGNU23",
+      "updated": "2026-12",
+      "category": "language",
+      "categoryTitle": "语言",
+      "groups": [
+        {
+          "name": "起步",
+          "ids": [
+            "01",
+            "02",
+            "03"
+          ]
+        },
+        {
+          "name": "语法与数据结构",
+          "ids": [
+            "04",
+            "05",
+            "06",
+            "07"
+          ]
+        },
+        {
+          "name": "核心机制",
+          "ids": [
+            "08",
+            "09",
+            "10"
+          ]
+        },
+        {
+          "name": "标准库",
+          "ids": [
+            "11",
+            "12",
+            "13",
+            "14"
+          ]
+        },
+        {
+          "name": "系统与工程",
+          "ids": [
+            "15",
+            "16",
+            "17"
+          ]
+        },
+        {
+          "name": "实战",
+          "ids": [
+            "18",
+            "19",
+            "20"
+          ]
+        }
+      ],
+      "chapters": [
+        {
+          "id": "01",
+          "file": "01-overview.md",
+          "title": "认识 C 语言",
+          "desc": "C 是「可移植的汇编」。这一章讲清它的编译模型、C23 这一版的变化、它为什么至今仍是操作系统与嵌入式的默认语言，以及适合与不适合的场景。",
+          "level": "入门",
+          "minutes": 14,
+          "tags": [
+            "概念",
+            "编译",
+            "选型"
+          ]
+        },
+        {
+          "id": "02",
+          "file": "02-toolchain.md",
+          "title": "开发环境与工具链",
+          "desc": "gcc / clang / MSVC 的安装与编译选项、预处理到链接的每一步、Makefile 与 CMake、调试器与 sanitizer。",
+          "level": "入门",
+          "minutes": 20,
+          "tags": [
+            "编译",
+            "Makefile",
+            "调试"
+          ]
+        },
+        {
+          "id": "03",
+          "file": "03-basics.md",
+          "title": "基础语法与类型",
+          "desc": "基本类型与 sizeof、整数溢出与隐式转换、常量与字面量、运算符优先级与常见陷阱，把「能跑」变成「确定对」。",
+          "level": "基础",
+          "minutes": 24,
+          "tags": [
+            "类型",
+            "运算符",
+            "转换"
+          ]
+        },
+        {
+          "id": "04",
+          "file": "04-control.md",
+          "title": "流程控制与函数",
+          "desc": "分支、循环、goto 的正确用法；变量的作用域与生命周期、存储类、递归、函数指针与可变参数。",
+          "level": "基础",
+          "minutes": 22,
+          "tags": [
+            "控制流",
+            "函数",
+            "作用域"
+          ]
+        },
+        {
+          "id": "05",
+          "file": "05-pointer.md",
+          "title": "指针深入",
+          "desc": "指针与地址的本质、指针与数组的关系、函数参数传值、多级指针、const 修饰、回调与函数指针，以及最经典的指针题。",
+          "level": "核心",
+          "minutes": 28,
+          "tags": [
+            "指针",
+            "数组",
+            "回调"
+          ]
+        },
+        {
+          "id": "06",
+          "file": "06-memory.md",
+          "title": "内存模型与管理",
+          "desc": "程序地址空间、栈与堆、malloc/free 与内存池、字符串与缓冲区、数组越界、内存泄漏与一次完整的排错流程。",
+          "level": "核心",
+          "minutes": 28,
+          "tags": [
+            "内存",
+            "malloc",
+            "越界"
+          ]
+        },
+        {
+          "id": "07",
+          "file": "07-struct.md",
+          "title": "结构体、联合与枚举",
+          "desc": "结构体布局与内存对齐、位域、union 的多义复用、enum 的最新特性、typedef 与自引用结构，以及 C 里「模拟面向对象」的技巧。",
+          "level": "核心",
+          "minutes": 24,
+          "tags": [
+            "结构体",
+            "对齐",
+            "union"
+          ]
+        },
+        {
+          "id": "08",
+          "file": "08-preprocessor.md",
+          "title": "预处理器",
+          "desc": "宏的展开规则与所有坑、include 的两种写法、条件编译、# 与 ## 运算符、X-Macro 技巧，以及为什么「宏函数要加括号」。",
+          "level": "核心",
+          "minutes": 22,
+          "tags": [
+            "宏",
+            "include",
+            "条件编译"
+          ]
+        },
+        {
+          "id": "09",
+          "file": "09-strings.md",
+          "title": "字符串与字符处理",
+          "desc": "C 字符串没有长度、以 \\0 结尾，这是无数 bug 的根源。strlen/strcpy 家族、strtok 陷阱、安全版本与手写实现。",
+          "level": "核心",
+          "minutes": 22,
+          "tags": [
+            "字符串",
+            "缓冲区",
+            "安全"
+          ]
+        },
+        {
+          "id": "10",
+          "file": "10-io.md",
+          "title": "输入输出与文件",
+          "desc": "printf/scanf 的格式化与返回值、缓冲区与刷新、文件读写模式、二进制文件与结构体持久化、错误处理与 ferror。",
+          "level": "核心",
+          "minutes": 24,
+          "tags": [
+            "stdio",
+            "文件",
+            "格式化"
+          ]
+        },
+        {
+          "id": "11",
+          "file": "11-stdlib.md",
+          "title": "stdlib 与通用工具",
+          "desc": "动态分配、qsort/bsearch、atoi 家族与 strtol、rand 的正确用法，以及标准库之外最常用的第三方单头文件库。",
+          "level": "进阶",
+          "minutes": 22,
+          "tags": [
+            "stdlib",
+            "qsort",
+            "单头文件库"
+          ]
+        },
+        {
+          "id": "12",
+          "file": "12-data-structures.md",
+          "title": "用 C 实现常用数据结构",
+          "desc": "没有泛型的语言怎么写出可复用的容器：链表、栈与队列、哈希表、动态数组、二叉搜索树与内存所有权约定。",
+          "level": "进阶",
+          "minutes": 28,
+          "tags": [
+            "链表",
+            "哈希表",
+            "容器"
+          ]
+        },
+        {
+          "id": "13",
+          "file": "13-macros-generics.md",
+          "title": "宏的高级技巧与泛型",
+          "desc": "_Generic、typeof、语句表达式、容器宏、container_of，以及 C11 线程库与原子操作的入门。",
+          "level": "进阶",
+          "minutes": 22,
+          "tags": [
+            "_Generic",
+            "代码技巧",
+            "线程"
+          ]
+        },
+        {
+          "id": "14",
+          "file": "14-libc.md",
+          "title": "标准库全景",
+          "desc": "按头文件梳理标准库：哪些常用、哪些容易误用、哪些是 C11/C23 新增、哪些建议换成安全版本，附一份速查索引。",
+          "level": "进阶",
+          "minutes": 24,
+          "tags": [
+            "标准库",
+            "索引",
+            "安全版本"
+          ]
+        },
+        {
+          "id": "15",
+          "file": "15-system.md",
+          "title": "系统编程与嵌入式",
+          "desc": "文件描述符、POSIX 系统调用、进程与线程、网络 socket 的最小骨架，以及嵌入式 C 的限制与常见写法。",
+          "level": "进阶",
+          "minutes": 26,
+          "tags": [
+            "POSIX",
+            "socket",
+            "嵌入式"
+          ]
+        },
+        {
+          "id": "16",
+          "file": "16-project.md",
+          "title": "工程化与最佳实践",
+          "desc": "头文件与源文件的组织、接口设计、错误处理约定、日志与断言、静态分析、代码格式化与 CI，把脚本级 C 变成工程级 C。",
+          "level": "工程",
+          "minutes": 24,
+          "tags": [
+            "工程化",
+            "接口设计",
+            "CI"
+          ]
+        },
+        {
+          "id": "17",
+          "file": "17-debug-test.md",
+          "title": "调试、测试与性能",
+          "desc": "GDB 与 lldb 的常用操作、valgrind 与 sanitizer、单元测试框架、性能剖析，以及一次真实的段错误排查全过程。",
+          "level": "工程",
+          "minutes": 24,
+          "tags": [
+            "GDB",
+            "sanitizer",
+            "测试"
+          ]
+        },
+        {
+          "id": "18",
+          "file": "18-pitfalls.md",
+          "title": "经典陷阱与未定义行为",
+          "desc": "未定义行为、整数溢出、悬垂指针、缓冲区溢出、对齐与别名、序列点，按「为什么会炸」组织，每条给出防御写法。",
+          "level": "工程",
+          "minutes": 26,
+          "tags": [
+            "UB",
+            "溢出",
+            "漏洞"
+          ]
+        },
+        {
+          "id": "19",
+          "file": "19-modern-c.md",
+          "title": "C11 / C17 / C23 新特性",
+          "desc": "auto 推断、nullptr、constexpr、typeof、初始化改进、attributes、bitint、printf 增强，以及新代码该怎么用。",
+          "level": "进阶",
+          "minutes": 22,
+          "tags": [
+            "C23",
+            "新特性",
+            "迁移"
+          ]
+        },
+        {
+          "id": "20",
+          "file": "20-summary.md",
+          "title": "避坑、面试与速查",
+          "desc": "20 个高频坑、精选面试题和一页纸速查表，用来查漏补缺和面试前快速回顾。",
+          "level": "实战",
+          "minutes": 20,
+          "tags": [
+            "踩坑",
+            "面试",
+            "速查"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "python",
+      "mark": "Py",
+      "title": "Python 学习手册",
+      "subtitle": "从语言核心到第三方生态与工程化",
+      "version": "Python 3.14",
+      "updated": "2026-02",
+      "category": "language",
+      "categoryTitle": "语言",
+      "groups": [
+        {
+          "name": "起步",
+          "ids": [
+            "01",
+            "02",
+            "03"
+          ]
+        },
+        {
+          "name": "语言核心",
+          "ids": [
+            "04",
+            "05",
+            "06",
+            "07"
+          ]
+        },
+        {
+          "name": "进阶机制",
+          "ids": [
+            "08",
+            "09",
+            "10",
+            "11"
+          ]
+        },
+        {
+          "name": "第三方生态",
+          "ids": [
+            "12",
+            "13",
+            "14"
+          ]
+        },
+        {
+          "name": "工程与工具",
+          "ids": [
+            "15",
+            "16"
+          ]
+        },
+        {
+          "name": "实战",
+          "ids": [
+            "17",
+            "18",
+            "19",
+            "20"
+          ]
+        }
+      ],
+      "chapters": [
+        {
+          "id": "01",
+          "file": "01-overview.md",
+          "title": "认识 Python",
+          "desc": "Python 的设计哲学、3.14 带来的变化（自由线程与实验性 JIT）、适合什么与不适合什么，以及一条能走通的学习路线。",
+          "level": "入门",
+          "minutes": 14,
+          "tags": [
+            "概念",
+            "3.14",
+            "选型"
+          ]
+        },
+        {
+          "id": "02",
+          "file": "02-environment.md",
+          "title": "环境与工具链",
+          "desc": "解释器安装、uv 与 pip 的取舍、虚拟环境、pyproject.toml、依赖锁定、格式化与静态检查，一条干净的起步流程。",
+          "level": "入门",
+          "minutes": 18,
+          "tags": [
+            "uv",
+            "venv",
+            "ruff"
+          ]
+        },
+        {
+          "id": "03",
+          "file": "03-basics.md",
+          "title": "基础语法与内置类型",
+          "desc": "数字、字符串、列表、字典、集合、元组，以及切片、推导式、解包与常用的内置函数，把基础打扎实。",
+          "level": "基础",
+          "minutes": 26,
+          "tags": [
+            "内置类型",
+            "切片",
+            "推导式"
+          ]
+        },
+        {
+          "id": "04",
+          "file": "04-control.md",
+          "title": "流程控制、函数与作用域",
+          "desc": "条件与循环、函数的参数体系（默认值、*args、**kwargs、仅限关键字）、闭包与作用域（LEGB）、装饰器入门。",
+          "level": "基础",
+          "minutes": 24,
+          "tags": [
+            "函数",
+            "闭包",
+            "LEGB"
+          ]
+        },
+        {
+          "id": "05",
+          "file": "05-oop.md",
+          "title": "面向对象",
+          "desc": "类与实例、属性与描述符、魔术方法、继承与 MRO、dataclass 与 slots、抽象基类、枚举与组合优于继承。",
+          "level": "核心",
+          "minutes": 28,
+          "tags": [
+            "类",
+            "魔术方法",
+            "dataclass"
+          ]
+        },
+        {
+          "id": "06",
+          "file": "06-typing.md",
+          "title": "类型注解与现代类型系统",
+          "desc": "从 typing 到 PEP 604/695：泛型、协议、TypedDict、Literal、TypeVar、类型收窄与 mypy/pyright 的用法，类型即文档也是检查器。",
+          "level": "核心",
+          "minutes": 24,
+          "tags": [
+            "typing",
+            "协议",
+            "mypy"
+          ]
+        },
+        {
+          "id": "07",
+          "file": "07-modules.md",
+          "title": "模块、包与标准库",
+          "desc": "模块与包机制、import 的执行模型、__init__ 与 __main__、常用标准库（collections、itertools、functools、pathlib、json、datetime）。",
+          "level": "核心",
+          "minutes": 24,
+          "tags": [
+            "import",
+            "标准库",
+            "collections"
+          ]
+        },
+        {
+          "id": "08",
+          "file": "08-iterators.md",
+          "title": "可迭代对象、迭代器与生成器",
+          "desc": "迭代协议、生成器函数与表达式、惰性求值与内存、yield from 与协程雏形，以及什么时候该用生成器替代列表。",
+          "level": "核心",
+          "minutes": 22,
+          "tags": [
+            "迭代器",
+            "生成器",
+            "惰性"
+          ]
+        },
+        {
+          "id": "09",
+          "file": "09-exceptions-context.md",
+          "title": "异常与上下文管理器",
+          "desc": "异常层次与传播、自定义异常、try/except/else/finally、异常链（raise from）、with 与 contextlib 的写法。",
+          "level": "核心",
+          "minutes": 20,
+          "tags": [
+            "异常",
+            "with",
+            "contextlib"
+          ]
+        },
+        {
+          "id": "10",
+          "file": "10-memory.md",
+          "title": "对象模型、内存与垃圾回收",
+          "desc": "一切皆对象、引用计数与分代 GC、可变与不可变的深意（浅拷贝坑）、__slots__ 省内存、字节码与性能分析工具。",
+          "level": "进阶",
+          "minutes": 24,
+          "tags": [
+            "对象模型",
+            "GC",
+            "性能"
+          ]
+        },
+        {
+          "id": "11",
+          "file": "11-concurrency.md",
+          "title": "并发与并行",
+          "desc": "GIL 的真相、线程与锁、多进程、asyncio 事件循环、TaskGroup 与超时，以及 3.14 自由线程构建（no-GIL）的现状与选择。",
+          "level": "进阶",
+          "minutes": 28,
+          "tags": [
+            "GIL",
+            "asyncio",
+            "多进程"
+          ]
+        },
+        {
+          "id": "12",
+          "file": "12-thirdparty-data.md",
+          "title": "数据科学常用包",
+          "desc": "NumPy、pandas、Polars、Matplotlib、Plotly、scikit-learn、PyTorch 的定位与最小可用示例，按「解决什么问题」选型。",
+          "level": "进阶",
+          "minutes": 26,
+          "tags": [
+            "NumPy",
+            "pandas",
+            "Polars"
+          ]
+        },
+        {
+          "id": "13",
+          "file": "13-thirdparty-web.md",
+          "title": "Web、网络与爬虫工具",
+          "desc": "requests/httpx、FastAPI/Flask、pydantic、SQLAlchemy、BeautifulSoup/Playwright、调度与任务队列，按场景组合技术栈。",
+          "level": "进阶",
+          "minutes": 26,
+          "tags": [
+            "httpx",
+            "FastAPI",
+            "Playwright"
+          ]
+        },
+        {
+          "id": "14",
+          "file": "14-thirdparty-utils.md",
+          "title": "工具与通用包",
+          "desc": "CLI（typer/rich）、日志（loguru）、配置（pydantic-settings）、调度（APScheduler）、重试（tenacity）与序列化（orjson），把脚本变成顺手的工具。",
+          "level": "进阶",
+          "minutes": 24,
+          "tags": [
+            "typer",
+            "pytest",
+            "loguru"
+          ]
+        },
+        {
+          "id": "15",
+          "file": "15-testing.md",
+          "title": "测试与调试",
+          "desc": "pytest 的夹具与参数化、mock 与 monkeypatch、覆盖率、unittest 对照、pdb 与常见调试技巧。",
+          "level": "工程",
+          "minutes": 24,
+          "tags": [
+            "pytest",
+            "mock",
+            "pdb"
+          ]
+        },
+        {
+          "id": "16",
+          "file": "16-engineering.md",
+          "title": "工程化与交付",
+          "desc": "项目结构、依赖管理、日志与配置、打包发布、Docker 化、CI 流水线，把脚本级的代码变成可交付的产品。",
+          "level": "工程",
+          "minutes": 24,
+          "tags": [
+            "打包",
+            "CI",
+            "Docker"
+          ]
+        },
+        {
+          "id": "17",
+          "file": "17-stdlib-tour.md",
+          "title": "标准库全景",
+          "desc": "按用途梳理内置标准库：文件与路径、文本与编码、时间与并发、网络与进程、数据与序列化，附常用函数速查。",
+          "level": "进阶",
+          "minutes": 24,
+          "tags": [
+            "标准库",
+            "速查",
+            "os/pathlib"
+          ]
+        },
+        {
+          "id": "18",
+          "file": "18-pitfalls.md",
+          "title": "经典陷阱与最佳实践",
+          "desc": "可变默认参数、浅拷贝、闭包延迟绑定、迭代中修改集合、is 与 ==、整数缓存、循环引用与性能陷阱，每条给出正确写法。",
+          "level": "工程",
+          "minutes": 24,
+          "tags": [
+            "陷阱",
+            "可变对象",
+            "性能"
+          ]
+        },
+        {
+          "id": "19",
+          "file": "19-internals.md",
+          "title": "CPython 内部机制",
+          "desc": "字节码与 dis、编译与解释流程、小整数缓存与字符串驻留、属性查找与描述符协议、元类，理解这些才解释得清「为什么」。",
+          "level": "进阶",
+          "minutes": 24,
+          "tags": [
+            "字节码",
+            "描述符",
+            "元类"
+          ]
+        },
+        {
+          "id": "20",
+          "file": "20-summary.md",
+          "title": "避坑、面试与速查",
+          "desc": "20 个高频坑、精选面试题和一页纸速查表，用来查漏补缺和面试前快速回顾。",
+          "level": "实战",
+          "minutes": 20,
+          "tags": [
+            "踩坑",
+            "面试",
+            "速查"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "javascript",
+      "mark": "JS",
+      "title": "JavaScript 学习手册",
+      "subtitle": "从语言核心到浏览器、Node 与工程化",
+      "version": "ES2025",
+      "updated": "2026-02",
+      "category": "language",
+      "categoryTitle": "语言",
+      "groups": [
+        {
+          "name": "起步",
+          "ids": [
+            "01",
+            "02",
+            "03"
+          ]
+        },
+        {
+          "name": "语言核心",
+          "ids": [
+            "04",
+            "05",
+            "06",
+            "07"
+          ]
+        },
+        {
+          "name": "机制与异步",
+          "ids": [
+            "08",
+            "09",
+            "10",
+            "11"
+          ]
+        },
+        {
+          "name": "浏览器与工程",
+          "ids": [
+            "12",
+            "13",
+            "14"
+          ]
+        },
+        {
+          "name": "Node 与全栈",
+          "ids": [
+            "15",
+            "16"
+          ]
+        },
+        {
+          "name": "实战",
+          "ids": [
+            "17",
+            "18",
+            "19",
+            "20"
+          ]
+        }
+      ],
+      "chapters": [
+        {
+          "id": "01",
+          "file": "01-overview.md",
+          "title": "认识 JavaScript",
+          "desc": "从浏览器脚本到全栈语言：语言特性、运行环境（浏览器 / Node / Bun / Deno）、ES 版本与提案流程、TypeScript 的关系，以及一条能走通的学习路线。",
+          "level": "入门",
+          "minutes": 14,
+          "tags": [
+            "概念",
+            "ES2025",
+            "选型"
+          ]
+        },
+        {
+          "id": "02",
+          "file": "02-environment.md",
+          "title": "运行环境与工具链",
+          "desc": "浏览器 DevTools、Node.js 与包管理器（npm/pnpm）、Vite 起步、ESLint 与 Prettier、TypeScript 编译、格式化与调试断点的完整流程。",
+          "level": "入门",
+          "minutes": 18,
+          "tags": [
+            "Node",
+            "Vite",
+            "ESLint"
+          ]
+        },
+        {
+          "id": "03",
+          "file": "03-syntax.md",
+          "title": "语法基元与类型",
+          "desc": "变量声明（var/let/const 与 TDZ）、七种原始类型与对象、类型转换与相等比较（== 与 ===）、运算符、模板字符串与常见语法坑。",
+          "level": "基础",
+          "minutes": 26,
+          "tags": [
+            "类型",
+            "作用域",
+            "相等"
+          ]
+        },
+        {
+          "id": "04",
+          "file": "04-objects.md",
+          "title": "对象、数组与内置对象",
+          "desc": "对象字面量与属性描述符、数组方法全家桶（map/filter/reduce/flat/sort）、Set 与 Map、解构与展开、JSON、Date 与 Intl、Number 与 Math。",
+          "level": "基础",
+          "minutes": 28,
+          "tags": [
+            "对象",
+            "数组",
+            "Set/Map"
+          ]
+        },
+        {
+          "id": "05",
+          "file": "05-functions.md",
+          "title": "函数、作用域与 this",
+          "desc": "函数声明与表达式、箭头函数、参数默认值与剩余参数、闭包与变量提升、this 的五种绑定规则、call/apply/bind、柯里化与高阶函数。",
+          "level": "核心",
+          "minutes": 26,
+          "tags": [
+            "函数",
+            "闭包",
+            "this"
+          ]
+        },
+        {
+          "id": "06",
+          "file": "06-oop.md",
+          "title": "原型、类与继承",
+          "desc": "原型链与原型式继承、class 语法与私有字段、static 与访问器、extends 与 super、混入、getter/setter，以及组合优于继承的实践。",
+          "level": "核心",
+          "minutes": 26,
+          "tags": [
+            "原型",
+            "class",
+            "继承"
+          ]
+        },
+        {
+          "id": "07",
+          "file": "07-modules.md",
+          "title": "模块、解构与 DOM",
+          "desc": "ESM 的 import/export 与模块解析、CommonJS 的差异、模块循环依赖、动态 import 与代码分割；解构模式进阶、可选链与空值合并。",
+          "level": "核心",
+          "minutes": 24,
+          "tags": [
+            "ESM",
+            "CommonJS",
+            "解构"
+          ]
+        },
+        {
+          "id": "08",
+          "file": "08-events.md",
+          "title": "事件、DOM 与浏览器 API",
+          "desc": "DOM 选择与操作、事件流（捕获/冒泡）、事件委托、防抖节流、fetch 与 AbortController、Web Storage、History 与 URL API、Canvas 与观察器。",
+          "level": "核心",
+          "minutes": 26,
+          "tags": [
+            "DOM",
+            "事件",
+            "fetch"
+          ]
+        },
+        {
+          "id": "09",
+          "file": "09-async.md",
+          "title": "异步编程",
+          "desc": "调用栈与事件循环、宏任务与微任务、回调地狱与 Promise 链、async/await 与并发控制、错误处理、AbortSignal、定时器与 requestAnimationFrame。",
+          "level": "核心",
+          "minutes": 28,
+          "tags": [
+            "事件循环",
+            "Promise",
+            "async/await"
+          ]
+        },
+        {
+          "id": "10",
+          "file": "10-advanced.md",
+          "title": "执行机制与进阶特性",
+          "desc": "执行上下文与作用域链、内存管理与垃圾回收、Proxy 与 Reflect、生成器与迭代器协议、Symbol 与元编程、WeakMap/WeakRef、正则表达式进阶。",
+          "level": "进阶",
+          "minutes": 28,
+          "tags": [
+            "垃圾回收",
+            "Proxy",
+            "生成器"
+          ]
+        },
+        {
+          "id": "11",
+          "file": "11-errors.md",
+          "title": "错误处理与调试",
+          "desc": "Error 类型层级与自定义错误、throw 与 try/catch/finally、异步错误捕获、window.onerror 与 unhandledrejection、console 全家桶、断点与性能面板。",
+          "level": "进阶",
+          "minutes": 22,
+          "tags": [
+            "Error",
+            "调试",
+            "监控"
+          ]
+        },
+        {
+          "id": "12",
+          "file": "12-browser-performance.md",
+          "title": "浏览器渲染与性能优化",
+          "desc": "关键渲染路径、重排与重绘、合成层与动画、Core Web Vitals、懒加载与预加载、缓存策略、Web Worker、内存泄漏检测与排障手法。",
+          "level": "进阶",
+          "minutes": 26,
+          "tags": [
+            "渲染",
+            "性能",
+            "Worker"
+          ]
+        },
+        {
+          "id": "13",
+          "file": "13-testing.md",
+          "title": "测试",
+          "desc": "Vitest 与 Jest 的取舍、断言与匹配器、mock/spy/定时器伪造、异步测试、组件测试、端到端（Playwright）、覆盖率与测试策略。",
+          "level": "工程",
+          "minutes": 24,
+          "tags": [
+            "Vitest",
+            "mock",
+            "Playwright"
+          ]
+        },
+        {
+          "id": "14",
+          "file": "14-engineering.md",
+          "title": "工程化与构建",
+          "desc": "package.json 与语义化版本、Vite/Rollup/esbuild 的构建流程、打包体积分析、代码分割、环境变量、TypeScript 工程配置、CI 与发布。",
+          "level": "工程",
+          "minutes": 26,
+          "tags": [
+            "Vite",
+            "打包",
+            "CI"
+          ]
+        },
+        {
+          "id": "15",
+          "file": "15-typescript.md",
+          "title": "TypeScript 与类型系统",
+          "desc": "类型注解与推断、interface 与 type、泛型、联合与交叉、类型收窄与守卫、工具类型、条件类型与映射类型、声明文件与 tsconfig。",
+          "level": "工程",
+          "minutes": 28,
+          "tags": [
+            "TS",
+            "泛型",
+            "工具类型"
+          ]
+        },
+        {
+          "id": "16",
+          "file": "16-nodejs.md",
+          "title": "Node.js 服务端",
+          "desc": "Node 的运行时与模块系统、fs/path/process 核心 API、HTTP 服务与 Express/Fastify、流与 Buffer、数据库访问、Node 中的异步与并发模型、部署。",
+          "level": "进阶",
+          "minutes": 28,
+          "tags": [
+            "Node",
+            "Fastify",
+            "流"
+          ]
+        },
+        {
+          "id": "17",
+          "file": "17-patterns.md",
+          "title": "常见设计模式与代码风格",
+          "desc": "模块模式、观察者与发布订阅、工厂与单例、策略与状态、装饰器与中间件、函数式组合（curry/pipe）、不可变数据与纯函数。",
+          "level": "进阶",
+          "minutes": 22,
+          "tags": [
+            "模式",
+            "函数式",
+            "组合"
+          ]
+        },
+        {
+          "id": "18",
+          "file": "18-storage-network.md",
+          "title": "数据存储与网络通信",
+          "desc": "Cookie 与同源策略、CORS 与预检、WebSocket、Server-Sent Events、IndexedDB、Service Worker 与离线缓存、鉴权方案（JWT/Session）与安全防护（XSS/CSRF）。",
+          "level": "进阶",
+          "minutes": 26,
+          "tags": [
+            "CORS",
+            "WebSocket",
+            "安全"
+          ]
+        },
+        {
+          "id": "19",
+          "file": "19-pitfalls.md",
+          "title": "经典陷阱与面试题",
+          "desc": "this 丢失、闭包循环变量、浮点精度、sort 的字典序、对象比较、数组空洞、类型转换怪癖、JSON 丢失、内存泄漏，以及高频面试题。",
+          "level": "实战",
+          "minutes": 24,
+          "tags": [
+            "陷阱",
+            "面试",
+            "调试"
+          ]
+        },
+        {
+          "id": "20",
+          "file": "20-summary.md",
+          "title": "避坑与速查",
+          "desc": "一页纸速查：语言要点、内置对象方法、ES 版本对应特性、浏览器 API、Node 常用模块与命令，用来查漏补缺。",
+          "level": "实战",
+          "minutes": 20,
+          "tags": [
+            "速查",
+            "版本",
+            "清单"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "flutter",
+      "mark": "Fl",
+      "title": "Flutter 学习手册",
+      "subtitle": "从 Widget 到可上线的跨平台应用",
+      "version": "Flutter 3.50",
+      "updated": "2026-12",
+      "category": "language",
+      "categoryTitle": "语言",
+      "groups": [
+        {
+          "name": "起步",
+          "ids": [
+            "01",
+            "02",
+            "03"
+          ]
+        },
+        {
+          "name": "Widget 与布局",
+          "ids": [
+            "04",
+            "05",
+            "06"
+          ]
+        },
+        {
+          "name": "状态与渲染",
+          "ids": [
+            "07",
+            "08",
+            "09"
+          ]
+        },
+        {
+          "name": "工程能力",
+          "ids": [
+            "10",
+            "11",
+            "12",
+            "13"
+          ]
+        },
+        {
+          "name": "平台与网络",
+          "ids": [
+            "14",
+            "15"
+          ]
+        },
+        {
+          "name": "质量与交付",
+          "ids": [
+            "16",
+            "17",
+            "18"
+          ]
+        },
+        {
+          "name": "实战",
+          "ids": [
+            "19",
+            "20"
+          ]
+        }
+      ],
+      "chapters": [
+        {
+          "id": "01",
+          "file": "01-overview.md",
+          "title": "认识 Flutter",
+          "desc": "Flutter 不是「另一套 UI 框架」，而是一整套自绘渲染的跨平台运行时。这一章讲清它的定位、三层架构、3.50 的几个关键变化，以及选型取舍。",
+          "level": "入门",
+          "minutes": 14,
+          "tags": [
+            "概念",
+            "架构",
+            "选型"
+          ]
+        },
+        {
+          "id": "02",
+          "file": "02-install.md",
+          "title": "环境与项目创建",
+          "desc": "SDK 安装、平台工具链、模拟器与真机调试、create 出来的项目结构、pubspec 与常用命令，一次配好。",
+          "level": "入门",
+          "minutes": 16,
+          "tags": [
+            "环境",
+            "SDK",
+            "pubspec"
+          ]
+        },
+        {
+          "id": "03",
+          "file": "03-dart.md",
+          "title": "Dart 语言基础",
+          "desc": "空安全、异步模型、扩展方法、模式匹配、记录类型与扩展类型。写 Flutter 真正需要的 Dart 子集。",
+          "level": "基础",
+          "minutes": 24,
+          "tags": [
+            "Dart",
+            "空安全",
+            "async"
+          ]
+        },
+        {
+          "id": "04",
+          "file": "04-widget.md",
+          "title": "Widget、Element 与状态",
+          "desc": "为什么 Widget 不可变、StatelessWidget 与 StatefulWidget 的生命周期、BuildContext 是什么、setState 到底做了什么。",
+          "level": "核心",
+          "minutes": 24,
+          "tags": [
+            "Widget",
+            "生命周期",
+            "setState"
+          ]
+        },
+        {
+          "id": "05",
+          "file": "05-layout.md",
+          "title": "布局与约束",
+          "desc": "Flutter 的布局只有一条规则：父给约束、子定尺寸、父定位置。掌握 Row/Column/Stack/约束/InheritedWidget 的用法。",
+          "level": "核心",
+          "minutes": 24,
+          "tags": [
+            "布局",
+            "约束",
+            "Flex"
+          ]
+        },
+        {
+          "id": "06",
+          "file": "06-material.md",
+          "title": "Material 与 Cupertino",
+          "desc": "主题体系、3.50 起 material_ui 与 cupertino_ui 独立成包、组件选型、响应式与自适应设计。",
+          "level": "核心",
+          "minutes": 22,
+          "tags": [
+            "Material",
+            "主题",
+            "自适应"
+          ]
+        },
+        {
+          "id": "07",
+          "file": "07-state.md",
+          "title": "状态管理",
+          "desc": "从 setState 到 Riverpod、Provider、BLoC 的取舍：状态放在哪、怎么共享、怎么测试、怎么避免过度设计。",
+          "level": "进阶",
+          "minutes": 26,
+          "tags": [
+            "Riverpod",
+            "Provider",
+            "BLoC"
+          ]
+        },
+        {
+          "id": "08",
+          "file": "08-rendering.md",
+          "title": "渲染原理与性能",
+          "desc": "三棵树、RenderObject、Layer 与光栅化，Impeller 取代 Skia 之后意味着什么，以及 flutter run --profile 的每一帧分析。",
+          "level": "进阶",
+          "minutes": 24,
+          "tags": [
+            "渲染",
+            "Impeller",
+            "帧"
+          ]
+        },
+        {
+          "id": "09",
+          "file": "09-async.md",
+          "title": "异步与并发",
+          "desc": "Future、Stream、Isolate、compute 与事件循环：什么该放主线程、什么必须扔到 isolate、怎么处理取消。",
+          "level": "进阶",
+          "minutes": 22,
+          "tags": [
+            "Isolate",
+            "Future",
+            "compute"
+          ]
+        },
+        {
+          "id": "10",
+          "file": "10-navigation.md",
+          "title": "路由与导航",
+          "desc": "Navigator 1.0 与 2.0、Router API、go_router 的声明式路由、深链接、嵌套导航与返回栈管理。",
+          "level": "核心",
+          "minutes": 24,
+          "tags": [
+            "go_router",
+            "Navigator",
+            "深链接"
+          ]
+        },
+        {
+          "id": "11",
+          "file": "11-forms.md",
+          "title": "表单与交互",
+          "desc": "TextEditingController、Form 与校验、键盘与焦点、手势识别、动画基础（隐式、显式、Hero、Rive 一句话）。",
+          "level": "核心",
+          "minutes": 22,
+          "tags": [
+            "表单",
+            "手势",
+            "动画"
+          ]
+        },
+        {
+          "id": "12",
+          "file": "12-storage.md",
+          "title": "本地存储与数据",
+          "desc": "SharedPreferences 与安全存储、文件读写、SQLite/Drift、缓存策略、JSON 序列化与代码生成。",
+          "level": "进阶",
+          "minutes": 22,
+          "tags": [
+            "持久化",
+            "Drift",
+            "序列化"
+          ]
+        },
+        {
+          "id": "13",
+          "file": "13-network.md",
+          "title": "网络与后端对接",
+          "desc": "http 与 dio、拦截器与重试、鉴权刷新、REST 与 GraphQL、错误处理与离线优先设计。",
+          "level": "进阶",
+          "minutes": 22,
+          "tags": [
+            "dio",
+            "拦截器",
+            "离线"
+          ]
+        },
+        {
+          "id": "14",
+          "file": "14-platform.md",
+          "title": "平台能力与原生交互",
+          "desc": "MethodChannel、Pigeon、3.50 稳定的 FFI 原生互操作、插件与 federated 插件、权限与平台适配。",
+          "level": "进阶",
+          "minutes": 24,
+          "tags": [
+            "MethodChannel",
+            "FFI",
+            "插件"
+          ]
+        },
+        {
+          "id": "15",
+          "file": "15-testing.md",
+          "title": "测试与调试",
+          "desc": "单元、Widget、集成测试与 golden 测试的分工；调试器、DevTools、日志与常见崩溃分析。",
+          "level": "工程",
+          "minutes": 22,
+          "tags": [
+            "测试",
+            "DevTools",
+            "调试"
+          ]
+        },
+        {
+          "id": "16",
+          "file": "16-release.md",
+          "title": "构建与发布",
+          "desc": "Android AAB、iOS 归档、混淆与体积优化、CI 流水线、热更新边界与上架检查清单。",
+          "level": "工程",
+          "minutes": 24,
+          "tags": [
+            "打包",
+            "发布",
+            "CI"
+          ]
+        },
+        {
+          "id": "17",
+          "file": "17-accessibility.md",
+          "title": "无障碍、国际化与适配",
+          "desc": "Semantics 与屏幕阅读器、多语言与 RTL、大字号与深色模式、多端尺寸适配的具体做法。",
+          "level": "工程",
+          "minutes": 20,
+          "tags": [
+            "无障碍",
+            "i18n",
+            "适配"
+          ]
+        },
+        {
+          "id": "18",
+          "file": "18-web-desktop.md",
+          "title": "桌面与 Web 端",
+          "desc": "Flutter Web 的渲染模式、3.50 的 WASM 与浏览器原生文本布局、桌面窗口管理、与移动端的差异清单。",
+          "level": "进阶",
+          "minutes": 20,
+          "tags": [
+            "Web",
+            "WASM",
+            "桌面"
+          ]
+        },
+        {
+          "id": "19",
+          "file": "19-architecture.md",
+          "title": "项目架构与工程化",
+          "desc": "分层与目录结构、依赖注入、代码规范与 lint、代码生成、多环境配置与包管理、todi 与 CI 里的静态检查。",
+          "level": "进阶",
+          "minutes": 24,
+          "tags": [
+            "架构",
+            "工程化",
+            "lint"
+          ]
+        },
+        {
+          "id": "20",
+          "file": "20-pitfalls.md",
+          "title": "避坑、面试与速查",
+          "desc": "20 个高频坑、精选面试题和一页纸速查表，用来查漏补缺和面试前快速回顾。",
+          "level": "实战",
+          "minutes": 20,
+          "tags": [
+            "踩坑",
+            "面试",
+            "速查"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "react",
+      "mark": "Re",
+      "title": "React 学习手册",
+      "subtitle": "从 JSX 到并发渲染与工程化",
+      "version": "React 19",
+      "updated": "2026-02",
+      "category": "frontend",
+      "categoryTitle": "前端框架",
+      "groups": [
+        {
+          "name": "起步",
+          "ids": [
+            "01",
+            "02",
+            "03"
+          ]
+        },
+        {
+          "name": "组件与状态",
+          "ids": [
+            "04",
+            "05",
+            "06"
+          ]
+        },
+        {
+          "name": "Hooks 与复用",
+          "ids": [
+            "07",
+            "08",
+            "09"
+          ]
+        },
+        {
+          "name": "数据、路由与表单",
+          "ids": [
+            "10",
+            "11",
+            "12"
+          ]
+        },
+        {
+          "name": "工程与测试",
+          "ids": [
+            "13",
+            "14"
+          ]
+        },
+        {
+          "name": "进阶与实战",
+          "ids": [
+            "15",
+            "16",
+            "17",
+            "18",
+            "19",
+            "20"
+          ]
+        }
+      ],
+      "chapters": [
+        {
+          "id": "01",
+          "file": "01-overview.md",
+          "title": "认识 React",
+          "desc": "声明式 UI 的定位、React 19 带来的变化（Actions、use、Server Components、Compiler）、与 Vue 的差异、适合什么与不适合什么，以及一条能走通的学习路线。",
+          "level": "入门",
+          "minutes": 14,
+          "tags": [
+            "概念",
+            "React 19",
+            "选型"
+          ]
+        },
+        {
+          "id": "02",
+          "file": "02-environment.md",
+          "title": "环境、脚手架与项目结构",
+          "desc": "Node 与包管理器、Vite 与 Next.js 起步、目录约定、React DevTools、ESLint 与 TypeScript 配置、严格模式的含义。",
+          "level": "入门",
+          "minutes": 18,
+          "tags": [
+            "Vite",
+            "Next.js",
+            "DevTools"
+          ]
+        },
+        {
+          "id": "03",
+          "file": "03-jsx.md",
+          "title": "JSX 与渲染",
+          "desc": "JSX 的本质与编译产物、表达式与条件渲染、列表与 key、属性与样式、Fragment、事件绑定、受控与非受控、组件命名与文件组织。",
+          "level": "基础",
+          "minutes": 24,
+          "tags": [
+            "JSX",
+            "key",
+            "事件"
+          ]
+        },
+        {
+          "id": "04",
+          "file": "04-props.md",
+          "title": "Props、组合与 children",
+          "desc": "props 的只读约束、children 与复合组件、插槽式组合、高阶组件与 render props、Context 跨层级传值、默认值与类型校验。",
+          "level": "基础",
+          "minutes": 24,
+          "tags": [
+            "props",
+            "Context",
+            "组合"
+          ]
+        },
+        {
+          "id": "05",
+          "file": "05-state.md",
+          "title": "状态与渲染模型",
+          "desc": "useState 的原理、渲染与提交、批量更新、状态提升与单一数据源、不可变更新、state 与 ref 的边界、渲染快照与闭包陷阱。",
+          "level": "核心",
+          "minutes": 28,
+          "tags": [
+            "state",
+            "渲染",
+            "不可变"
+          ]
+        },
+        {
+          "id": "06",
+          "file": "06-effects.md",
+          "title": "副作用与生命周期",
+          "desc": "useEffect 的执行时机与依赖数组、清理函数、严格模式的双调用、useLayoutEffect 与 useEffect 的差别、数据请求与竞态、常见误用。",
+          "level": "核心",
+          "minutes": 26,
+          "tags": [
+            "useEffect",
+            "依赖",
+            "清理"
+          ]
+        },
+        {
+          "id": "07",
+          "file": "07-hooks.md",
+          "title": "Hooks 全解",
+          "desc": "Hooks 的规则与实现原理、useMemo/useCallback、useReducer、useRef、useId/useTransition/useDeferredValue、use 与 useOptimistic（React 19）。",
+          "level": "核心",
+          "minutes": 28,
+          "tags": [
+            "Hooks",
+            "useMemo",
+            "并发"
+          ]
+        },
+        {
+          "id": "08",
+          "file": "08-custom-hooks.md",
+          "title": "自定义 Hook 与逻辑复用",
+          "desc": "自定义 Hook 的设计原则、返回值形态、useFetch/useLocalStorage/useDebounce 实战、闭包与依赖处理、滥用与边界。",
+          "level": "核心",
+          "minutes": 22,
+          "tags": [
+            "自定义 Hook",
+            "复用"
+          ]
+        },
+        {
+          "id": "09",
+          "file": "09-performance.md",
+          "title": "性能优化",
+          "desc": "React 的渲染机制与重渲染来源、React.memo 与 memo 的边界、useMemo/useCallback 的正确用法、列表虚拟化、代码分割、Profiler 与 React Compiler。",
+          "level": "进阶",
+          "minutes": 26,
+          "tags": [
+            "性能",
+            "memo",
+            "Profiler"
+          ]
+        },
+        {
+          "id": "10",
+          "file": "10-data.md",
+          "title": "数据请求与状态管理",
+          "desc": "fetch 与 TanStack Query、SWR 的取舍、缓存与失效、乐观更新、Zustand/Redux Toolkit/Jotai 选型、全局状态与本地状态的边界。",
+          "level": "核心",
+          "minutes": 26,
+          "tags": [
+            "TanStack Query",
+            "Zustand",
+            "Redux"
+          ]
+        },
+        {
+          "id": "11",
+          "file": "11-router.md",
+          "title": "路由：React Router 与 Next",
+          "desc": "React Router 的配置式与数据式路由、嵌套与布局、参数与查询、编程式导航、守卫与鉴权、懒加载、Next.js App Router 的文件路由对比。",
+          "level": "核心",
+          "minutes": 24,
+          "tags": [
+            "React Router",
+            "Next",
+            "鉴权"
+          ]
+        },
+        {
+          "id": "12",
+          "file": "12-forms.md",
+          "title": "表单与交互",
+          "desc": "受控与非受控的取舍、React Hook Form、Zod 校验、表单数组与动态字段、文件上传、错误展示与提交状态（useActionState）。",
+          "level": "核心",
+          "minutes": 24,
+          "tags": [
+            "表单",
+            "RHF",
+            "Zod"
+          ]
+        },
+        {
+          "id": "13",
+          "file": "13-engineering.md",
+          "title": "工程化与部署",
+          "desc": "包与版本管理、Vite 配置与环境变量、构建产物分析、SSR 与静态导出选型、Docker 与 Nginx 部署、CI 流水线。",
+          "level": "工程",
+          "minutes": 24,
+          "tags": [
+            "Vite",
+            "构建",
+            "部署"
+          ]
+        },
+        {
+          "id": "14",
+          "file": "14-testing.md",
+          "title": "测试",
+          "desc": "Vitest 与 React Testing Library、行为驱动的断言、用户事件、异步等待、mock 模块与网络（MSW）、端到端（Playwright）、覆盖率策略。",
+          "level": "工程",
+          "minutes": 24,
+          "tags": [
+            "RTL",
+            "Vitest",
+            "E2E"
+          ]
+        },
+        {
+          "id": "15",
+          "file": "15-typescript.md",
+          "title": "TypeScript 与 React",
+          "desc": "组件 Props 类型、泛型组件、children 与事件类型、useRef 与 useState 的标注、Context 类型、类型工具与常见报错处理。",
+          "level": "工程",
+          "minutes": 24,
+          "tags": [
+            "TS",
+            "泛型",
+            "类型"
+          ]
+        },
+        {
+          "id": "16",
+          "file": "16-internals.md",
+          "title": "源码机制与原理",
+          "desc": "Fiber 架构与协调过程、双缓存树、Render 与 Commit 阶段、调度器与优先级、Hooks 的链表实现、闭包陷阱的根因、并发渲染与 Suspense。",
+          "level": "进阶",
+          "minutes": 28,
+          "tags": [
+            "Fiber",
+            "调度",
+            "原理"
+          ]
+        },
+        {
+          "id": "17",
+          "file": "17-rsc.md",
+          "title": "服务端组件与 Next.js",
+          "desc": "Server Components 与 Client Components 的边界、数据获取与缓存、Server Actions、流式渲染与 Suspense、App Router 的文件约定与部署。",
+          "level": "进阶",
+          "minutes": 26,
+          "tags": [
+            "RSC",
+            "Next",
+            "Server Actions"
+          ]
+        },
+        {
+          "id": "18",
+          "file": "18-patterns.md",
+          "title": "实战模式与代码风格",
+          "desc": "组件拆分与目录约定、容器与展示组件、组合式复用、自定义 Hook 的边界、错误边界与全局兜底、权限控制、原子化设计与团队规范。",
+          "level": "实战",
+          "minutes": 24,
+          "tags": [
+            "架构",
+            "模式",
+            "规范"
+          ]
+        },
+        {
+          "id": "19",
+          "file": "19-pitfalls.md",
+          "title": "经典陷阱与面试题",
+          "desc": "列表 key 用索引、直接在 state 上改、闭包与过期值、useEffect 依赖抖动、卸载后更新、Context 全量重渲染，以及高频面试题。",
+          "level": "实战",
+          "minutes": 24,
+          "tags": [
+            "陷阱",
+            "面试",
+            "调试"
+          ]
+        },
+        {
+          "id": "20",
+          "file": "20-summary.md",
+          "title": "避坑与速查",
+          "desc": "一页纸速查：Hooks 用法表、渲染与更新模型、常用模式、React 18 到 19 的变化、面试速记，用来查漏补缺。",
+          "level": "实战",
+          "minutes": 20,
+          "tags": [
+            "速查",
+            "Hooks",
+            "清单"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vue",
+      "mark": "Vu",
+      "title": "Vue 学习手册",
+      "subtitle": "从模板语法到工程化与源码机制",
+      "version": "Vue 3.5",
+      "updated": "2026-02",
+      "category": "frontend",
+      "categoryTitle": "前端框架",
+      "groups": [
+        {
+          "name": "起步",
+          "ids": [
+            "01",
+            "02",
+            "03"
+          ]
+        },
+        {
+          "name": "模板与样式",
+          "ids": [
+            "04",
+            "05",
+            "06"
+          ]
+        },
+        {
+          "name": "组合与逻辑",
+          "ids": [
+            "07",
+            "08",
+            "09"
+          ]
+        },
+        {
+          "name": "路由、状态与请求",
+          "ids": [
+            "10",
+            "11",
+            "12"
+          ]
+        },
+        {
+          "name": "工程与测试",
+          "ids": [
+            "13",
+            "14"
+          ]
+        },
+        {
+          "name": "进阶与实战",
+          "ids": [
+            "15",
+            "16",
+            "17",
+            "18",
+            "19",
+            "20"
+          ]
+        }
+      ],
+      "chapters": [
+        {
+          "id": "01",
+          "file": "01-overview.md",
+          "title": "认识 Vue",
+          "desc": "渐进式框架的定位、Vue 3 相对 Vue 2 的变化（响应式重写、Composition API、性能与体积）、Vue 2 项目迁移思路，以及一条能走通的学习路线。",
+          "level": "入门",
+          "minutes": 14,
+          "tags": [
+            "概念",
+            "Vue 3",
+            "选型"
+          ]
+        },
+        {
+          "id": "02",
+          "file": "02-environment.md",
+          "title": "环境、脚手架与项目结构",
+          "desc": "Node 与包管理器、create-vue 与 Vite 起步、目录结构约定、Vue Devtools、ESLint 与 TypeScript 工程配置，把开发环境一次配好。",
+          "level": "入门",
+          "minutes": 18,
+          "tags": [
+            "create-vue",
+            "Vite",
+            "Devtools"
+          ]
+        },
+        {
+          "id": "03",
+          "file": "03-reactivity.md",
+          "title": "响应式基础",
+          "desc": "ref 与 reactive 的区别、响应式的代理原理、解构导致的失联、toRefs/toRef、shallowRef 与 markRaw、effectScope、watch 与 watchEffect。",
+          "level": "基础",
+          "minutes": 26,
+          "tags": [
+            "ref",
+            "reactive",
+            "watch"
+          ]
+        },
+        {
+          "id": "04",
+          "file": "04-template.md",
+          "title": "模板语法与指令",
+          "desc": "插值与表达式、v-bind 与 class/style 绑定、v-if 与 v-show、v-for 的 key 与就地复用、v-model 与修饰符、自定义指令 use 与 hooks。",
+          "level": "基础",
+          "minutes": 28,
+          "tags": [
+            "模板",
+            "指令",
+            "v-model"
+          ]
+        },
+        {
+          "id": "05",
+          "file": "05-components.md",
+          "title": "组件基础与通信",
+          "desc": "SFC 结构、props 校验与单向数据流、emit 与 v-model 组件、插槽（默认/具名/作用域）、动态组件与 keep-alive、异步组件与 Suspense。",
+          "level": "核心",
+          "minutes": 28,
+          "tags": [
+            "组件",
+            "props",
+            "插槽"
+          ]
+        },
+        {
+          "id": "06",
+          "file": "06-style.md",
+          "title": "样式、资源与 CSS 工程",
+          "desc": "scoped 样式与深度选择器、CSS Modules、v-bind 在 CSS 中取值、全局样式组织、Tailwind 集成、资源引用与图片处理。",
+          "level": "基础",
+          "minutes": 20,
+          "tags": [
+            "scoped",
+            "CSS",
+            "Tailwind"
+          ]
+        },
+        {
+          "id": "07",
+          "file": "07-composition.md",
+          "title": "组合式 API 与逻辑复用",
+          "desc": "setup 与 script setup、生命周期钩子的对应关系、composables 的写法与命名、provide/inject、逻辑抽取与避免过度抽象。",
+          "level": "核心",
+          "minutes": 26,
+          "tags": [
+            "setup",
+            "composables",
+            "inject"
+          ]
+        },
+        {
+          "id": "08",
+          "file": "08-lifecycle-advanced.md",
+          "title": "生命周期与进阶特性",
+          "desc": "完整生命周期顺序、onMounted 与 DOM 时机、Teleport、Transition 与 TransitionGroup、defineExpose、模板 ref、v-model 进阶。",
+          "level": "进阶",
+          "minutes": 24,
+          "tags": [
+            "生命周期",
+            "Teleport",
+            "动画"
+          ]
+        },
+        {
+          "id": "09",
+          "file": "09-performance.md",
+          "title": "渲染性能与优化",
+          "desc": "编译期优化（静态提升、patchFlag）、v-memo 与 v-once、computed 与方法的取舍、列表与图片优化、虚拟滚动、包体积与懒加载。",
+          "level": "进阶",
+          "minutes": 24,
+          "tags": [
+            "性能",
+            "编译优化",
+            "懒加载"
+          ]
+        },
+        {
+          "id": "10",
+          "file": "10-router.md",
+          "title": "Vue Router",
+          "desc": "路由配置与嵌套路由、命名视图、动态路由与参数、编程式导航、导航守卫与权限拦截、路由懒加载、滚动行为与过渡。",
+          "level": "核心",
+          "minutes": 26,
+          "tags": [
+            "路由",
+            "守卫",
+            "懒加载"
+          ]
+        },
+        {
+          "id": "11",
+          "file": "11-pinia.md",
+          "title": "状态管理 Pinia",
+          "desc": "为什么用 Pinia、store 的定义与使用、getters 与 actions、storeToRefs、跨 store 组合、购物车实战、持久化与调试。",
+          "level": "核心",
+          "minutes": 24,
+          "tags": [
+            "Pinia",
+            "store",
+            "状态"
+          ]
+        },
+        {
+          "id": "12",
+          "file": "12-request.md",
+          "title": "数据请求与接口层",
+          "desc": "axios 封装与拦截器、错误与超时处理、请求取消、API 模块化组织、mock 数据、加载与骨架屏、分页与列表缓存。",
+          "level": "核心",
+          "minutes": 24,
+          "tags": [
+            "axios",
+            "封装",
+            "mock"
+          ]
+        },
+        {
+          "id": "13",
+          "file": "13-engineering.md",
+          "title": "工程化与部署",
+          "desc": "vite.config 详解、环境变量与多环境、代理与跨域、构建产物分析、gzip 与 CDN、Docker 与 Nginx 部署、CI 流水线。",
+          "level": "工程",
+          "minutes": 24,
+          "tags": [
+            "Vite",
+            "构建",
+            "部署"
+          ]
+        },
+        {
+          "id": "14",
+          "file": "14-testing.md",
+          "title": "测试",
+          "desc": "Vitest 配置、组件测试与 mount、事件与 props 断言、Pinia 与路由的测试替身、异步与假定时器、端到端（Playwright）、覆盖率策略。",
+          "level": "工程",
+          "minutes": 24,
+          "tags": [
+            "Vitest",
+            "组件测试",
+            "E2E"
+          ]
+        },
+        {
+          "id": "15",
+          "file": "15-typescript.md",
+          "title": "TypeScript 与 Vue",
+          "desc": "script setup 中的类型标注、props 与 emit 的类型写法、泛型组件、组件实例类型、pinia 与 router 的类型、Volar 与 volar 插件工作流。",
+          "level": "工程",
+          "minutes": 24,
+          "tags": [
+            "TS",
+            "泛型组件",
+            "Volar"
+          ]
+        },
+        {
+          "id": "16",
+          "file": "16-internals.md",
+          "title": "源码机制与原理",
+          "desc": "响应式系统的 Proxy 与依赖收集、调度器与批量更新、模板编译产物、虚拟 DOM 与 diff 算法、keep-alive 与 nextTick 的实现思路。",
+          "level": "进阶",
+          "minutes": 28,
+          "tags": [
+            "原理",
+            "响应式",
+            "diff"
+          ]
+        },
+        {
+          "id": "17",
+          "file": "17-patterns.md",
+          "title": "实战模式与代码风格",
+          "desc": "组件拆分与目录约定、容器与展示组件、可复用弹窗与表单、全局错误处理、权限组件、多环境配置、团队代码规范。",
+          "level": "实战",
+          "minutes": 24,
+          "tags": [
+            "架构",
+            "模式",
+            "规范"
+          ]
+        },
+        {
+          "id": "18",
+          "file": "18-pitfalls.md",
+          "title": "经典陷阱与面试题",
+          "desc": "响应式丢失、v-if 与 v-for 同时用、key 使用错误、watch 不触发、组件缓存副作用、内存泄漏、扫码埋点，以及高频面试题。",
+          "level": "实战",
+          "minutes": 24,
+          "tags": [
+            "陷阱",
+            "面试",
+            "调试"
+          ]
+        },
+        {
+          "id": "19",
+          "file": "19-ecosystem.md",
+          "title": "生态与周边",
+          "desc": "UI 组件库（Element Plus、Naive UI、Vant）、Nuxt 3 与 SSR、Vue 与 Web Components、uni-app 跨端、桌面端 Electron/Tauri 选型。",
+          "level": "进阶",
+          "minutes": 22,
+          "tags": [
+            "生态",
+            "Nuxt",
+            "uni-app"
+          ]
+        },
+        {
+          "id": "20",
+          "file": "20-summary.md",
+          "title": "避坑与速查",
+          "desc": "一页纸速查：响应式 API、模板指令、生命周期、路由与 Pinia 常用写法、Vue 2 到 Vue 3 对照表，用来查漏补缺。",
+          "level": "实战",
+          "minutes": 20,
+          "tags": [
+            "速查",
+            "对照",
+            "清单"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nextjs",
+      "mark": "Nx",
+      "title": "Next.js 学习手册",
+      "subtitle": "从渲染模型到可上线的全栈应用",
+      "version": "Next.js 16",
+      "updated": "2026-12",
+      "category": "frontend",
+      "categoryTitle": "前端框架",
+      "groups": [
+        {
+          "name": "起步",
+          "ids": [
+            "01",
+            "02",
+            "03"
+          ]
+        },
+        {
+          "name": "渲染核心",
+          "ids": [
+            "04",
+            "05",
+            "06",
+            "07"
+          ]
+        },
+        {
+          "name": "路由与页面",
+          "ids": [
+            "08",
+            "09",
+            "10"
+          ]
+        },
+        {
+          "name": "数据与缓存",
+          "ids": [
+            "11",
+            "12",
+            "13"
+          ]
+        },
+        {
+          "name": "全栈能力",
+          "ids": [
+            "14",
+            "15"
+          ]
+        },
+        {
+          "name": "工程与体验",
+          "ids": [
+            "16",
+            "17",
+            "18"
+          ]
+        },
+        {
+          "name": "进阶与实战",
+          "ids": [
+            "19",
+            "20"
+          ]
+        }
+      ],
+      "chapters": [
+        {
+          "id": "01",
+          "file": "01-overview.md",
+          "title": "认识 Next.js 16",
+          "desc": "Next.js 不只是「React 加个路由」。这一章讲清它解决的真实问题、App Router 的心智模型、16 版本的几个关键变化，以及什么项目适合它。",
+          "level": "入门",
+          "minutes": 14,
+          "tags": [
+            "概念",
+            "App Router",
+            "选型"
+          ]
+        },
+        {
+          "id": "02",
+          "file": "02-install.md",
+          "title": "安装与项目结构",
+          "desc": "create-next-app 的每个选项都值得理解。环境要求、目录约定、next.config、scripts、ESLint 与 TypeScript 配置，一次配好。",
+          "level": "入门",
+          "minutes": 16,
+          "tags": [
+            "脚手架",
+            "配置",
+            "目录"
+          ]
+        },
+        {
+          "id": "03",
+          "file": "03-routing.md",
+          "title": "App Router 路由",
+          "desc": "文件夹即路由：动态段、路由组、嵌套布局、平行路由与拦截路由、路由段配置，把约定式路由的规则一次讲全。",
+          "level": "基础",
+          "minutes": 24,
+          "tags": [
+            "路由",
+            "布局",
+            "约定文件"
+          ]
+        },
+        {
+          "id": "04",
+          "file": "04-components.md",
+          "title": "服务端与客户端组件",
+          "desc": "RSC 是 Next.js 16 最重要的心智模型。什么时候用 'use client'、边界在哪里、数据怎么跨边界传递、常见错误怎么解。",
+          "level": "核心",
+          "minutes": 26,
+          "tags": [
+            "RSC",
+            "use client",
+            "边界"
+          ]
+        },
+        {
+          "id": "05",
+          "file": "05-rendering.md",
+          "title": "渲染模式与流式",
+          "desc": "静态、动态、客户端渲染、PPR 与流式渲染分别是什么，Next.js 16 如何判断一个页面该走哪条路，Suspense 在其中起什么作用。",
+          "level": "核心",
+          "minutes": 24,
+          "tags": [
+            "SSR",
+            "SSG",
+            "流式",
+            "PPR"
+          ]
+        },
+        {
+          "id": "06",
+          "file": "06-data-fetching.md",
+          "title": "数据获取",
+          "desc": "服务端直接查库、fetch 扩展、并行请求、防瀑布、params 与 searchParams 的异步化，以及客户端数据方案的取舍。",
+          "level": "核心",
+          "minutes": 24,
+          "tags": [
+            "fetch",
+            "Suspense",
+            "瀑布"
+          ]
+        },
+        {
+          "id": "07",
+          "file": "07-caching.md",
+          "title": "缓存与重验证",
+          "desc": "Next.js 的缓存被吐槽最多，16 版本把它改成了「显式缓存」。use cache、cacheLife、cacheTag、revalidateTag 和 Cache Components 一次理清。",
+          "level": "进阶",
+          "minutes": 28,
+          "tags": [
+            "use cache",
+            "缓存",
+            "失效"
+          ]
+        },
+        {
+          "id": "08",
+          "file": "08-navigation.md",
+          "title": "导航与路由跳转",
+          "desc": "Link、useRouter、redirect、notFound、prefetch 与软导航，以及 loading.tsx 和 Suspense 在导航体验中的分工。",
+          "level": "基础",
+          "minutes": 18,
+          "tags": [
+            "Link",
+            "导航",
+            "预取"
+          ]
+        },
+        {
+          "id": "09",
+          "file": "09-forms.md",
+          "title": "表单与 Server Actions",
+          "desc": "Server Actions 让「表单提交」回到服务端。useActionState、useFormStatus、渐进增强、乐观更新与输入校验，一套完整写法。",
+          "level": "核心",
+          "minutes": 24,
+          "tags": [
+            "Server Actions",
+            "表单",
+            "乐观更新"
+          ]
+        },
+        {
+          "id": "10",
+          "file": "10-ui.md",
+          "title": "样式与 UI 组件",
+          "desc": "CSS Modules、Tailwind、Shadcn UI 的取舍；Image、Font、Script 三个内置优化组件；Metadata API 与 SEO 的完整做法。",
+          "level": "核心",
+          "minutes": 24,
+          "tags": [
+            "Tailwind",
+            "图片",
+            "Metadata"
+          ]
+        },
+        {
+          "id": "11",
+          "file": "11-route-handlers.md",
+          "title": "Route Handlers 与代理",
+          "desc": "用 route.ts 写 Web API、流式响应、CORS、Webhook 验签；proxy.ts（原 middleware）的匹配规则、限制与典型用途。",
+          "level": "进阶",
+          "minutes": 22,
+          "tags": [
+            "API",
+            "Route Handler",
+            "proxy"
+          ]
+        },
+        {
+          "id": "12",
+          "file": "12-auth.md",
+          "title": "认证与会话",
+          "desc": "Auth.js 与自建会话两条路线：Cookie 加密、Session 与 JWT 的取舍、proxy 做路由保护、服务端校验归属。",
+          "level": "进阶",
+          "minutes": 24,
+          "tags": [
+            "Auth.js",
+            "Cookie",
+            "会话"
+          ]
+        },
+        {
+          "id": "13",
+          "file": "13-database.md",
+          "title": "数据库与 ORM",
+          "desc": "在服务端安全地访问数据库：Prisma / Drizzle / Drizzle 的选型、单例连接、迁移、N+1 与事务，以及 Edge 运行时的限制。",
+          "level": "进阶",
+          "minutes": 24,
+          "tags": [
+            "Prisma",
+            "Drizzle",
+            "迁移"
+          ]
+        },
+        {
+          "id": "14",
+          "file": "14-internationalization.md",
+          "title": "国际化与 SEO",
+          "desc": "基于路由段的 i18n、next-intl 的用法、语言切换不丢状态、sitemap / robots / JSON-LD 与结构化数据。",
+          "level": "进阶",
+          "minutes": 20,
+          "tags": [
+            "i18n",
+            "SEO",
+            "sitemap"
+          ]
+        },
+        {
+          "id": "15",
+          "file": "15-state.md",
+          "title": "状态管理与数据层",
+          "desc": "客户端状态用什么、服务端状态用什么、React Context 与 Zustand / TanStack Query 的边界，以及 RSC 时代「少用客户端状态」的实践。",
+          "level": "进阶",
+          "minutes": 20,
+          "tags": [
+            "状态",
+            "TanStack Query",
+            "Zustand"
+          ]
+        },
+        {
+          "id": "16",
+          "file": "16-testing.md",
+          "title": "测试与调试",
+          "desc": "Vitest 测组件、Testing Library、Playwright 端到端、Server Action 的测试方式，以及 React DevTools 和服务端日志排查。",
+          "level": "工程",
+          "minutes": 22,
+          "tags": [
+            "测试",
+            "Playwright",
+            "调试"
+          ]
+        },
+        {
+          "id": "17",
+          "file": "17-deploy.md",
+          "title": "构建与部署",
+          "desc": "output 模式、standalone 与 Docker、Node 与 Edge 运行时、环境变量、Vercel 与自建服务器、Nginx 与缓存头。",
+          "level": "工程",
+          "minutes": 24,
+          "tags": [
+            "Docker",
+            "部署",
+            "环境变量"
+          ]
+        },
+        {
+          "id": "18",
+          "file": "18-performance.md",
+          "title": "性能优化",
+          "desc": "从 Core Web Vitals 出发：包体积、代码分割、图片字体、预取与流式、缓存命中，以及怎么量。",
+          "level": "进阶",
+          "minutes": 24,
+          "tags": [
+            "性能",
+            "LCP",
+            "包体积"
+          ]
+        },
+        {
+          "id": "19",
+          "file": "19-migration.md",
+          "title": "从 Pages Router 迁移",
+          "desc": "getServerSideProps、getStaticProps、_app、_document 在 App Router 里分别对应什么，渐进式迁移路径与常见坑。",
+          "level": "进阶",
+          "minutes": 22,
+          "tags": [
+            "迁移",
+            "Pages Router",
+            "渐进"
+          ]
+        },
+        {
+          "id": "20",
+          "file": "20-pitfalls.md",
+          "title": "避坑、面试与速查",
+          "desc": "20 个高频坑、精选面试题和一页纸速查表，用来查漏补缺和面试前快速回顾。",
+          "level": "实战",
+          "minutes": 20,
+          "tags": [
+            "踩坑",
+            "面试",
+            "速查"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nodejs",
+      "mark": "Nd",
+      "title": "Node.js 学习手册",
+      "subtitle": "从运行时模型到可上线的服务",
+      "version": "Node.js 24 LTS",
+      "updated": "2026-12",
+      "category": "backend",
+      "categoryTitle": "运行时与后端",
+      "groups": [
+        {
+          "name": "起步",
+          "ids": [
+            "01",
+            "02",
+            "03"
+          ]
+        },
+        {
+          "name": "运行时",
+          "ids": [
+            "04",
+            "05",
+            "06",
+            "07"
+          ]
+        },
+        {
+          "name": "核心 API",
+          "ids": [
+            "08",
+            "09",
+            "10"
+          ]
+        },
+        {
+          "name": "Web 开发",
+          "ids": [
+            "11",
+            "12"
+          ]
+        },
+        {
+          "name": "工程",
+          "ids": [
+            "13",
+            "14",
+            "15",
+            "16"
+          ]
+        },
+        {
+          "name": "进阶与实战",
+          "ids": [
+            "17",
+            "18",
+            "19",
+            "20"
+          ]
+        }
+      ],
+      "chapters": [
+        {
+          "id": "01",
+          "file": "01-overview.md",
+          "title": "认识 Node.js",
+          "desc": "Node.js 不是一门语言，而是 JavaScript 的服务器端运行时。这一章讲清它是什么、为什么能扛并发、版本怎么选、适合做什么。",
+          "level": "入门",
+          "minutes": 12,
+          "tags": [
+            "概念",
+            "运行时",
+            "选型"
+          ]
+        },
+        {
+          "id": "02",
+          "file": "02-install.md",
+          "title": "安装与环境",
+          "desc": "版本管理工具 nvm/fnm、npm/pnpm 选型、registry 与镜像、package.json 核心字段，以及一个能一直用下去的项目骨架。",
+          "level": "入门",
+          "minutes": 14,
+          "tags": [
+            "环境",
+            "npm",
+            "pnpm"
+          ]
+        },
+        {
+          "id": "03",
+          "file": "03-modules.md",
+          "title": "模块系统",
+          "desc": "CommonJS 与 ESM 的区别不只是语法。循环依赖、exports 引用、package.json 的 type 与 exports 字段、双包兼容，一次讲透。",
+          "level": "基础",
+          "minutes": 22,
+          "tags": [
+            "CommonJS",
+            "ESM",
+            "依赖解析"
+          ]
+        },
+        {
+          "id": "04",
+          "file": "04-eventloop.md",
+          "title": "事件循环与并发模型",
+          "desc": "Node.js 单线程却能高并发，靠的是事件循环 + libuv 线程池。六个阶段、nextTick 与微任务的顺序、常见死循环，都在这一章。",
+          "level": "核心",
+          "minutes": 26,
+          "tags": [
+            "Event Loop",
+            "libuv",
+            "并发"
+          ]
+        },
+        {
+          "id": "05",
+          "file": "05-async.md",
+          "title": "异步编程",
+          "desc": "从回调地狱到 Promise 再到 async/await：写法在演进，错误处理和资源释放的思路也要跟着变。",
+          "level": "核心",
+          "minutes": 22,
+          "tags": [
+            "Promise",
+            "async/await",
+            "错误处理"
+          ]
+        },
+        {
+          "id": "06",
+          "file": "06-buffer-stream.md",
+          "title": "Buffer 与 Stream",
+          "desc": "二进制数据与流式处理是 Node.js 处理大文件、大请求的底气。背压、pipeline、对象模式，看完能写出不 OOM 的 IO 代码。",
+          "level": "核心",
+          "minutes": 24,
+          "tags": [
+            "Buffer",
+            "Stream",
+            "背压"
+          ]
+        },
+        {
+          "id": "07",
+          "file": "07-errors.md",
+          "title": "错误处理与进程",
+          "desc": "未捕获异常会让进程直接退出。这章讲错误类型、异步错误、unhandledRejection、优雅退出，以及让服务不轻易挂掉的边界。",
+          "level": "核心",
+          "minutes": 20,
+          "tags": [
+            "异常",
+            "进程",
+            "优雅退出"
+          ]
+        },
+        {
+          "id": "08",
+          "file": "08-fs-path.md",
+          "title": "文件与路径",
+          "desc": "fs/promises、path、URL、fs.watch、临时目录与权限。处理文件时的路径穿越和大文件问题，比想象中常见。",
+          "level": "基础",
+          "minutes": 20,
+          "tags": [
+            "fs",
+            "path",
+            "文件"
+          ]
+        },
+        {
+          "id": "09",
+          "file": "09-http.md",
+          "title": "HTTP 服务",
+          "desc": "不靠框架，用 http 模块写一个能跑的服务：请求解析、路由、静态文件、keep-alive、超时与安全头。",
+          "level": "基础",
+          "minutes": 24,
+          "tags": [
+            "http",
+            "Server",
+            "路由"
+          ]
+        },
+        {
+          "id": "10",
+          "file": "10-net-process.md",
+          "title": "网络、进程与系统",
+          "desc": "TCP、UDP、DNS、child_process、cluster、Worker Threads、os 与 crypto：把 Node.js 看成操作系统上的一个进程，很多问题就清楚了。",
+          "level": "进阶",
+          "minutes": 26,
+          "tags": [
+            "net",
+            "cluster",
+            "worker_threads"
+          ]
+        },
+        {
+          "id": "11",
+          "file": "11-express.md",
+          "title": "Express 与 Koa",
+          "desc": "两个最经典的 Web 框架。中间件洋葱模型、错误中间件、路由拆分、Koa 的上下文与 async 中间件，选型时该看什么。",
+          "level": "核心",
+          "minutes": 24,
+          "tags": [
+            "Express",
+            "Koa",
+            "中间件"
+          ]
+        },
+        {
+          "id": "12",
+          "file": "12-nest.md",
+          "title": "NestJS 工程化",
+          "desc": "当项目大到需要架构约定时，NestJS 是 Node.js 生态里最接近 Spring 的选择。模块、控制器、Provider、管道、守卫、拦截器一口气讲完。",
+          "level": "进阶",
+          "minutes": 26,
+          "tags": [
+            "NestJS",
+            "DI",
+            "架构"
+          ]
+        },
+        {
+          "id": "13",
+          "file": "13-database.md",
+          "title": "数据库与 ORM",
+          "desc": "mysql2 / pg 连接池、事务、参数化查询，以及 Prisma、TypeORM、Drizzle 的取舍。连接池没配好，程序再快也白搭。",
+          "level": "进阶",
+          "minutes": 26,
+          "tags": [
+            "MySQL",
+            "Prisma",
+            "连接池"
+          ]
+        },
+        {
+          "id": "14",
+          "file": "14-typescript.md",
+          "title": "TypeScript 与 Node.js",
+          "desc": "类型注解、tsconfig 关键选项、类型声明文件、运行时校验（Zod）、装饰器与原生类型剥离（type stripping）的最新做法。",
+          "level": "工程",
+          "minutes": 22,
+          "tags": [
+            "TypeScript",
+            "Zod",
+            "类型"
+          ]
+        },
+        {
+          "id": "15",
+          "file": "15-testing.md",
+          "title": "测试与调试",
+          "desc": "node:test 与 Jest/Vitest、接口测试、mock、覆盖率，以及用 --inspect 和 Performance 面板排查问题的完整流程。",
+          "level": "工程",
+          "minutes": 22,
+          "tags": [
+            "node:test",
+            "调试",
+            "覆盖率"
+          ]
+        },
+        {
+          "id": "16",
+          "file": "16-deploy.md",
+          "title": "部署与运维",
+          "desc": "Docker 多阶段构建、PM2 与容器进程模型、Nginx 反代、健康检查、日志与 Prometheus 指标，一次部署到位。",
+          "level": "工程",
+          "minutes": 24,
+          "tags": [
+            "Docker",
+            "PM2",
+            "Nginx"
+          ]
+        },
+        {
+          "id": "17",
+          "file": "17-security.md",
+          "title": "安全实践",
+          "desc": "Node.js 服务常见的攻击面：注入、SSRF、原型污染、JWT 误用、依赖供应链、限流与响应头，逐条给出防御写法。",
+          "level": "进阶",
+          "minutes": 22,
+          "tags": [
+            "安全",
+            "JWT",
+            "依赖审计"
+          ]
+        },
+        {
+          "id": "18",
+          "file": "18-performance.md",
+          "title": "性能优化",
+          "desc": "从压测到定位再到优化：集群与多进程、缓存、数据库 N+1、V8 内存与 GC、堆快照排查内存泄漏。",
+          "level": "进阶",
+          "minutes": 24,
+          "tags": [
+            "性能",
+            "GC",
+            "内存泄漏"
+          ]
+        },
+        {
+          "id": "19",
+          "file": "19-engineering.md",
+          "title": "工程化与生态",
+          "desc": "命令行工具、日志、配置、环境变量、monorepo、构建与发布 npm 包、Electron 与 Bun/Deno 横评。",
+          "level": "工程",
+          "minutes": 26,
+          "tags": [
+            "CLI",
+            "monorepo",
+            "Bun/Deno"
+          ]
+        },
+        {
+          "id": "20",
+          "file": "20-pitfalls.md",
+          "title": "避坑、面试与速查",
+          "desc": "20 个高频坑、精选面试题和一页纸速查表，用来查漏补缺和面试前快速回顾。",
+          "level": "实战",
+          "minutes": 20,
+          "tags": [
+            "踩坑",
+            "面试",
+            "速查"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fastapi",
+      "mark": "Fa",
+      "title": "FastAPI 学习手册",
+      "subtitle": "从第一个接口到可上线的服务",
+      "version": "FastAPI 0.165",
+      "updated": "2026-12",
+      "category": "backend",
+      "categoryTitle": "运行时与后端",
+      "groups": [
+        {
+          "name": "起步",
+          "ids": [
+            "01",
+            "02"
+          ]
+        },
+        {
+          "name": "核心",
+          "ids": [
+            "03",
+            "04",
+            "05",
+            "06",
+            "07",
+            "08"
+          ]
+        },
+        {
+          "name": "工程",
+          "ids": [
+            "09",
+            "10",
+            "11",
+            "12"
+          ]
+        },
+        {
+          "name": "交付",
+          "ids": [
+            "13",
+            "14"
+          ]
+        },
+        {
+          "name": "实战",
+          "ids": [
+            "15",
+            "16"
+          ]
+        }
+      ],
+      "chapters": [
+        {
+          "id": "01",
+          "file": "01-overview.md",
+          "title": "认识 FastAPI",
+          "desc": "FastAPI 是近几年增长最快的 Python Web 框架。这一章把它的定位、ASGI 原理、生态版图和适用边界讲清楚，帮你判断什么时候该用它。",
+          "level": "入门",
+          "minutes": 12,
+          "tags": [
+            "概念",
+            "ASGI",
+            "选型"
+          ]
+        },
+        {
+          "id": "02",
+          "file": "02-quickstart.md",
+          "title": "快速开始",
+          "desc": "从零装好环境，写出第一个接口，看懂 /docs 与 /redoc，再用一个可持续演进的项目骨架把代码放对位置。",
+          "level": "入门",
+          "minutes": 15,
+          "tags": [
+            "环境",
+            "第一个应用"
+          ]
+        },
+        {
+          "id": "03",
+          "file": "03-routing.md",
+          "title": "路由与参数",
+          "desc": "URL 是 API 的第一层设计。路径参数、查询参数、枚举约束、路由匹配顺序与 APIRouter 拆分，一章讲透。",
+          "level": "基础",
+          "minutes": 18,
+          "tags": [
+            "路由",
+            "路径参数",
+            "APIRouter"
+          ]
+        },
+        {
+          "id": "04",
+          "file": "04-pydantic.md",
+          "title": "Pydantic 数据模型",
+          "desc": "FastAPI 的校验、序列化和文档全靠 Pydantic。掌握字段约束、嵌套模型、校验器、配置与错误结构，才算真正会用 FastAPI。",
+          "level": "核心",
+          "minutes": 24,
+          "tags": [
+            "Pydantic v2",
+            "校验",
+            "序列化"
+          ]
+        },
+        {
+          "id": "05",
+          "file": "05-request.md",
+          "title": "请求体与表单",
+          "desc": "除了 JSON，真实项目还要处理表单、文件、请求头和 Cookie。这一章把 Body、Form、File、Header、Cookie 的用法和边界一次讲清。",
+          "level": "核心",
+          "minutes": 20,
+          "tags": [
+            "Body",
+            "表单",
+            "文件上传"
+          ]
+        },
+        {
+          "id": "06",
+          "file": "06-response.md",
+          "title": "响应与错误处理",
+          "desc": "响应模型决定文档、序列化和安全边界。状态码、Response 家族、统一错误格式、分页约定，都是接口契约的一部分。",
+          "level": "核心",
+          "minutes": 20,
+          "tags": [
+            "响应模型",
+            "异常",
+            "分页"
+          ]
+        },
+        {
+          "id": "07",
+          "file": "07-dependencies.md",
+          "title": "依赖注入",
+          "desc": "依赖注入是 FastAPI 的骨架：数据库会话、当前用户、权限校验、配置读取都靠它。学会 yield 依赖和依赖覆盖，代码会干净很多。",
+          "level": "核心",
+          "minutes": 22,
+          "tags": [
+            "Depends",
+            "yield",
+            "测试替换"
+          ]
+        },
+        {
+          "id": "08",
+          "file": "08-security.md",
+          "title": "安全与认证",
+          "desc": "从 OAuth2 密码流到 JWT、密码哈希、权限 scope，再到常见安全漏洞，搭一套能上线的认证授权体系。",
+          "level": "进阶",
+          "minutes": 28,
+          "tags": [
+            "OAuth2",
+            "JWT",
+            "权限"
+          ]
+        },
+        {
+          "id": "09",
+          "file": "09-database.md",
+          "title": "数据库与 ORM",
+          "desc": "SQLAlchemy 2.0 异步会话、SQLModel、Alembic 迁移、Repository 分层与事务边界，把数据层写稳。",
+          "level": "进阶",
+          "minutes": 30,
+          "tags": [
+            "SQLAlchemy",
+            "SQLModel",
+            "Alembic"
+          ]
+        },
+        {
+          "id": "10",
+          "file": "10-middleware.md",
+          "title": "中间件与生命周期",
+          "desc": "中间件处理横切关注点，lifespan 管理启动与关闭，后台任务承接耗时操作。这一章讲清楚它们的执行顺序和坑。",
+          "level": "工程",
+          "minutes": 20,
+          "tags": [
+            "中间件",
+            "CORS",
+            "lifespan"
+          ]
+        },
+        {
+          "id": "11",
+          "file": "11-async.md",
+          "title": "异步与性能",
+          "desc": "async def 不等于更快。理解事件循环、线程池和阻塞调用，才能把 FastAPI 的并发优势真正用出来。",
+          "level": "工程",
+          "minutes": 24,
+          "tags": [
+            "事件循环",
+            "并发",
+            "性能"
+          ]
+        },
+        {
+          "id": "12",
+          "file": "12-testing.md",
+          "title": "接口测试",
+          "desc": "用 pytest 和 TestClient 写接口测试，覆盖依赖、隔离数据库、测异步代码，让重构有底气。",
+          "level": "工程",
+          "minutes": 20,
+          "tags": [
+            "pytest",
+            "TestClient",
+            "覆盖率"
+          ]
+        },
+        {
+          "id": "13",
+          "file": "13-project.md",
+          "title": "工程化实践",
+          "desc": "从单文件 demo 到可维护的服务：分层结构、配置管理、日志、异常体系、API 版本化与 OpenAPI 定制。",
+          "level": "工程",
+          "minutes": 26,
+          "tags": [
+            "分层",
+            "配置",
+            "版本化"
+          ]
+        },
+        {
+          "id": "14",
+          "file": "14-deploy.md",
+          "title": "部署与运维",
+          "desc": "Docker 多阶段构建、Gunicorn + Uvicorn 进程模型、Nginx 反向代理、健康检查与可观测性，一次部署到位。",
+          "level": "工程",
+          "minutes": 22,
+          "tags": [
+            "Docker",
+            "Gunicorn",
+            "Nginx"
+          ]
+        },
+        {
+          "id": "15",
+          "file": "15-advanced.md",
+          "title": "进阶特性",
+          "desc": "WebSocket、SSE、GraphQL、模板渲染、流式响应与静态文件，覆盖 FastAPI 的进阶能力。",
+          "level": "进阶",
+          "minutes": 22,
+          "tags": [
+            "WebSocket",
+            "SSE",
+            "GraphQL"
+          ]
+        },
+        {
+          "id": "16",
+          "file": "16-pitfalls.md",
+          "title": "避坑、面试与速查",
+          "desc": "20 个高频坑、精选面试题和一页纸速查表，用来查漏补缺和面试前快速回顾。",
+          "level": "实战",
+          "minutes": 18,
+          "tags": [
+            "踩坑",
+            "面试",
+            "速查"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "linux",
+      "mark": "Lx",
+      "title": "Linux 学习手册",
+      "subtitle": "从命令行到底层原理与运维实战",
+      "version": "Ubuntu 26.04 LTS",
+      "updated": "2026-12",
+      "category": "infra",
+      "categoryTitle": "系统与基础设施",
+      "groups": [
+        {
+          "name": "起步",
+          "ids": [
+            "01",
+            "02",
+            "03"
+          ]
+        },
+        {
+          "name": "Shell 与命令",
+          "ids": [
+            "04",
+            "05",
+            "06",
+            "07"
+          ]
+        },
+        {
+          "name": "系统管理",
+          "ids": [
+            "08",
+            "09",
+            "10",
+            "11"
+          ]
+        },
+        {
+          "name": "系统编程",
+          "ids": [
+            "12",
+            "13"
+          ]
+        },
+        {
+          "name": "网络与服务",
+          "ids": [
+            "14",
+            "15"
+          ]
+        },
+        {
+          "name": "运维进阶",
+          "ids": [
+            "16",
+            "17"
+          ]
+        },
+        {
+          "name": "原理与实战",
+          "ids": [
+            "18",
+            "19",
+            "20"
+          ]
+        }
+      ],
+      "chapters": [
+        {
+          "id": "01",
+          "file": "01-overview.md",
+          "title": "认识 Linux",
+          "desc": "Linux 是内核，不是发行版。这一章讲清内核与发行版的关系、整体架构、发行版怎么选，以及学习路径。",
+          "level": "入门",
+          "minutes": 14,
+          "tags": [
+            "概念",
+            "内核",
+            "选型"
+          ]
+        },
+        {
+          "id": "02",
+          "file": "02-install.md",
+          "title": "环境搭建",
+          "desc": "云服务器、虚拟机、WSL2、Docker 四种上手方式；分区方案、防火墙与第一次登录的安全配置。",
+          "level": "入门",
+          "minutes": 16,
+          "tags": [
+            "安装",
+            "WSL",
+            "虚拟机"
+          ]
+        },
+        {
+          "id": "03",
+          "file": "03-filesystem.md",
+          "title": "文件系统与目录结构",
+          "desc": "FHS 目录规范、挂载、硬链接与软链接、inode、ext4 与 XFS、查看磁盘与处理 inode 耗尽。",
+          "level": "基础",
+          "minutes": 22,
+          "tags": [
+            "FHS",
+            "挂载",
+            "inode"
+          ]
+        },
+        {
+          "id": "04",
+          "file": "04-commands.md",
+          "title": "核心命令",
+          "desc": "文件、文本、查找、压缩、进程、网络六大类命令，按「解决什么问题」组织，附最常用的组合技。",
+          "level": "基础",
+          "minutes": 26,
+          "tags": [
+            "find",
+            "grep",
+            "tar",
+            "ss"
+          ]
+        },
+        {
+          "id": "05",
+          "file": "05-shell.md",
+          "title": "Shell 编程",
+          "desc": "变量与引号、管道与重定向、条件与循环、函数、set -euo pipefail、safe 脚本模板与调试技巧。",
+          "level": "核心",
+          "minutes": 26,
+          "tags": [
+            "bash",
+            "脚本",
+            "重定向"
+          ]
+        },
+        {
+          "id": "06",
+          "file": "06-permissions.md",
+          "title": "用户与权限",
+          "desc": "用户与组、rwx 的三重含义、特殊权限位、ACL、umask、sudo 配置，以及文件被删却空间没释放的经典问题。",
+          "level": "核心",
+          "minutes": 22,
+          "tags": [
+            "权限",
+            "ACL",
+            "sudo"
+          ]
+        },
+        {
+          "id": "07",
+          "file": "07-text.md",
+          "title": "文本处理三剑客",
+          "desc": "grep、sed、awk 的完整用法与正则表达式，配合 sort / uniq / cut / xargs 处理日志与数据。",
+          "level": "核心",
+          "minutes": 24,
+          "tags": [
+            "grep",
+            "sed",
+            "awk",
+            "正则"
+          ]
+        },
+        {
+          "id": "08",
+          "file": "08-process.md",
+          "title": "进程与信号",
+          "desc": "进程状态、父子关系、信号处理、前台后台与作业控制、守护进程、nohup 与 systemd 的服务化。",
+          "level": "核心",
+          "minutes": 22,
+          "tags": [
+            "进程",
+            "信号",
+            "systemd"
+          ]
+        },
+        {
+          "id": "09",
+          "file": "09-package.md",
+          "title": "软件包与仓库",
+          "desc": "apt 与 dnf 的日常用法、仓库配置、dpkg/rpm 底层操作、版本锁定、离线安装与从源码编译。",
+          "level": "基础",
+          "minutes": 20,
+          "tags": [
+            "apt",
+            "dnf",
+            "编译"
+          ]
+        },
+        {
+          "id": "10",
+          "file": "10-systemd.md",
+          "title": "systemd 与启动",
+          "desc": "unit 类型、编写服务单元、日志 journald、定时器替代 cron、target 与开机排障。",
+          "level": "进阶",
+          "minutes": 24,
+          "tags": [
+            "systemd",
+            "journald",
+            "timer"
+          ]
+        },
+        {
+          "id": "11",
+          "file": "11-storage.md",
+          "title": "磁盘与存储",
+          "desc": "分区表、LVM、RAID、文件系统创建与修复、swap、fstab 与自动挂载、磁盘空间排查。",
+          "level": "进阶",
+          "minutes": 24,
+          "tags": [
+            "LVM",
+            "RAID",
+            "fstab"
+          ]
+        },
+        {
+          "id": "12",
+          "file": "12-syscalls.md",
+          "title": "系统调用与 /proc",
+          "desc": "用户态与内核态、常见系统调用、文件描述符、/proc 与 /sys 的用途，以及命令背后到底调用了什么。",
+          "level": "进阶",
+          "minutes": 22,
+          "tags": [
+            "系统调用",
+            "fd",
+            "proc"
+          ]
+        },
+        {
+          "id": "13",
+          "file": "13-memory.md",
+          "title": "内存管理",
+          "desc": "虚拟内存、页表与缺页、swap 与 OOM Killer、free 的 buff/cache、cgroup 内存限制与排查。",
+          "level": "进阶",
+          "minutes": 24,
+          "tags": [
+            "虚拟内存",
+            "OOM",
+            "cgroup"
+          ]
+        },
+        {
+          "id": "14",
+          "file": "14-networking.md",
+          "title": "网络配置与诊断",
+          "desc": "IP 与路由、DNS、ip 命令、防火墙（ufw/firewalld/nftables）、抓包与分层排查网络问题。",
+          "level": "进阶",
+          "minutes": 26,
+          "tags": [
+            "ip",
+            "防火墙",
+            "tcpdump"
+          ]
+        },
+        {
+          "id": "15",
+          "file": "15-ssh.md",
+          "title": "SSH 与远程管理",
+          "desc": "密钥认证、ssh_config 别名、端口转发与跳板、scp 与 rsync、免密编排与安全加固。",
+          "level": "核心",
+          "minutes": 20,
+          "tags": [
+            "SSH",
+            "rsync",
+            "隧道"
+          ]
+        },
+        {
+          "id": "16",
+          "file": "16-performance.md",
+          "title": "性能分析",
+          "desc": "负载与 CPU、内存、磁盘 IO、网络的观测方法：top、vmstat、iostat、sar、pidstat 的读法与瓶颈定位。",
+          "level": "工程",
+          "minutes": 26,
+          "tags": [
+            "iostat",
+            "sar",
+            "瓶颈"
+          ]
+        },
+        {
+          "id": "17",
+          "file": "17-logs.md",
+          "title": "日志与故障排查",
+          "desc": "日志体系与轮转、按「现象」组织的排查手册、内核 panic 与 dmesg、启动失败的恢复流程。",
+          "level": "工程",
+          "minutes": 22,
+          "tags": [
+            "日志",
+            "排障",
+            "dmesg"
+          ]
+        },
+        {
+          "id": "18",
+          "file": "18-kernel.md",
+          "title": "内核与启动流程",
+          "desc": "从 BIOS/UEFI 到 systemd 的启动顺序、GRUB 配置、内核模块、sysctl 调优与内核参数怎么看。",
+          "level": "进阶",
+          "minutes": 24,
+          "tags": [
+            "内核",
+            "GRUB",
+            "sysctl"
+          ]
+        },
+        {
+          "id": "19",
+          "file": "19-security.md",
+          "title": "安全加固与容器",
+          "desc": "最小权限、SSH 加固、SELinux/AppArmor、审计 auditd、容器与 namespace/cgroup，以及基线检查清单。",
+          "level": "工程",
+          "minutes": 24,
+          "tags": [
+            "安全",
+            "SELinux",
+            "容器"
+          ]
+        },
+        {
+          "id": "20",
+          "file": "20-pitfalls.md",
+          "title": "避坑、面试与速查",
+          "desc": "20 个高频坑、精选面试题和一页纸速查表，用来查漏补缺和面试前快速回顾。",
+          "level": "实战",
+          "minutes": 20,
+          "tags": [
+            "踩坑",
+            "面试",
+            "速查"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "docker",
+      "mark": "Dk",
+      "title": "Docker 学习手册",
+      "subtitle": "从镜像到生产集群的容器化实践",
+      "version": "Docker Engine 29",
+      "updated": "2026-12",
+      "category": "infra",
+      "categoryTitle": "系统与基础设施",
+      "groups": [
+        {
+          "name": "起步",
+          "ids": [
+            "01",
+            "02",
+            "03"
+          ]
+        },
+        {
+          "name": "镜像与容器",
+          "ids": [
+            "04",
+            "05",
+            "06",
+            "07"
+          ]
+        },
+        {
+          "name": "数据与网络",
+          "ids": [
+            "08",
+            "09"
+          ]
+        },
+        {
+          "name": "编排与平台",
+          "ids": [
+            "10",
+            "11",
+            "12"
+          ]
+        },
+        {
+          "name": "进阶能力",
+          "ids": [
+            "13",
+            "14"
+          ]
+        },
+        {
+          "name": "工程与运维",
+          "ids": [
+            "15",
+            "16",
+            "17"
+          ]
+        },
+        {
+          "name": "实战",
+          "ids": [
+            "18",
+            "19",
+            "20"
+          ]
+        }
+      ],
+      "chapters": [
+        {
+          "id": "01",
+          "file": "01-overview.md",
+          "title": "认识容器与 Docker",
+          "desc": "容器不是轻量虚拟机。这一章讲清容器化的本质、镜像与容器的关系、Docker 的整体架构，以及它和虚拟机、Podman、K8s 的边界。",
+          "level": "入门",
+          "minutes": 14,
+          "tags": [
+            "概念",
+            "架构",
+            "选型"
+          ]
+        },
+        {
+          "id": "02",
+          "file": "02-install.md",
+          "title": "安装与配置",
+          "desc": "Engine、Desktop、CoreOS 系发行版三种装法；国内镜像加速、非 root 使用、配置 daemon.json 与存储驱动选择。",
+          "level": "入门",
+          "minutes": 16,
+          "tags": [
+            "安装",
+            "镜像加速",
+            "daemon.json"
+          ]
+        },
+        {
+          "id": "03",
+          "file": "03-image.md",
+          "title": "镜像与分层",
+          "desc": "镜像是只读层叠起来的，构建缓存、联合文件系统、镜像体积与安全都从这里出发。还要讲清 tag、digest 与镜像仓库。",
+          "level": "核心",
+          "minutes": 22,
+          "tags": [
+            "镜像",
+            "分层",
+            "仓库"
+          ]
+        },
+        {
+          "id": "04",
+          "file": "04-container.md",
+          "title": "容器与生命周期",
+          "desc": "run/start/stop/rm 的完整流程、主进程模型、退出码、健康检查与重启策略，以及 inspect、logs、stats 这些日常排查手段。",
+          "level": "核心",
+          "minutes": 24,
+          "tags": [
+            "容器",
+            "生命周期",
+            "排查"
+          ]
+        },
+        {
+          "id": "05",
+          "file": "05-dockerfile.md",
+          "title": "Dockerfile 编写",
+          "desc": "每条指令的语义与坑、多阶段构建、跨平台构建、层缓存优化，以及一份能直接用的生产级 Dockerfile 模板。",
+          "level": "核心",
+          "minutes": 28,
+          "tags": [
+            "Dockerfile",
+            "多阶段",
+            "缓存"
+          ]
+        },
+        {
+          "id": "06",
+          "file": "06-buildkit.md",
+          "title": "BuildKit 与高级构建",
+          "desc": "BuildKit 的构建器与输出、--mount 缓存、跨平台 buildx、多架构镜像、并行构建与构建参数，把构建速度和一致性一起解决。",
+          "level": "进阶",
+          "minutes": 22,
+          "tags": [
+            "BuildKit",
+            "buildx",
+            "多架构"
+          ]
+        },
+        {
+          "id": "07",
+          "file": "07-registry.md",
+          "title": "镜像仓库与分发",
+          "desc": "Docker Hub、Harbor 与云厂商仓库的取舍；tag 与 digest 的区别、私有仓库部署、镜像签名与供应链安全。",
+          "level": "进阶",
+          "minutes": 20,
+          "tags": [
+            "Registry",
+            "Harbor",
+            "签名"
+          ]
+        },
+        {
+          "id": "08",
+          "file": "08-storage.md",
+          "title": "数据持久化",
+          "desc": "volume、bind mount、tmpfs 三种挂载的取舍，数据卷生命周期、备份恢复、权限问题与「删了容器数据去哪了」。",
+          "level": "核心",
+          "minutes": 22,
+          "tags": [
+            "Volume",
+            "挂载",
+            "备份"
+          ]
+        },
+        {
+          "id": "09",
+          "file": "09-network.md",
+          "title": "网络与通信",
+          "desc": "bridge/host/overlay/macvlan 网络模型、端口发布、容器间 DNS 解析、自定义网络与常见连通性问题排查。",
+          "level": "核心",
+          "minutes": 24,
+          "tags": [
+            "网络",
+            "DNS",
+            "排查"
+          ]
+        },
+        {
+          "id": "10",
+          "file": "10-compose.md",
+          "title": "Docker Compose",
+          "desc": "用一份声明式文件描述多容器应用：服务、依赖、健康检查、环境变量、profiles、覆盖文件与生产用法。",
+          "level": "核心",
+          "minutes": 26,
+          "tags": [
+            "Compose",
+            "编排",
+            "开发环境"
+          ]
+        },
+        {
+          "id": "11",
+          "file": "11-swarm.md",
+          "title": "Swarm 集群",
+          "desc": "为中小团队准备的集群模式：节点与角色、service 与副本、overlay 网络与 secret，以及它和 K8s 的边界。",
+          "level": "进阶",
+          "minutes": 20,
+          "tags": [
+            "Swarm",
+            "集群",
+            "副本"
+          ]
+        },
+        {
+          "id": "12",
+          "file": "12-kubernetes.md",
+          "title": "从 Docker 到 Kubernetes",
+          "desc": "K8s 里的 Pod、Deployment、Service 与 Docker 概念的对应关系，从 compose 迁移的思路，以及何时该用 K8s。",
+          "level": "进阶",
+          "minutes": 24,
+          "tags": [
+            "K8s",
+            "迁移",
+            "对比"
+          ]
+        },
+        {
+          "id": "13",
+          "file": "13-security.md",
+          "title": "容器安全",
+          "desc": "最小权限、capabilities、只读根文件系统、seccomp、镜像扫描与供应链、逃逸风险与生产环境的安全基线。",
+          "level": "进阶",
+          "minutes": 24,
+          "tags": [
+            "安全",
+            "capabilities",
+            "扫描"
+          ]
+        },
+        {
+          "id": "14",
+          "file": "14-observability.md",
+          "title": "日志、监控与调试",
+          "desc": "日志驱动与集中采集、指标与 cAdvisor/Prometheus、容器内调试工具、进入容器排障的正确方式。",
+          "level": "工程",
+          "minutes": 22,
+          "tags": [
+            "日志",
+            "监控",
+            "调试"
+          ]
+        },
+        {
+          "id": "15",
+          "file": "15-performance.md",
+          "title": "资源限制与性能",
+          "desc": "CPU 配额与权重、内存上限与 OOM、BLKIO 与 pids 限制、资源核算，以及「容器为什么比裸机慢」的答案。",
+          "level": "工程",
+          "minutes": 20,
+          "tags": [
+            "cgroups",
+            "资源限制",
+            "性能"
+          ]
+        },
+        {
+          "id": "16",
+          "file": "16-ci-cd.md",
+          "title": "CI/CD 与镜像流水线",
+          "desc": "从提交到上线的镜像流水线：分层缓存、多阶段、构建参数、推送与版本、GitOps 部署与回滚。",
+          "level": "工程",
+          "minutes": 22,
+          "tags": [
+            "CI/CD",
+            "流水线",
+            "回滚"
+          ]
+        },
+        {
+          "id": "17",
+          "file": "17-production.md",
+          "title": "生产化实践",
+          "desc": "容器的十二条规范、基础镜像选型、时区与信号处理、优雅退出、健康检查、镜像瘦身与升级策略。",
+          "level": "工程",
+          "minutes": 24,
+          "tags": [
+            "生产",
+            "规范",
+            "瘦身"
+          ]
+        },
+        {
+          "id": "18",
+          "file": "18-troubleshooting.md",
+          "title": "故障排查手册",
+          "desc": "按「现象」组织的排查流程：起不来、连不上、磁盘满、CPU 打满、内存 OOM、网络不通、构建失败。",
+          "level": "实战",
+          "minutes": 24,
+          "tags": [
+            "排障",
+            "现象",
+            "流程"
+          ]
+        },
+        {
+          "id": "19",
+          "file": "19-ecosystem.md",
+          "title": "生态与替代方案",
+          "desc": "Podman、containerd、nerdctl、K3s、Dev Containers、Kaniko、Buildah，以及 Docker 生态在 2026 年的位置。",
+          "level": "进阶",
+          "minutes": 20,
+          "tags": [
+            "Podman",
+            "生态",
+            "选型"
+          ]
+        },
+        {
+          "id": "20",
+          "file": "20-pitfalls.md",
+          "title": "避坑、面试与速查",
+          "desc": "20 个高频坑、精选面试题和一页纸速查表，用来查漏补缺和面试前快速回顾。",
+          "level": "实战",
+          "minutes": 20,
+          "tags": [
+            "踩坑",
+            "面试",
+            "速查"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hongji",
+      "mark": "HJ",
+      "title": "红极客栈实战",
+      "subtitle": "从课程内容、判题、安装包到故障排查",
+      "version": "v0.8 / W15",
+      "updated": "2026-12",
+      "category": "app",
+      "categoryTitle": "红极客栈",
+      "groups": [
+        {
+          "name": "项目与内容",
+          "ids": [
+            "01",
+            "02"
+          ]
+        },
+        {
+          "name": "运行时与数据",
+          "ids": [
+            "03",
+            "04",
+            "05",
+            "06"
+          ]
+        },
+        {
+          "name": "交付与排错",
+          "ids": [
+            "07",
+            "08"
+          ]
+        }
+      ],
+      "chapters": [
+        {
+          "id": "01",
+          "file": "01-overview.md",
+          "title": "项目全景与版本",
+          "desc": "红极客栈是什么、当前版本包含什么、仓库如何组织，以及 v0.7 到 v0.8 的关键变化。",
+          "level": "概览",
+          "minutes": 8,
+          "tags": [
+            "项目",
+            "版本",
+            "目录"
+          ]
+        },
+        {
+          "id": "02",
+          "file": "02-course-v8.md",
+          "title": "v0.8 课程与学习路径",
+          "desc": "3 章 60 关长课的结构、53.4 万字与 77 幅图的来源、旧关退役规则、阅读时长与关卡 id。",
+          "level": "内容",
+          "minutes": 12,
+          "tags": [
+            "课程",
+            "长课",
+            "迁移"
+          ]
+        },
+        {
+          "id": "03",
+          "file": "03-installer-runtime.md",
+          "title": "安装包与内置运行时",
+          "desc": "v0.8.0 安装包的组成、Python/Node 运行时与第三方库、构建命令，以及为什么目标机器不需要预装环境。",
+          "level": "交付",
+          "minutes": 10,
+          "tags": [
+            "安装包",
+            "Python",
+            "Node"
+          ]
+        },
+        {
+          "id": "04",
+          "file": "04-judge-lab.md",
+          "title": "判题与实验室链路",
+          "desc": "C 的 Docker→本机 gcc 降级、Python/Node 的本机执行、5 秒超时与 64 KB 截断、WebView2 降级和冒烟断言。",
+          "level": "运行时",
+          "minutes": 12,
+          "tags": [
+            "判题",
+            "实验室",
+            "Docker"
+          ]
+        },
+        {
+          "id": "05",
+          "file": "05-database-migration.md",
+          "title": "数据库与内容迁移",
+          "desc": "SQLite 表结构、SeedContent.Version、旧短关 retired、progress 保留、首启库生成与 HONGJI_DB_PATH。",
+          "level": "数据",
+          "minutes": 10,
+          "tags": [
+            "SQLite",
+            "迁移",
+            "首启库"
+          ]
+        },
+        {
+          "id": "06",
+          "file": "06-content-studio.md",
+          "title": "内容工作台与 AI 生成",
+          "desc": "本机 127.0.0.1:8080 工作台、DeepSeek 生成、闸 1 机器质检、人工终审与自检命令。",
+          "level": "内容生产",
+          "minutes": 8,
+          "tags": [
+            "工作台",
+            "DeepSeek",
+            "终审"
+          ]
+        },
+        {
+          "id": "07",
+          "file": "07-troubleshooting.md",
+          "title": "常见故障与排错",
+          "desc": "WebView2 0x8000FFFF、Docker 权限、Python 包缺失、安装器 BOM、日志位置、数据库路径与长课渲染超时。",
+          "level": "排错",
+          "minutes": 12,
+          "tags": [
+            "排错",
+            "日志",
+            "环境"
+          ]
+        },
+        {
+          "id": "08",
+          "file": "08-release-acceptance.md",
+          "title": "发布与验收",
+          "desc": "从 build.cmd 到安装包、冒烟、内容工作台自检和 14 天验收清单；发布前检查项与已知边界。",
+          "level": "交付",
+          "minutes": 10,
+          "tags": [
+            "发布",
+            "冒烟",
+            "验收"
+          ]
+        }
+      ]
+    }
+  ]
+}

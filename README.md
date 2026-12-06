@@ -20,11 +20,12 @@
 | W7–W8 产出 30 关 | ✅ 内容完成：**30/30 关全部 `approved`**（闸 1 16/16 + 人工终审），`smoke approved=30`；下一步 W9–W12（30 题、判题、提示、安装包） |
 | W9 题库 30 题 | ✅ 完成：**原创 18 + 改编 12**，150 个用例（52 个边界）、每题 4 级提示、改编题标注原题链接；判题自检 **正解 30/30 · 错解 30/30 · 误判 0**，`smoke problems-page count=30`、`SMOKE PASS` |
 | W10 提示 / 专题 / 错题入口 | ✅ 完成：题集按 **13 个专题**分组；题目详情 **4 级提示逐级解锁**；今日页最近错题可点进题目详情；改编题详情显示原题外链；`smoke problem-hints hints=4 revealed=4`、`wrong-list nonempty=1 clickable=1`、`origin=ok`、`SMOKE PASS` |
-| W11 安装包 | ✅ 完成：单文件安装器（.NET Framework 4.8 壳，Win10/11 自带）；W14 重打为 v0.7.0（154.7 MB），**最终包见 W15：v0.8.0（186.5 MB）**；安装/卸载/首启冒烟全通过，构建脚本 `installer\build-setup.cmd`，14 天验收清单见 `docs/验收清单-14天.md` |
+| W11 安装包 | ✅ 完成：单文件安装器（.NET Framework 4.8 壳，Win10/11 自带）；W14 重打为 v0.7.0（154.7 MB），**最终包见 W16：v0.9.0（187.9 MB，含知识库）**；安装/卸载/首启冒烟全通过，构建脚本 `installer\build-setup.cmd`，14 天验收清单见 `docs/验收清单-14天.md` |
 | W12 设置页 / 打磨 | ✅ 完成：「我的」页接通 **Markdown 导出**（概览/关卡/题目/最近提交/14 天使用）、**本地统计开关**（关闭后不写每日统计）、**清空学习进度**（内容保留）、模型配置状态（只显示环境变量是否配置，不保存密钥）；冒烟 `profile-smoke export=ok stats-toggle=True`、`SMOKE PASS`；14 天真实使用验收待按清单执行 |
 | W13 Python 轨道 | ✅ 完成：**内置 Python 3.12.10 + pandas 3.1.0 + FastAPI 0.165.0**（安装包随附，干净 Windows 免装 Python）；**Python 章 15 关 + Python 15 题**（75 用例、30 条官方来源、4 级提示），题集/学习路径扩到 **45 题 / 45 关 / 3 章**（W14 再扩到 60/60/4）；判题 `python-selftest total=15 ref=15 wrong=15 misjudged=0`、`python-levels total=15 passed=15`、`SMOKE PASS` |
 | W14 JavaScript 轨道 | ✅ 完成：**内置 Node.js v26.11.1**（安装包随附，干净 Windows 免装 Node）；**JavaScript 章 15 关 + JavaScript 15 题**（75 用例、30 条 MDN/Node 官方来源、4 级提示），题集/学习路径扩到 **60 题 / 60 关 / 4 章**；判题 `js-selftest total=15 ref=15 wrong=15 misjudged=0 mode=node`、`node-levels total=15 passed=15`、`problems-page count=60 c=30 py=15 js=15`、`SMOKE PASS`（W15 已把学习路径重建为 3 章 60 关长课，见下行） |
 | W15 v0.8 课程重建 | ✅ 完成：学习路径重建为 **3 章 / 60 关长课**（C / Python / JavaScript 各 20 关，正文 **53.4 万字**；每关含导读、可运行动手实验、2 条官方来源、1 幅漫画，17 关另有概念图解，共 **77 幅原创 PNG**）；旧 60 短关标记 `retired`（不删、进度保留）；阅读器新增表格 / 提示框 / 图片 / 有序与嵌套列表；内置 **Python 第三方库**（requests / SQLAlchemy / Flask / pytest / bs4 / rich）与 **Node 第三方库**（express / lodash / zod / react / vue / typescript）；安装包 **v0.8.0（186.5 MB，SHA256 `F5D5750C…`）**，干净首启 60 关长课 / 60 题 / 300 用例 / 240 提示 / 0 进度，装后冒烟 `course-levels 60/60`、`course-page images=2/2`、`SMOKE PASS`；详见 [v0.8 课程重建](docs/v0.8-课程重建.md) |
+| W16 知识库 | ✅ 完成：应用内新增「知识库」页，导入 fstudy 的 **12 本技术手册 + 1 本《红极客栈实战》**，共 **13 本 / 244 章 / 2.79 MB**；左侧书目与章节、右侧正文的 **H2 小节均为可折叠大标题**（第一本书/第一小节默认展开，内容按需渲染）；第 13 本是新写的 8 章项目实战（课程、安装包、判题、迁移、排错、验收）；随安装包离线分发，冒烟 `books=13 chapters=244 collapsed=True`、`SMOKE PASS`；安装包 **v0.9.0（187.9 MB，SHA256 `80A65A88…`）**；详见 [知识库](docs/知识库.md) |
 
 ## 文档
 
@@ -37,6 +38,7 @@
 | [M0 实测记录](docs/需求文档-v0.6.md) | 见 v0.6 第 11.7 节（5 条） |
 | [14 天验收清单](docs/验收清单-14天.md) | v0.8 验收：安装、长课阅读、内置库、每日使用记录、每周检查点、已知边界 |
 | [v0.8 课程重建](docs/v0.8-课程重建.md) | **当前课程口径**：60 长课清单、77 幅图、内置第三方库、v0.7 规格差异、安装包验收证据 |
+| [知识库](docs/知识库.md) | **v0.9**：13 本 / 244 章、书目/章节/小节折叠、数据格式、扩写与打包方法 |
 | [Python 轨道 15 关 15 题](docs/Python-15关15题.md) | **历史**（W13 短关）：v0.8 已重建为 20 关长课 |
 | [JavaScript 轨道 15 关 15 题](docs/JavaScript-15关15题.md) | **历史**（W14 短关）：v0.8 已重建为 20 关长课 |
 
@@ -62,6 +64,8 @@ study_concer/
 └─ .tools/                  .NET SDK + 离线 NuGet 源（gitignore，不入库）
 ```
 
+> 知识库书稿在 `apps/desktop-win/wwwroot/kb/`（13 本 / 244 章，随程序发布）；生成脚本在 `.dsh/kb-build/`（gitignored）。
+
 ## 快速开始
 
 ```cmd
@@ -73,14 +77,14 @@ build.cmd        :: 首次约 1–2 分钟（自包含发布 + 复制 python\ / 
 run.cmd          :: 启动
 ```
 
-安装包（W15，v0.8.0，self-contained 单文件，Win10/11 自带 .NET Framework；内置 Python + 常用第三方库、Node.js + express/vue/react 等）：
+安装包（W16，v0.9.0，self-contained 单文件，Win10/11 自带 .NET Framework；内置 13 本知识库、Python + 常用第三方库、Node.js + express/vue/react 等）：
 
 ```cmd
 :: 构建（需要 .tools 里的 .NET SDK + Node 22.5+）
 apps\desktop-win\installer\build-setup.cmd
-:: → apps\desktop-win\installer\dist\HongJiInn-Setup-v0.8.0.exe
+:: → apps\desktop-win\installer\dist\HongJiInn-Setup-v0.9.0.exe
 :: 双击安装到 %LOCALAPPDATA%\HongJiInn\app，首启写入 60 关长课 + 60 题内容库（含 77 幅漫画/图解与内置运行时）
-:: 186.5 MB（195,597,824 字节），SHA256 F5D5750CFFE6617CE9B2A5B3D5DC87A18A346B6096F73E1937687711784AA417
+:: 187.9 MB（197,000,192 字节），SHA256 80A65A883B54581511D2C173AFA70D006209FB07499C0B7264532354FB3766F5
 ```
 
 内容工作台（W6，开发用，需要 Node.js 22.5+）：
@@ -131,7 +135,7 @@ m0\a1-juejin-collector\README.md   :: 掘金可得性结论与脚本
 - v0.8 课程：[docs/v0.8-课程重建.md](docs/v0.8-课程重建.md)；3 章 60 关长课（`v8.c.01`–`v8.js.20`）、正文 53.4 万字、77 幅原创 PNG、旧 60 短关退役保留；内置库与迁移细节见该文档
 - W13 / W14 的 [Python 15 关](docs/Python-15关15题.md) / [JavaScript 15 关](docs/JavaScript-15关15题.md) 文档为**历史**：对应关卡已 `retired`，当前学习路径以 v0.8 长课为准
 - W12 设置页：导出写到 `%LOCALAPPDATA%\HongJiInn\export\hongji-*.md`；清空进度只删 `progress_*` / `submission` / `daily_usage`，60 关长课与 60 题内容保留；统计开关存 `setting.stats_enabled`
-- v0.8 安装包产物：`apps\desktop-win\installer\dist\HongJiInn-Setup-v0.8.0.exe`（186.5 MB / 195,597,824 字节，SHA256 `F5D5750C…`，gitignored，`installer\build-setup.cmd` 可复现；首启库 60 长课 / 60 题 / 300 用例 / 240 提示 / 0 进度；装后冒烟 `SMOKE PASS`）
+- v0.9 安装包产物：`apps\desktop-win\installer\dist\HongJiInn-Setup-v0.9.0.exe`（187.9 MB / 197,000,192 字节，SHA256 `80A65A88…`，gitignored，`installer\build-setup.cmd` 可复现；首启库 60 长课 / 60 题 / 300 用例 / 240 提示 / 0 进度 + 知识库 13 本 / 244 章；装后冒烟 `SMOKE PASS`）
 
 ## W9 题库（30 题）明细
 

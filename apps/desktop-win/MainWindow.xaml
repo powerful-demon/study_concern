@@ -59,6 +59,16 @@
                                   FontFamily="Segoe MDL2 Assets" />
                     </Button>
                 </Grid>
+                <Grid x:Name="NavKnowledgeItem" Height="40">
+                    <Border x:Name="NavKnowledgeIndicator" Width="2" HorizontalAlignment="Left"
+                            Background="{StaticResource AccentBrush}" Opacity="0" />
+                    <Button x:Name="NavKnowledgeButton" Tag="kb" Style="{StaticResource RailButtonStyle}"
+                            HorizontalAlignment="Center" Click="Nav_Click" ToolTipService.ToolTip="知识库"
+                            AutomationProperties.AutomationId="NavKnowledge">
+                        <FontIcon x:Name="NavKnowledgeIcon" Glyph="&#xE8A5;" FontSize="17"
+                                  FontFamily="Segoe MDL2 Assets" />
+                    </Button>
+                </Grid>
                 <Grid x:Name="NavLabItem" Height="40">
                     <Border x:Name="NavLabIndicator" Width="2" HorizontalAlignment="Left"
                             Background="{StaticResource AccentBrush}" Opacity="0" />

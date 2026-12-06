@@ -1,8 +1,8 @@
-﻿# 红极客栈 v0.8 安装包构建
+﻿# 红极客栈 v0.9 安装包构建
 #
-# 产物：installer\dist\HongJiInn-Setup-v0.8.0.exe
+# 产物：installer\dist\HongJiInn-Setup-v0.9.0.exe
 #   - 单文件 exe（.NET Framework 4.8 csc 编译，Win10/11 自带 Framework，不需要预装 .NET 8）
-#   - 内嵌桌面端发布产物 + 首启内容库（3 章 / 60 关长课 approved + 60 题 + 77 幅漫画/图解）+ 内置 Python / Node.js + 第三方库
+#   - 内嵌桌面端发布产物 + 首启内容库（3 章 / 60 关长课 approved + 60 题 + 77 幅漫画/图解 + 13 本知识库）+ 内置 Python / Node.js + 第三方库
 #
 # 依赖：仓库根 .tools 下的 .NET SDK、Node.js 22.5+（node:sqlite）、Windows PowerShell。
 # 用法：双击 build-setup.cmd，或
@@ -132,7 +132,7 @@ $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 if (-not (Test-Path $csc)) { throw "missing csc.exe: $csc" }
 $dist = Join-Path $PSScriptRootPath 'dist'
 if (-not (Test-Path $dist)) { New-Item -ItemType Directory $dist | Out-Null }
-$target = Join-Path $dist 'HongJiInn-Setup-v0.8.0.exe'
+$target = Join-Path $dist 'HongJiInn-Setup-v0.9.0.exe'
 if (Test-Path $target) { Remove-Item $target -Force }
 $source = Join-Path $PSScriptRootPath 'src\HongJiInn.Setup.cs'
 & $csc /nologo /target:exe /platform:anycpu /optimize+ "/out:$target" `
@@ -145,7 +145,7 @@ if (-not (Test-Path $target)) { throw "setup exe missing: $target" }
 Write-Host '[5/5] 计算校验和并清理临时文件…'
 $hash = (Get-FileHash $target -Algorithm SHA256).Hash
 $size = (Get-Item $target).Length
-"$hash  HongJiInn-Setup-v0.8.0.exe" | Set-Content (Join-Path $dist 'SHA256SUMS.txt') -Encoding ASCII
+"$hash  HongJiInn-Setup-v0.9.0.exe" | Set-Content (Join-Path $dist 'SHA256SUMS.txt') -Encoding ASCII
 Remove-Item $stage -Recurse -Force
 Remove-Item $payload -Force
 

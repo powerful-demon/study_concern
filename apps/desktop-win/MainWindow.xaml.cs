@@ -22,6 +22,7 @@ public sealed partial class MainWindow : Window
 
         _nav["today"] = (NavTodayIndicator, NavTodayIcon, NavTodayButton);
         _nav["learn"] = (NavLearnIndicator, NavLearnIcon, NavLearnButton);
+        _nav["kb"] = (NavKnowledgeIndicator, NavKnowledgeIcon, NavKnowledgeButton);
         _nav["lab"] = (NavLabIndicator, NavLabIcon, NavLabButton);
         _nav["problems"] = (NavProblemsIndicator, NavProblemsIcon, NavProblemsButton);
         _nav["profile"] = (NavProfileIndicator, NavProfileIcon, NavProfileButton);
@@ -35,7 +36,7 @@ public sealed partial class MainWindow : Window
         RefreshStatusCounts();
         _ = RefreshJudgeEnvironmentAsync();
 
-        // 无头冒烟测试：五个导航页 + 学习路径 + 关卡阅读器，记录结果后退出（供构建后自动验证）
+        // 无头冒烟测试：导航页 + 学习路径 + 知识库 + 关卡阅读器，记录结果后退出（供构建后自动验证）
         if (Environment.GetEnvironmentVariable("HONGJI_SMOKE") == "1")
         {
             DispatcherQueue.TryEnqueue(RunSmokeTest);
@@ -62,6 +63,7 @@ public sealed partial class MainWindow : Window
         {
             "today" => typeof(TodayPage),
             "learn" => typeof(LearnPage),
+            "kb" => typeof(KnowledgePage),
             "lab" => typeof(LabPage),
             "problems" => typeof(ProblemsPage),
             "profile" => typeof(ProfilePage),
@@ -89,6 +91,7 @@ public sealed partial class MainWindow : Window
         var page = e.SourcePageType;
         if (page == typeof(TodayPage)) SetContext("今日", "today");
         else if (page == typeof(LearnPage)) SetContext("学习", "learn");
+        else if (page == typeof(KnowledgePage)) SetContext("知识库", "kb");
         else if (page == typeof(LabPage)) SetContext("实验室", "lab");
         else if (page == typeof(ProblemsPage)) SetContext("题集", "problems");
         else if (page == typeof(ProfilePage)) SetContext("我的", "profile");
@@ -169,7 +172,7 @@ public sealed partial class MainWindow : Window
         await Task.Delay(800); // 等首页 Loaded 完成，确保数据层被真正调用
         var failed = 0;
 
-        foreach (var tag in new[] { "today", "learn", "lab", "problems", "profile" })
+        foreach (var tag in new[] { "today", "learn", "kb", "lab", "problems", "profile" })
         {
             try
             {
@@ -184,6 +187,14 @@ public sealed partial class MainWindow : Window
                 {
                     Logging.Write("run.log", $"smoke learn-page {learn.SmokeSummary}");
                     if (!learn.SmokeOk) failed++;
+                }
+
+                // 知识库：13 本手册 / 244 章，书与小节大标题可折叠
+                if (page is KnowledgePage kb)
+                {
+                    kb.RunSmokeChecks();
+                    Logging.Write("run.log", $"smoke kb {kb.SmokeSummary}");
+                    if (!kb.SmokeOk) failed++;
                 }
 
                 // 题集页：W9 验证 30 题 + 每题 ≥5 用例 + 4 级提示 + 改编标注真的从 SQLite 读出来了

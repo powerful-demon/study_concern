@@ -1,4 +1,4 @@
-// 红极客栈 v0.8 安装程序（W15）。
+// 红极客栈 v0.9 安装程序（W16）。
 //
 // 编译方式见 installer\build-setup.ps1：用 Windows 自带的 .NET Framework 4.8 csc 编译，
 // 把 payload.zip 作为嵌入资源打进同一个 exe；Windows 10/11 自带 Framework，目标机器
@@ -26,7 +26,7 @@ namespace HongJiInn.Setup
     {
         private const string AppExeName = "HongJiInn.Desktop.exe";
         private const string PayloadResourceName = "payload.zip";
-        private const string Version = "0.8.0";
+        private const string Version = "0.9.0";
 
         private static int Main(string[] args)
         {
@@ -141,7 +141,7 @@ namespace HongJiInn.Setup
         {
             Console.WriteLine("==============================================");
             Console.WriteLine("  红极客栈 HongJi Inn · v" + Version + " 安装程序");
-            Console.WriteLine("  60 关长课（3 章）· 60 题（C / Python / JavaScript 各 20）· 内置 Python + Node.js + 第三方库 · 本机判题 · 不需要预装 .NET");
+            Console.WriteLine("  60 关长课（3 章）· 60 题 · 知识库 13 本 · 内置 Python + Node.js + 第三方库 · 本机判题 · 不需要预装 .NET");
             Console.WriteLine("==============================================");
             Console.WriteLine();
         }

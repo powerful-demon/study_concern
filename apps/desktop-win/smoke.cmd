@@ -132,6 +132,19 @@ if errorlevel 1 (
   if not defined HONGJI_NOPAUSE pause
   exit /b 1
 )
+rem v0.9: in-app knowledge base (13 books / 244 chapters), book & section headings collapsible.
+findstr /c:"smoke kb books=13 chapters=244" "%RUNLOG%" >nul 2>&1
+if errorlevel 1 (
+  echo [x] knowledge base book/chapter count log missing
+  if not defined HONGJI_NOPAUSE pause
+  exit /b 1
+)
+findstr /c:"collapsed=True" "%RUNLOG%" >nul 2>&1
+if errorlevel 1 (
+  echo [x] knowledge base section collapse log missing
+  if not defined HONGJI_NOPAUSE pause
+  exit /b 1
+)
 findstr /c:"learn-page 3" "%RUNLOG%" >nul 2>&1
 if errorlevel 1 (
   echo [x] 3-chapter learn page log missing
