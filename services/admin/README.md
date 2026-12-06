@@ -18,6 +18,11 @@ W7（进行中）：`c.type-01`「整型的取值范围」已按同一流程终�
 生成 3.0 s、闸 1 16/16（真编译输出逐字一致）、正文 465 字、2 来源 2 claims、相似度 0.4%，
 一次通过；桌面 smoke `approved=3`、`level-reader id=c.type-02 正文=465字 代码=421字 来源=2`。
 
+`c.op-01`「算术运算与取模」：来源 GNU 手册 Division and Remainder + cppreference Arithmetic operators，
+生成 3.9 s、闸 1 16/16、正文 462 字、2 来源 2 claims、相似度 0%；一次通过
+（向零截断、`-16%3=-1`、`16%-3=1`、除零未定义、判偶 `n%2==0`）；桌面 smoke `approved=4`、
+`level-reader id=c.op-01 正文=462字 代码=520字 来源=2`。
+
 ## 启动
 
 需要 **Node.js 22.5+**（用内置 `node:sqlite`，不需要 `npm install`；本机实测 Node 26）。
