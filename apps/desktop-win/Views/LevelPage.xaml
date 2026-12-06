@@ -54,11 +54,25 @@
                         </StackPanel>
                     </Border>
 
+                    <!-- 阅读型关卡提示（无运行示例） -->
+                    <Border x:Name="ReadingBanner" Visibility="Collapsed"
+                            Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource LineBrush}"
+                            BorderThickness="1" CornerRadius="3" Padding="12,10" Margin="0,20,0,0">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <FontIcon Glyph="&#xE8A5;" FontSize="15" Foreground="{StaticResource AccentTextBrush}" />
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="阅读型关卡" FontSize="12" Foreground="{StaticResource TextBrush}" />
+                                <TextBlock Text="本篇来自 fstudy 手册，没有可运行示例。读完正文后点下方「标记已读」即可完成。"
+                                           FontSize="11" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
                     <!-- 正文（Markdown 渲染） -->
                     <StackPanel x:Name="BodyHost" Spacing="8" MaxWidth="620" HorizontalAlignment="Left" Margin="0,24,0,0" />
 
                     <!-- 可运行示例 -->
-                    <Border BorderBrush="{StaticResource LineStrongBrush}" BorderThickness="1" CornerRadius="4"
+                    <Border x:Name="CodeSampleBlock" BorderBrush="{StaticResource LineStrongBrush}" BorderThickness="1" CornerRadius="4"
                             Background="#FF080A0D" Margin="0,24,0,0">
                         <StackPanel>
                             <Grid Height="34" Padding="12,0" Background="#08FFFFFF">

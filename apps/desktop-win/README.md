@@ -1,11 +1,11 @@
 # apps/desktop-win · 红极客栈 Windows 桌面端
 
-W16 进度（v0.9）：今日 / 学习 / 阅读器 / 知识库 / 实验室 / 题集 / 判题结果 / 我的八个页面可用；
+W17 进度（v0.9.1）：今日 / 学习 / 阅读器 / 知识库 / 实验室 / 题集 / 判题结果 / 我的八个页面可用；
 判题服务（W5）与内容工作台入口（W6）已接入；approved 关卡进入学习路径；
-**学习路径 3 章 60 关长课**（C / Python / JavaScript 各 20 关，正文 53.4 万字；每关 1 个可运行动手实验 + 2 条官方来源 + 1 幅漫画，17 关带概念图解，共 77 幅原创 PNG）；旧 60 短关 `retired` 保留、进度不动；
+**学习路径 12 章 236 关**：C / Python / JavaScript 60 关可运行长课 + HTML / Node.js / React / Vue / Next.js / FastAPI / Docker / Linux / Flutter 176 关阅读课；旧 60 短关 `retired` 保留、进度不动；
 **知识库**：13 本手册 / 244 章（fstudy 12 本 + 《红极客栈实战》8 章），左侧书目/章节与右侧 H2 小节均可折叠，内容随包离线；
 题集 **60 题（C 30 + Python 15 + JavaScript 15）**，按 16 个专题分组，题目详情 4 级提示逐级解锁，今日页错题可点进题目详情；
-**安装包**（`installer/dist/HongJiInn-Setup-v0.9.0.exe`）内置 **Python 3.12 + requests/SQLAlchemy/Flask/pytest/bs4/rich 等**与 **Node.js 26 + express/lodash/zod/react/vue/typescript**，可静默安装、写入首启内容库、卸载保留数据；
+**安装包**（`installer/dist/HongJiInn-Setup-v0.9.1.exe`）内置 **Python 3.12 + requests/SQLAlchemy/Flask/pytest/bs4/rich 等**与 **Node.js 26 + express/lodash/zod/react/vue/typescript**，可静默安装、写入首启内容库、卸载保留数据；
 「我的」页接通 Markdown 导出、本地统计开关、清空学习进度（内容保留）与模型配置状态。
 Docker / WebView2 不可用时仍显式降级，界面写明原因。
 
@@ -281,8 +281,18 @@ build.cmd
   `apps\desktop-win\installer\python-runtime\python.exe .dsh\kb-build\build_kb.py`
 - **冒烟**：导航到知识库后检查 13 本 / 244 章、第一本书与第一小节折叠/展开、首节渲染块数；日志行 `smoke kb books=13 chapters=244 sections=6 blocks=4 collapsed=True bookCollapsed=True`，`smoke.cmd` 新增两条 findstr 断言。
 - **实测**：开发冒烟 `smoke kb … SMOKE PASS`；装后冒烟同样通过。知识库页首屏加载约 0.5 s（索引 123 KB，只渲染首节）。
-- **安装包**：`HongJiInn-Setup-v0.9.0.exe` **187.9 MB（197,000,192 字节）**，SHA256 `80A65A883B54581511D2C173AFA70D006209FB07499C0B7264532354FB3766F5`；payload 11,877 文件；干净安装 11,877 文件 / 536.8 MB，知识库 245 文件 / 2.79 MB；装后冒烟含 `smoke kb books=13 chapters=244 … collapsed=True bookCollapsed=True`。
+- **安装包**：`HongJiInn-Setup-v0.9.1.exe` **189.4 MB（198,642,176 字节）**，SHA256 `9F7E481E5DABF2DF99002AC600FF54187BFC64E8D05899E937E6C6F65EE7A725`；payload 11,877 文件；干净安装 11,877 文件 / 541.5 MB，知识库 245 文件 / 2.79 MB；装后冒烟含 `smoke kb books=13 chapters=244 … collapsed=True bookCollapsed=True`。
 - **未做**：全文搜索、最近阅读、折叠状态持久化；12 本手册目前无图片，纯 Markdown 渲染。详见 `docs\知识库.md`。
+
+## W17：学习路径扩展到 12 章 / 236 关（9 个方向阅读课）
+
+- **内容**：fstudy 其余 9 个方向（HTML / Node.js / React / Vue / Next.js / FastAPI / Docker / Linux / Flutter）各一章，共 **176 关阅读型关卡**；学习页从 3 章 / 60 关变为 **12 章 / 236 关**（60 关可运行 + 176 关阅读）。
+- **数据**：`Data/SeedReadingContent.cs`（生成产物，约 2 MB，176 个 `Level`）；章节 id `v9.<book>`，关卡 id `v9.<book>.<nn>`；`SeedContent.Version=7`；`MigrateContent` 在 v8 长课之后 upsert 9 个 chapter + 176 个 level（`runnable_json=''`）。
+- **阅读关**：`LevelPage` 检测到没有可运行代码时，隐藏代码块/期望输出，显示「阅读型关卡」横幅；底部出现 **「标记已读」** 按钮，点击写 `progress_level='done'` 并累加当日 `daily_usage.levels_done`；`SmokeSummary` 增加 `mode=reading|runnable`。
+- **排序坑**：`GetChaptersWithLevels` 原来按 `c.sort_order, l.sort_order` 排序，新章节 sort_order 若与 `js`（4）撞车会把同一章拆成多组（12 章显示成 50 章）；已改成 `c.sort_order, c.id, l.sort_order`，新章节从 5 开始。
+- **冒烟**：`smoke learn-page 12章/236关`、`smoke reading-level id=v9.html.01 … mode=reading`；`smoke.cmd` 新增 `learn-page 12` 与 `smoke reading-level` 断言。
+- **实测**：开发冒烟 `reading-level` 首开 v9.html.01（正文 3292 字、36 块、3 表、3 提示框）、`course-levels 60/60`、`SMOKE PASS`；测试库 approved 236 关 / 13 个 chapter（algo 0 关）/ `seed_content_version=7`。
+- **边界**：9 个方向没有可运行示例，完成靠用户点「标记已读」；正文直接来自 fstudy 原文，未做红极客栈长课改编；如要做「长课 + 实验」，需为 Node/FastAPI 补 runnable demo，Docker/Linux/Flutter 还要新运行时。详见 `docs\学习路径-v0.9.md`。
 
 ## 踩过的坑
 

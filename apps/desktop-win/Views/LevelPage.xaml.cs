@@ -27,6 +27,10 @@ public sealed partial class LevelPage : Page
     private string? _prevId;
     private string? _nextId;
     private string? _nextTitle;
+    private bool _readingOnly;
+
+    /// <summary>冒烟：是否为阅读型关卡（没有可运行示例，靠「标记已读」完成）。</summary>
+    public bool IsReadingOnly => _readingOnly;
 
     public LevelPage()
     {
@@ -92,11 +96,14 @@ public sealed partial class LevelPage : Page
                 BodyHost, level.BodyMd, System.IO.Path.Combine(AppContext.BaseDirectory, "wwwroot"));
 
             var runnable = Runnable.Parse(level.RunnableJson);
+            _readingOnly = string.IsNullOrWhiteSpace(runnable.Code);
+            ReadingBanner.Visibility = _readingOnly ? Visibility.Visible : Visibility.Collapsed;
+            CodeSampleBlock.Visibility = _readingOnly ? Visibility.Collapsed : Visibility.Visible;
             CodeLang.Text = runnable.Lang;
             CodeText.Text = runnable.Code;
             CodeGutter.Text = BuildGutter(runnable.Code);
             ExpectedText.Text = runnable.ExpectedOutput;
-            ExpectedBlock.Visibility = string.IsNullOrWhiteSpace(runnable.ExpectedOutput)
+            ExpectedBlock.Visibility = _readingOnly || string.IsNullOrWhiteSpace(runnable.ExpectedOutput)
                 ? Visibility.Collapsed
                 : Visibility.Visible;
 
@@ -117,8 +124,9 @@ public sealed partial class LevelPage : Page
             BuildCompletion(progress);
             BuildAside(level, sources.Count, progress, runnable);
 
-            SmokeOk = level.BodyMd.Trim().Length > 0 && runnable.Code.Trim().Length > 0;
+            SmokeOk = level.BodyMd.Trim().Length > 0;
             SmokeSummary = $"id={_levelId} 正文={level.BodyMd.Length}字 代码={runnable.Code.Length}字 来源={sources.Count} " +
+                           $"mode={(_readingOnly ? "reading" : "runnable")} " +
                            $"块={Markdown.Blocks} 图={Markdown.Images} 表={Markdown.Tables} 框={Markdown.Callouts} 进度={progress}";
             Logging.Write("run.log", $"LevelPage 加载完成: {SmokeSummary}");
         }
@@ -146,6 +154,45 @@ public sealed partial class LevelPage : Page
     {
         CompletionHost.Children.Clear();
         var done = progress == "done";
+        if (_readingOnly)
+        {
+            CompletionHost.Children.Add(Step("读正文", true));
+            CompletionHost.Children.Add(Step("标记已读", done));
+            CompletionHost.Children.Add(Step("完成", done));
+
+            if (!done)
+            {
+                var mark = new Button
+                {
+                    Content = "标记已读",
+                    Style = (Style)Application.Current.Resources["PrimaryButtonStyle"],
+                    Height = 28,
+                    Padding = new Thickness(12, 0, 12, 0),
+                    Margin = new Thickness(8, 0, 0, 0),
+                };
+                mark.Click += MarkReadingDone_Click;
+                CompletionHost.Children.Add(mark);
+                CompletionHost.Children.Add(new TextBlock
+                {
+                    Text = "阅读型关卡：读完正文后点「标记已读」完成",
+                    FontSize = 12,
+                    Foreground = R("MutedBrush"),
+                    VerticalAlignment = VerticalAlignment.Center,
+                });
+            }
+            else
+            {
+                CompletionHost.Children.Add(new TextBlock
+                {
+                    Text = "本关已完成（阅读型）",
+                    FontSize = 12,
+                    Foreground = R("MutedBrush"),
+                    VerticalAlignment = VerticalAlignment.Center,
+                });
+            }
+            return;
+        }
+
         CompletionHost.Children.Add(Step("读正文", true));
         CompletionHost.Children.Add(Step("跑示例", done));
         CompletionHost.Children.Add(Step("完成", done));
@@ -157,6 +204,22 @@ public sealed partial class LevelPage : Page
             Foreground = R("MutedBrush"),
             VerticalAlignment = VerticalAlignment.Center,
         });
+    }
+
+    private void MarkReadingDone_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var newly = Database.MarkLevelDone(_levelId);
+            var progress = Database.GetLevelProgress(_levelId);
+            BuildCompletion(progress);
+            Logging.Write("run.log", $"阅读关标记完成: id={_levelId} newly={newly} progress={progress}");
+            if (sender is Button button) button.IsEnabled = false;
+        }
+        catch (Exception ex)
+        {
+            Logging.Write("run.log", $"阅读关标记完成失败: {_levelId} {ex.Message}");
+        }
     }
 
     private UIElement Step(string label, bool done)

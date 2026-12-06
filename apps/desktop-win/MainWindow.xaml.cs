@@ -253,6 +253,28 @@ public sealed partial class MainWindow : Window
             Logging.Write("run.log", $"smoke level-reader FAILED: {ex.GetType().Name}: {ex.Message}");
         }
 
+        // v0.9 阅读型关卡：打开 fstudy HTML 第 1 关，确认无运行示例、正文可读、可标记已读
+        try
+        {
+            ContentFrame.Navigate(typeof(LevelPage), "v9.html.01");
+            await Task.Delay(500);
+            if (ContentFrame.Content is LevelPage reading && reading.SmokeOk && reading.IsReadingOnly)
+            {
+                Logging.Write("run.log", $"smoke reading-level {reading.SmokeSummary}");
+            }
+            else
+            {
+                failed++;
+                var detail = (ContentFrame.Content as LevelPage)?.SmokeSummary ?? "(null)";
+                Logging.Write("run.log", $"smoke reading-level FAILED: {detail}");
+            }
+        }
+        catch (Exception ex)
+        {
+            failed++;
+            Logging.Write("run.log", $"smoke reading-level FAILED: {ex.GetType().Name}: {ex.Message}");
+        }
+
         // 实验室：W4 验证 WebView2 + 本地 Monaco 真的起来了
         try
         {

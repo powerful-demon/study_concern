@@ -129,7 +129,7 @@ public static class Database
             FROM chapter c
             JOIN level l ON l.chapter_id = c.id AND l.status IN ('approved', 'published')
             LEFT JOIN progress_level p ON p.level_id = l.id AND p.user_id = $u
-            ORDER BY c.sort_order, l.sort_order
+            ORDER BY c.sort_order, c.id, l.sort_order
             """;
         cmd.Parameters.AddWithValue("$u", DefaultUserId);
         using var r = cmd.ExecuteReader();
@@ -1074,12 +1074,52 @@ public static class Database
             courseInserted++;
         }
 
+        // v0.9：fstudy 其余 9 个方向作为「阅读型关卡」接入学习路径（无 runnable_json）。
+        // 章节 sort_order 4..12；关卡 id v9.<book>.<nn>；阅读后由 LevelPage 的「标记已读」完成。
+        var readingChapters = 0;
+        var readingLevels = 0;
+        foreach (var chapter in SeedReadingContent.Chapters)
+        {
+            Exec("""
+                INSERT INTO chapter (id, title, sort_order) VALUES ($id, $title, $sort)
+                ON CONFLICT(id) DO UPDATE SET title = excluded.title, sort_order = excluded.sort_order
+                """,
+                ("$id", chapter.Id), ("$title", chapter.Title), ("$sort", chapter.SortOrder));
+            readingChapters++;
+            foreach (var level in chapter.Levels)
+            {
+                Exec("""
+                    INSERT INTO level (id, chapter_id, node, title, body_md, runnable_json, card_front, card_back,
+                                       status, safety, version, published_at, created_at, updated_at, sort_order)
+                    VALUES ($id, $chapter, $node, $title, $body, '', $front, $back,
+                            'approved', 0, 1, $now, $now, $now, $order)
+                    ON CONFLICT(id) DO UPDATE SET
+                      chapter_id = excluded.chapter_id,
+                      node = excluded.node,
+                      title = excluded.title,
+                      body_md = excluded.body_md,
+                      runnable_json = '',
+                      card_front = excluded.card_front,
+                      card_back = excluded.card_back,
+                      status = 'approved',
+                      updated_at = excluded.updated_at,
+                      sort_order = excluded.sort_order
+                    """,
+                    ("$id", level.Id), ("$chapter", chapter.Id), ("$node", level.Id),
+                    ("$title", level.Title), ("$body", level.BodyMd),
+                    ("$front", level.Title), ("$back", level.Summary),
+                    ("$now", now), ("$order", level.Index));
+                readingLevels++;
+            }
+        }
+
         SetSetting(conn, tx, "seed_content_version", SeedContent.Version.ToString());
         tx.Commit();
         Logging.Write("run.log",
             $"种子内容已升级到 v{SeedContent.Version}: 演示关 {demoCount} / 占位 {levels.Count - demoCount - approvedSkipped} / " +
             $"跳过已终审 {approvedSkipped} / 新增 Python 关 {pythonInserted} / 新增 JavaScript 关 {jsInserted} / " +
-            $"归档旧短关 {retired} / 写入长课 {courseInserted}");
+            $"归档旧短关 {retired} / 写入长课 {courseInserted} / " +
+            $"阅读章节 {readingChapters} / 阅读关 {readingLevels}");
     }
 
     /// <summary>

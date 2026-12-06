@@ -1,9 +1,9 @@
-# installer · 红极客栈 v0.9 安装包（W11–W16）
+# installer · 红极客栈 v0.9.1 安装包（W11–W17）
 
-一个**单文件 exe 安装程序**：用 Windows 自带 .NET Framework 4.8 编译，目标机器不需要预装 .NET 8 / SDK / Node / Python / npm。W13 起内置 **Python 3.12 + pandas + FastAPI**，W14 起再内置 **Node.js 26**，W15 起再内置两套第三方库（Python 的 requests / SQLAlchemy / Flask / pytest / bs4 / rich 等，Node 的 express / lodash / zod / react / vue / typescript），W16 起再内置 **13 本 / 244 章知识库**。双击后按控制台向导安装到当前用户目录。
+一个**单文件 exe 安装程序**：用 Windows 自带 .NET Framework 4.8 编译，目标机器不需要预装 .NET 8 / SDK / Node / Python / npm。W13 起内置 **Python 3.12 + pandas + FastAPI**，W14 起再内置 **Node.js 26**，W15 起再内置两套第三方库（Python 的 requests / SQLAlchemy / Flask / pytest / bs4 / rich 等，Node 的 express / lodash / zod / react / vue / typescript），W16 起再内置 **13 本 / 244 章知识库**；W17 起学习路径扩到 **12 章 / 236 关**（60 关可运行 + 176 关阅读）。双击后按控制台向导安装到当前用户目录。
 
-当前产物（2026-12-06 最终构建）：`HongJiInn-Setup-v0.9.0.exe`，**187.9 MB（197,000,192 字节）**，
-SHA256 `80A65A883B54581511D2C173AFA70D006209FB07499C0B7264532354FB3766F5`。
+当前产物（2026-12-06 最终构建）：`HongJiInn-Setup-v0.9.1.exe`，**189.4 MB（198,642,176 字节）**，
+SHA256 `9F7E481E5DABF2DF99002AC600FF54187BFC64E8D05899E937E6C6F65EE7A725`。
 
 ## 产物
 
@@ -11,7 +11,7 @@ SHA256 `80A65A883B54581511D2C173AFA70D006209FB07499C0B7264532354FB3766F5`。
 apps\desktop-win\installer\build-python-runtime.cmd   :: 首次构建前：组装内置 Python（186.3 MB / 7,711 文件）
 apps\desktop-win\installer\build-node-runtime.cmd     :: 首次构建前：组装内置 Node.js（100.3 MB / 3 文件）
 apps\desktop-win\installer\build-node-libs.cmd        :: 首次构建前：npm ci 安装 Node 第三方库（56.6 MB / 3,284 文件）
-apps\desktop-win\installer\build-setup.cmd            :: → dist\HongJiInn-Setup-v0.9.0.exe + SHA256SUMS.txt
+apps\desktop-win\installer\build-setup.cmd            :: → dist\HongJiInn-Setup-v0.9.1.exe + SHA256SUMS.txt
 ```
 
 安装包内嵌：
@@ -25,7 +25,7 @@ apps\desktop-win\installer\build-setup.cmd            :: → dist\HongJiInn-Setu
 - 程序文件里的 `wwwroot\course\`：**77 幅原创 PNG**（60 幅漫画 + 17 幅概念图解，4.54 MB）；
 - `uninstall.cmd` / `uninstall.ps1`。
 
-解压后安装目录约 **11,877 个文件 / 536.8 MB**。
+解压后安装目录约 **11,877 个文件 / 541.5 MB**。
 
 ## 安装行为
 
@@ -72,10 +72,11 @@ apps\desktop-win\installer\build-setup.cmd            :: → dist\HongJiInn-Setu
 
 ## 已验证 / 未验证
 
-- 已在本沙箱验证（最终包 v0.9.0 `80A65A88…`）：
-  - 静默安装到全新临时目录：退出码 0，**11,877 个文件 / 536.8 MB**；首启库 `levels=60 approved（c 20 + py 20 + js 20）+ 60 retired（旧短关）/ problems=60 / tests=300 / hints=240 / drafts=0 / progress=0 / seed_version=6`；程序目录 `python\python.exe` 可导入 pandas 3.1.0 / fastapi 0.165.0 / requests / SQLAlchemy / Flask / pytest / bs4 / rich，`node\node.exe --version` 输出 `v26.11.1`，`node\node_modules\express` 存在，`wwwroot\course` 77 张 PNG，`wwwroot\kb` 245 文件 / 2.79 MB；
+- 已在本沙箱验证（最终包 v0.9.1 `9F7E481E…`）：
+  - 静默安装到全新临时目录：退出码 0，**11,877 个文件 / 541.5 MB**；首启库 `levels=236 approved（12 章：60 可运行 + 176 阅读）+ 60 retired（旧短关）/ problems=60 / tests=300 / hints=240 / drafts=0 / progress=0 / seed_version=7`；程序目录 `python\python.exe` 可导入 pandas 3.1.0 / fastapi 0.165.0 / requests / SQLAlchemy / Flask / pytest / bs4 / rich，`node\node.exe --version` 输出 `v26.11.1`，`node\node_modules\express` 存在，`wwwroot\course` 77 张 PNG，`wwwroot\kb` 245 文件 / 2.79 MB；
   - 安装后的 exe 跑 `HONGJI_SMOKE=1`（`HONGJI_DB_PATH` 指向首启库）：
     - `smoke kb books=13 chapters=244 sections=6 blocks=4 collapsed=True bookCollapsed=True`
+    - `smoke learn-page 12章/236关`、`smoke reading-level id=v9.html.01 … mode=reading`
     - `course-levels total=60 passed=60 failed=0 c=20 py=20 js=20`
     - `course-page blocks=73 tables=3 callouts=3 images=2/2 failed=0`
     - `python-selftest total=15 ref=15 wrong=15 misjudged=0 mode=python`、`js-selftest total=15 ref=15 wrong=15 misjudged=0 mode=node`

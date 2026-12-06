@@ -1,6 +1,6 @@
 @echo off
-rem Build the HongJi Inn v0.9 installer (single self-contained exe, no .NET required).
-rem Output: apps\desktop-win\installer\dist\HongJiInn-Setup-v0.9.0.exe
+rem Build the HongJi Inn v0.9.1 installer (single self-contained exe, no .NET required).
+rem Output: apps\desktop-win\installer\dist\HongJiInn-Setup-v0.9.1.exe
 rem Uses Windows PowerShell 5.1 (in-box), so it also works on a clean dev machine.
 setlocal
 cd /d "%~dp0"

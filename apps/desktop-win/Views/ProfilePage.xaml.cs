@@ -223,7 +223,7 @@ public sealed partial class ProfilePage : Page
         var dialog = new ContentDialog
         {
             Title = "清空学习进度？",
-            Content = "会删除关卡进度、做题记录、提交历史与本地统计；60 关内容与 60 题题库保留。此操作不可撤销。",
+            Content = "会删除关卡进度、做题记录、提交历史与本地统计；全部关卡内容与 60 题题库保留。此操作不可撤销。",
             PrimaryButtonText = "清空",
             CloseButtonText = "取消",
             DefaultButton = ContentDialogButton.Close,

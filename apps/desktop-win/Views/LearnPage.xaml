@@ -17,10 +17,10 @@
                 <StackPanel Spacing="6">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <Rectangle Width="6" Height="6" Fill="{StaticResource AccentBrush}" VerticalAlignment="Center" />
-                        <TextBlock Style="{StaticResource EyebrowTextStyle}" Text="CURRICULUM · 30 LEVELS" />
+                        <TextBlock Style="{StaticResource EyebrowTextStyle}" Text="CURRICULUM · 12 CHAPTERS" />
                     </StackPanel>
                     <TextBlock Text="学习路径" Style="{StaticResource PageTitleTextStyle}" Margin="0,4,0,0" />
-                    <TextBlock Text="C 语言 15 关 · 算法 15 关。按顺序读，每关都有可运行示例。" Style="{StaticResource PageSubTextStyle}" />
+                    <TextBlock Text="C / Python / JavaScript 可运行长课 + fstudy 其余 9 个方向阅读课，共 236 关。" Style="{StaticResource PageSubTextStyle}" />
                 </StackPanel>
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Bottom" Margin="24,0,0,6">

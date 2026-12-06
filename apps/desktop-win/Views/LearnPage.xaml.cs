@@ -74,7 +74,7 @@ public sealed partial class LearnPage : Page
                 ChaptersHost.Children.Add(BuildChapter(chapter.Title, chapter.Levels.Count, visible, todayId));
             }
 
-            SmokeOk = total >= 60 && chapters.Count >= 3;
+            SmokeOk = total >= 236 && chapters.Count >= 12;
             SmokeSummary = $"{chapters.Count}章/{total}关 完成={done}/{total} 进行中={reading}";
             Logging.Write("run.log", $"LearnPage 加载完成: {SmokeSummary}");
         }

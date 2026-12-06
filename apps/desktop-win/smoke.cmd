@@ -145,9 +145,16 @@ if errorlevel 1 (
   if not defined HONGJI_NOPAUSE pause
   exit /b 1
 )
-findstr /c:"learn-page 3" "%RUNLOG%" >nul 2>&1
+rem v0.9: 9 extra fstudy directions as reading levels (176), 12 chapters / 236 levels total.
+findstr /c:"smoke reading-level id=v9.html.01" "%RUNLOG%" >nul 2>&1
 if errorlevel 1 (
-  echo [x] 3-chapter learn page log missing
+  echo [x] reading-level log missing
+  if not defined HONGJI_NOPAUSE pause
+  exit /b 1
+)
+findstr /c:"learn-page 12" "%RUNLOG%" >nul 2>&1
+if errorlevel 1 (
+  echo [x] 12-chapter learn page log missing
   if not defined HONGJI_NOPAUSE pause
   exit /b 1
 )
