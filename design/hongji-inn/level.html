@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="dsh-design" content="desktop windows">
+  <title>变量的声明与赋值 · 红极客栈</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+<c-shell page="学习 / 关卡" active="learn">
+  <div class="article">
+
+    <div class="article-top">
+      <a class="back" href="learn.html">
+        <svg class="icon icon-14" aria-hidden="true"><use href="icons.svg#i-arrow-left"></use></svg>
+        学习路径
+      </a>
+      <div class="article-nav">
+        <a class="btn btn-quiet btn-sm" aria-disabled="true" href="level.html">上一关</a>
+        <a class="btn btn-quiet btn-sm" href="level.html">下一关 →</a>
+      </div>
+    </div>
+
+    <div class="article-grid">
+      <article>
+        <header class="article-head">
+          <div class="eyebrow">C 语言 · c.var-01</div>
+          <h1 class="article-title">变量的声明与赋值</h1>
+          <div class="article-meta">
+            <span>正文 309 字</span>
+            <span class="faint">/</span>
+            <span>预计 8 分钟</span>
+            <span class="faint">/</span>
+            <span>来源 2</span>
+          </div>
+        </header>
+
+        <div class="article-body">
+          <p><strong class="lead">类比</strong>：变量像客栈里的一间客房——类型决定房间能住什么客（<code>int</code> 只住整数），变量名是门牌号，赋值就是把客人送进房间。</p>
+          <p><strong class="lead">反例</strong>：<code>int a = 1.5;</code> 不会四舍五入，小数部分直接被截断成 1。编译器一般只给个警告，数据已经悄悄丢了。</p>
+          <p><strong class="lead">结论</strong>：先声明（定类型），再赋值（放数据）。类型同时决定内存大小和取值范围，所以别用 <code>char</code> 去装 1000。</p>
+
+          <h2>本关要点</h2>
+          <ul>
+            <li><code>int x;</code> 只声明，里面是未初始化的垃圾值，读它属于未定义行为</li>
+            <li><code>int x = 0;</code> 声明并初始化，推荐写法</li>
+            <li>同一作用域里不能重复声明同名变量</li>
+          </ul>
+
+          <p>跑一遍下面的例子，注意每次赋值后变量里剩下什么。</p>
+
+          <div class="codeblock">
+            <div class="codeblock-head">
+              <span class="lang">C</span>
+              <span class="filename">main.c</span>
+              <span class="actions">
+                <button class="icon-btn" type="button" title="复制代码" aria-label="复制代码">
+                  <svg class="icon icon-14" aria-hidden="true"><use href="icons.svg#i-copy"></use></svg>
+                </button>
+                <button class="btn btn-primary btn-sm" type="button">
+                  <svg class="icon icon-14" aria-hidden="true"><use href="icons.svg#i-play"></use></svg>
+                  运行
+                </button>
+              </span>
+            </div>
+            <div class="code">
+              <div class="gutter">1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9<br>10<br>11</div>
+              <pre><code><span class="k">#include</span> <span class="s">&lt;stdio.h&gt;</span>
+
+<span class="t">int</span> <span class="f">main</span>(<span class="k">void</span>) {
+    <span class="t">int</span> a = <span class="n">7</span>;      <span class="c">/* 声明 + 初始化 */</span>
+    <span class="t">int</span> b;          <span class="c">/* 只声明：值是垃圾，先别读 */</span>
+    b = a * <span class="n">2</span>;      <span class="c">/* 赋值 */</span>
+    <span class="f">printf</span>(<span class="s">"a=%d b=%d\n"</span>, a, b);
+
+    a = a + <span class="n">1</span>;      <span class="c">/* 重新赋值 */</span>
+    <span class="f">printf</span>(<span class="s">"a=%d\n"</span>, a);
+    <span class="k">return</span> <span class="n">0</span>;
+}</code></pre>
+            </div>
+          </div>
+
+          <div class="output-block">
+            <div class="cap">期望输出</div>
+            <div class="output-lines"><span>a=7 b=14</span><span>a=8</span></div>
+          </div>
+
+          <div class="completion">
+            <span class="step" data-done="true">
+              <svg class="icon icon-14" aria-hidden="true"><use href="icons.svg#i-check"></use></svg>
+              读正文
+            </span>
+            <span class="step">
+              <svg class="icon icon-14" aria-hidden="true"><use href="icons.svg#i-play"></use></svg>
+              跑示例
+            </span>
+            <span class="step">
+              <svg class="icon icon-14" aria-hidden="true"><use href="icons.svg#i-check"></use></svg>
+              完成
+            </span>
+          </div>
+
+          <details class="sources">
+            <summary>
+              <svg class="icon icon-16" aria-hidden="true"><use href="icons.svg#i-source"></use></svg>
+              参考 <span class="count">2 个来源</span>
+              <svg class="icon icon-16" aria-hidden="true"><use href="icons.svg#i-chevron-down"></use></svg>
+            </summary>
+            <div class="source">
+              <span class="t">C 语言声明（cppreference）</span>
+              <span class="meta"><span class="tag">事实核对</span></span>
+              <span></span>
+              <a class="url" href="https://en.cppreference.com/w/c/language/declarations">en.cppreference.com/w/c/language/declarations</a>
+            </div>
+            <div class="source">
+              <span class="t">C 算术类型：取值范围与转换（cppreference）</span>
+              <span class="meta"><span class="tag">事实核对</span></span>
+              <span></span>
+              <a class="url" href="https://en.cppreference.com/w/c/language/arithmetic_types">en.cppreference.com/w/c/language/arithmetic_types</a>
+            </div>
+          </details>
+        </div>
+      </article>
+
+      <aside class="aside">
+        <div class="cap">本关进度</div>
+        <div class="status-line"><i class="dot dot-accent"></i>进行中 · 已读正文</div>
+
+        <div class="kv"><span class="k">预计用时</span><span class="v">8 min</span></div>
+        <div class="kv"><span class="k">正文字数</span><span class="v">309</span></div>
+        <div class="kv"><span class="k">示例</span><span class="v">1 个</span></div>
+        <div class="kv"><span class="k">来源</span><span class="v">2 条</span></div>
+
+        <div class="next">
+          <span class="label">下一关</span>
+          <a href="level.html">变量的作用域与生命周期</a>
+        </div>
+      </aside>
+    </div>
+
+  </div>
+</c-shell>
+</body>
+</html>

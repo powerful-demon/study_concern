@@ -1,0 +1,69 @@
+<nav class="rail" data-active="{{active}}" aria-label="主导航">
+  <a class="rail-item" data-nav="today" href="today.html" title="今日" aria-label="今日">
+    <svg class="icon" aria-hidden="true"><use href="icons.svg#i-today"></use></svg>
+  </a>
+  <a class="rail-item" data-nav="learn" href="learn.html" title="学习" aria-label="学习">
+    <svg class="icon" aria-hidden="true"><use href="icons.svg#i-learn"></use></svg>
+  </a>
+  <a class="rail-item" data-nav="lab" href="lab.html" title="实验室" aria-label="实验室">
+    <svg class="icon" aria-hidden="true"><use href="icons.svg#i-lab"></use></svg>
+  </a>
+  <a class="rail-item" data-nav="problems" href="problems.html" title="题集" aria-label="题集">
+    <svg class="icon" aria-hidden="true"><use href="icons.svg#i-problems"></use></svg>
+  </a>
+  <span class="rail-gap"></span>
+  <a class="rail-item" data-nav="profile" href="#" title="我的（后续）" aria-label="我的">
+    <svg class="icon" aria-hidden="true"><use href="icons.svg#i-profile"></use></svg>
+  </a>
+</nav>
+<style>
+  .rail {
+    grid-column: 1;
+    grid-row: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 12px 0;
+    border-right: 1px solid var(--line);
+    background: var(--bg-rail);
+    overflow: hidden;
+  }
+  .rail .rail-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-sm);
+    color: var(--muted);
+    transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+  }
+  .rail .rail-item:hover { color: var(--text); background: rgba(255, 255, 255, 0.04); }
+  .rail .rail-item::before {
+    content: "";
+    position: absolute;
+    left: -8px;
+    top: 10px;
+    bottom: 10px;
+    width: 2px;
+    background: transparent;
+  }
+  .rail[data-active="today"] .rail-item[data-nav="today"],
+  .rail[data-active="learn"] .rail-item[data-nav="learn"],
+  .rail[data-active="lab"] .rail-item[data-nav="lab"],
+  .rail[data-active="problems"] .rail-item[data-nav="problems"],
+  .rail[data-active="profile"] .rail-item[data-nav="profile"] {
+    color: var(--text-strong);
+    background: var(--surface-2);
+  }
+  .rail[data-active="today"] .rail-item[data-nav="today"]::before,
+  .rail[data-active="learn"] .rail-item[data-nav="learn"]::before,
+  .rail[data-active="lab"] .rail-item[data-nav="lab"]::before,
+  .rail[data-active="problems"] .rail-item[data-nav="problems"]::before,
+  .rail[data-active="profile"] .rail-item[data-nav="profile"]::before {
+    background: var(--accent);
+  }
+  .rail .rail-gap { flex: 1; }
+</style>

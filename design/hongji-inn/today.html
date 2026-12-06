@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="dsh-design" content="desktop windows">
+  <title>今日 · 红极客栈</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+<c-shell page="今日" active="today">
+  <div class="main-inner">
+
+    <div class="page-head">
+      <div class="page-head-row">
+        <div>
+          <div class="eyebrow">2026.12.06 · 周六 · 第 1 周 / 12</div>
+          <h1 class="page-title">今日</h1>
+          <p class="page-sub">今天只做一件事：把这一关读完、跑通，然后收工。</p>
+        </div>
+        <div class="head-side">
+          <div class="progress-wrap">
+            <span class="pct">0 / 30</span>
+            <div class="progress"><i class="progress-fill"></i></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <section class="today-hero">
+      <div>
+        <div class="label-accent">今日一关</div>
+        <h2 class="hero-title">变量的声明与赋值</h2>
+        <div class="meta-row">
+          <span>C 语言</span>
+          <span class="faint">/</span>
+          <span>c.var-01</span>
+          <span class="faint">/</span>
+          <span>预计 8 分钟</span>
+          <span class="faint">/</span>
+          <span>正文 309 字</span>
+        </div>
+        <p class="hero-desc">变量像客栈里的一间客房——类型决定房间能住什么客，变量名是门牌号，赋值就是把客人送进房间。</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="level.html">
+            开始学习
+            <svg class="icon icon-16" aria-hidden="true"><use href="icons.svg#i-arrow-right"></use></svg>
+          </a>
+          <a class="btn btn-ghost" href="learn.html">学习路径</a>
+          <span class="hint">读完正文 + 跑通示例 = 完成</span>
+        </div>
+      </div>
+
+      <aside class="today-side">
+        <div class="stat">
+          <span class="stat-k">连续学习</span>
+          <span class="stat-v mono">0<i>天</i></span>
+        </div>
+        <div class="stat">
+          <span class="stat-k">本周已学</span>
+          <span class="stat-v mono">0<i>关</i></span>
+        </div>
+        <div class="stat">
+          <span class="stat-k">完成进度</span>
+          <span class="stat-v mono">0<i>/ 30</i></span>
+          <div class="progress"><i class="progress-fill"></i></div>
+        </div>
+      </aside>
+    </section>
+
+    <div class="two-col">
+      <section class="section">
+        <div class="section-head">
+          <h2>最近错题</h2>
+          <span class="small mono muted">0 条</span>
+        </div>
+        <div class="empty">
+          <svg class="icon" aria-hidden="true"><use href="icons.svg#i-doc"></use></svg>
+          <p class="empty-title">还没有错题记录</p>
+          <p>做题后自动出现在这里，按最近一次提交排序。</p>
+          <a href="problems.html" class="mt-2">去题库 →</a>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <h2>本周节奏</h2>
+          <span class="small mono muted">12.01 – 12.07</span>
+        </div>
+        <div class="weekbars" aria-label="本周每天的学习记录，目前为 0">
+          <div class="wb"><i></i><span>一</span></div>
+          <div class="wb"><i></i><span>二</span></div>
+          <div class="wb"><i></i><span>三</span></div>
+          <div class="wb"><i></i><span>四</span></div>
+          <div class="wb"><i></i><span>五</span></div>
+          <div class="wb" data-today="true"><i></i><span>六</span></div>
+          <div class="wb"><i></i><span>日</span></div>
+        </div>
+        <p class="small muted mt-3">每天 1 小时，比周末补 7 小时有用。</p>
+      </section>
+    </div>
+
+  </div>
+</c-shell>
+</body>
+</html>

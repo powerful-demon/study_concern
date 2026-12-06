@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="dsh-design" content="desktop windows">
+  <title>设计规范 · 红极客栈</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="scroll-page">
+  <div class="spec">
+
+    <header class="spec-head">
+      <div class="eyebrow">DESIGN SYSTEM · V0.7 · DESKTOP</div>
+      <h1>红极客栈 · 设计规范</h1>
+      <p>深夜终端：近黑表面、朱砂红唯一强调、等宽数字、1px 细线。本页只给设计与落地对照用，不是应用页面。</p>
+    </header>
+
+    <section class="spec-section">
+      <h2>颜色</h2>
+      <p class="spec-sub">按角色取色，不按色相；主色只给选中、主操作和进度，面积不超过 10%。</p>
+      <div class="swatches">
+        <div class="swatch"><div class="box" style="background: var(--bg)"></div><div class="info"><span class="name">背景 bg</span><span class="hex">#0A0C0F</span></div></div>
+        <div class="swatch"><div class="box" style="background: var(--surface)"></div><div class="info"><span class="name">表面 surface</span><span class="hex">#11151A</span></div></div>
+        <div class="swatch"><div class="box" style="background: var(--surface-2)"></div><div class="info"><span class="name">表面 2</span><span class="hex">#151A20</span></div></div>
+        <div class="swatch"><div class="box" style="background: var(--line-strong)"></div><div class="info"><span class="name">线 line-strong</span><span class="hex">16% 米白</span></div></div>
+        <div class="swatch"><div class="box" style="background: var(--text)"></div><div class="info"><span class="name">文字 text</span><span class="hex">#E8E5DF</span></div></div>
+        <div class="swatch"><div class="box" style="background: var(--muted)"></div><div class="info"><span class="name">次文字 muted</span><span class="hex">#8D9199</span></div></div>
+        <div class="swatch"><div class="box" style="background: var(--accent)"></div><div class="info"><span class="name">朱砂 accent</span><span class="hex">#C8402F</span></div></div>
+        <div class="swatch"><div class="box" style="background: var(--ok)"></div><div class="info"><span class="name">成功 ok</span><span class="hex">#5FA878</span></div></div>
+      </div>
+    </section>
+
+    <section class="spec-section">
+      <h2>字体</h2>
+      <p class="spec-sub">中文走系统黑体，代码与数字走 JetBrains Mono（SIL OFL 1.1）；正文 16/1.72，界面 13–14。</p>
+      <div class="type-scale">
+        <div class="type-row"><span class="meta">40 / 600 · 今日一关标题</span><span class="demo" style="font-size: var(--fs-40); font-weight: 600; line-height: 1.15">变量的声明与赋值</span></div>
+        <div class="type-row"><span class="meta">34 / 600 · 页面标题</span><span class="demo" style="font-size: var(--fs-34); font-weight: 600; line-height: 1.2">学习路径</span></div>
+        <div class="type-row"><span class="meta">16 / 400 · 正文</span><span class="demo" style="font-size: var(--fs-16); line-height: 1.72">变量像客栈里的一间客房，类型决定房间能住什么客。</span></div>
+        <div class="type-row"><span class="meta">14 / 400 · 界面正文</span><span class="demo" style="font-size: var(--fs-14)">变量的作用域与生命周期 · 未开始</span></div>
+        <div class="type-row"><span class="meta">12 / 400 · 辅助说明</span><span class="demo muted" style="font-size: var(--fs-12)">跑通示例后才会记为完成</span></div>
+        <div class="type-row"><span class="meta">11 mono · 元信息</span><span class="demo mono muted" style="font-size: var(--fs-11); letter-spacing: .08em">C.VAR-01 · 309 字 · 2 SOURCES</span></div>
+        <div class="type-row"><span class="meta">12.5 mono · 代码</span><span class="demo mono" style="font-size: 12.5px"><span class="k">int</span> a = <span class="n">7</span>; <span class="c">/* 声明 + 初始化 */</span></span></div>
+      </div>
+    </section>
+
+    <section class="spec-section">
+      <h2>间距与圆角</h2>
+      <p class="spec-sub">间距只用 4 的倍数；圆角最大 6，控件 2–3，不做胶囊。</p>
+      <div class="spacing-demo">
+        <div class="sp" style="width: var(--sp-1); height: 24px"><span>4</span></div>
+        <div class="sp" style="width: var(--sp-2); height: 32px"><span>8</span></div>
+        <div class="sp" style="width: var(--sp-3); height: 40px"><span>12</span></div>
+        <div class="sp" style="width: var(--sp-4); height: 48px"><span>16</span></div>
+        <div class="sp" style="width: var(--sp-6); height: 56px"><span>24</span></div>
+        <div class="sp" style="width: var(--sp-8); height: 64px"><span>32</span></div>
+        <div class="sp" style="width: var(--sp-12); height: 72px"><span>48</span></div>
+        <div class="sp" style="width: var(--sp-16); height: 80px"><span>64</span></div>
+      </div>
+      <div class="radius-demo">
+        <div class="r" style="border-radius: var(--radius-xs)">2</div>
+        <div class="r" style="border-radius: var(--radius-sm)">3</div>
+        <div class="r" style="border-radius: var(--radius-md)">4</div>
+        <div class="r" style="border-radius: var(--radius-lg)">6</div>
+      </div>
+    </section>
+
+    <section class="spec-section">
+      <h2>组件</h2>
+      <p class="spec-sub">同一类元素只允许一种尺寸与状态写法；主按钮一屏最多一个。</p>
+      <div class="spec-grid">
+        <div class="spec-panel">
+          <h3>按钮</h3>
+          <div class="spec-row">
+            <button class="btn btn-primary" type="button">开始学习</button>
+            <button class="btn btn-ghost" type="button">学习路径</button>
+            <button class="btn btn-quiet" type="button">去题库 →</button>
+            <button class="btn btn-ghost" type="button" aria-disabled="true">禁用</button>
+          </div>
+          <div class="spec-row">
+            <button class="btn btn-primary btn-sm" type="button"><svg class="icon icon-14" aria-hidden="true"><use href="icons.svg#i-play"></use></svg>运行</button>
+            <button class="btn btn-ghost btn-sm" type="button">下一关 →</button>
+            <kbd>Ctrl ↵</kbd>
+            <button class="icon-btn" type="button" title="复制代码" aria-label="复制代码"><svg class="icon icon-14" aria-hidden="true"><use href="icons.svg#i-copy"></use></svg></button>
+          </div>
+        </div>
+
+        <div class="spec-panel">
+          <h3>标签与状态</h3>
+          <div class="spec-row">
+            <span class="tag">改编</span>
+            <span class="tag tag-accent">今日</span>
+            <span class="tag tag-ok">已通过</span>
+            <span class="tag tag-warn">进行中</span>
+          </div>
+          <div class="spec-row">
+            <span class="lv-state"><i class="dot dot-muted"></i>未开始</span>
+            <span class="lv-state"><i class="dot dot-accent"></i>进行中</span>
+            <span class="lv-state"><i class="dot dot-ok"></i>已完成</span>
+          </div>
+          <div class="spec-row">
+            <span class="difficulty" data-level="easy"><i class="dot"></i>易</span>
+            <span class="difficulty" data-level="medium"><i class="dot"></i>中</span>
+            <span class="difficulty" data-level="hard"><i class="dot"></i>难</span>
+          </div>
+        </div>
+
+        <div class="spec-panel">
+          <h3>进度</h3>
+          <div class="spec-row" style="display: block">
+            <div class="progress"><i style="width: 60%"></i></div>
+            <p class="small muted mt-2">2px 细线，朱砂红填充；数字永远用等宽字，右对齐。</p>
+          </div>
+          <div class="spec-row">
+            <span class="mono" style="font-size: 32px; line-height: 1">18<i class="muted" style="font-size: 12px; font-style: normal">/30</i></span>
+          </div>
+        </div>
+
+        <div class="spec-panel">
+          <h3>代码块</h3>
+          <div class="codeblock" style="margin: 0">
+            <div class="codeblock-head">
+              <span class="lang">C</span>
+              <span class="filename">main.c</span>
+              <span class="actions"><button class="icon-btn" type="button" title="复制" aria-label="复制"><svg class="icon icon-14" aria-hidden="true"><use href="icons.svg#i-copy"></use></svg></button></span>
+            </div>
+            <div class="code">
+              <div class="gutter">1<br>2<br>3</div>
+              <pre><code><span class="k">#include</span> <span class="s">&lt;stdio.h&gt;</span>
+
+<span class="t">int</span> <span class="f">main</span>(<span class="k">void</span>) { <span class="k">return</span> <span class="n">0</span>; }</code></pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="spec-panel spec-panel--wide">
+          <h3>列表行</h3>
+          <div class="level-list" style="border-top: 0">
+            <a class="level-row" href="level.html" data-current="true">
+              <span class="lv-idx">01</span>
+              <span class="lv-title"><span class="ttl">变量的声明与赋值</span><span class="tag tag-accent">今日</span></span>
+              <span class="lv-node">c.var-01</span>
+              <span class="lv-state"><i class="dot dot-accent"></i>进行中</span>
+              <svg class="icon icon-16 lv-chevron" aria-hidden="true"><use href="icons.svg#i-chevron-right"></use></svg>
+            </a>
+            <a class="level-row" href="level.html">
+              <span class="lv-idx">02</span>
+              <span class="lv-title"><span class="ttl">变量的作用域与生命周期</span></span>
+              <span class="lv-node">c.var-02</span>
+              <span class="lv-state"><i class="dot dot-muted"></i>未开始</span>
+              <svg class="icon icon-16 lv-chevron" aria-hidden="true"><use href="icons.svg#i-chevron-right"></use></svg>
+            </a>
+          </div>
+        </div>
+
+        <div class="spec-panel">
+          <h3>空态</h3>
+          <div class="empty" style="padding-top: 0">
+            <svg class="icon" aria-hidden="true"><use href="icons.svg#i-doc"></use></svg>
+            <p class="empty-title">还没有错题记录</p>
+            <p>做题后自动出现在这里，按最近一次提交排序。</p>
+            <a href="problems.html">去题库 →</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="spec-section">
+      <h2>外壳与网格</h2>
+      <p class="spec-sub">标题栏 40 · 导航栏 56 · 状态栏 24 · 内容最大宽 1120（阅读栏 820，正文 34em）。Windows 窗口按钮由系统画，标题栏右侧留 138。</p>
+      <div class="spec-grid">
+        <div class="spec-panel">
+          <h3>落地到 WinUI 3</h3>
+          <p class="small muted" style="line-height: 1.8">颜色与字号做成 ThemeResource / ResourceDictionary；标题栏用 <span class="mono">ExtendsContentIntoTitleBar</span>；导航用 NavigationView 的 LeftCompact；列表用 ItemsRepeater / ListView；代码块用 WebView2 + Monaco（W4）。</p>
+        </div>
+        <div class="spec-panel">
+          <h3>动效</h3>
+          <p class="small muted" style="line-height: 1.8">120 ms 按下、180 ms 悬停与展开、240 ms 弹层；曲线 <span class="mono">cubic-bezier(.2,.7,.2,1)</span>。不做弹跳、不做整页淡入。</p>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</div>
+</body>
+</html>

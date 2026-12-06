@@ -1,0 +1,30 @@
+<footer class="statusbar">
+  <span class="st"><i class="dot dot-ok" aria-hidden="true"></i>本地就绪</span>
+  <span class="st-sep" aria-hidden="true"></span>
+  <span class="st mono">SQLite</span>
+  <span class="st-sep" aria-hidden="true"></span>
+  <span class="st"><i class="dot dot-ok" aria-hidden="true"></i>Docker 就绪</span>
+  <span class="st-spacer"></span>
+  <span class="st mono">30 关 · 0 题</span>
+  <span class="st-sep" aria-hidden="true"></span>
+  <span class="st mono">v0.7.0</span>
+</footer>
+<style>
+  .statusbar {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    height: var(--statusbar-h);
+    padding: 0 var(--sp-3) 0 var(--sp-4);
+    border-top: 1px solid var(--line);
+    background: var(--bg-bar);
+    color: var(--muted);
+    font-size: var(--fs-11);
+  }
+  .statusbar .st { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .statusbar .st.mono { font-size: var(--fs-11); }
+  .statusbar .st-sep { width: 1px; height: 10px; background: var(--line-strong); }
+  .statusbar .st-spacer { flex: 1; }
+</style>

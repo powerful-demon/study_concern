@@ -1,0 +1,15 @@
+{
+  "screens": {
+    "today.html": {
+      "original": {
+        "kind": "desktop",
+        "size": "1280x800"
+      }
+    }
+  },
+  "devices": [
+    "1280x800",
+    "1440x900"
+  ],
+  "format": "dsh-design-studio/page-settings@1"
+}

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="dsh-design" content="desktop windows">
+  <title>实验室 · 红极客栈</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+<c-shell page="实验室" active="lab">
+
+  <div class="lab">
+    <aside class="lab-brief">
+      <div class="eyebrow">实验 · 01 · C 语言</div>
+      <h2>求 1 到 n 的和</h2>
+      <div class="brief-meta"><span>简单</span><span class="faint">/</span><span>预计 8 min</span></div>
+
+      <p>用循环把 1 到 n 累加起来，输出最后的和。先让它跑通，再想有没有别的写法。</p>
+
+      <h3>输入</h3>
+      <div class="example-line"><span class="k">n =</span><span>100</span></div>
+
+      <h3>输出</h3>
+      <div class="example-line"><span class="k">→</span><span>5050</span></div>
+
+      <h3>提示</h3>
+      <p class="small muted">用一个变量存累加结果，初值必须是 0；循环从 1 走到 n（含 n）。</p>
+
+      <h3>运行与判题</h3>
+      <p class="small muted">Ctrl+Enter 在本地 Docker 里跑当前代码；完整用例判题在 W5 接入。</p>
+    </aside>
+
+    <div class="lab-main">
+      <div class="lab-toolbar">
+        <button class="select" type="button" title="切换语言（首版只支持 C / Python）">
+          <span>C</span>
+          <span class="faint">·</span>
+          <span>gcc 13</span>
+          <svg class="icon icon-14" aria-hidden="true"><use href="icons.svg#i-chevron-down"></use></svg>
+        </button>
+        <button class="btn btn-primary btn-sm" type="button">
+          <svg class="icon icon-14" aria-hidden="true"><use href="icons.svg#i-play"></use></svg>
+          运行
+        </button>
+        <kbd>Ctrl ↵</kbd>
+        <button class="icon-btn" type="button" title="重置为初始代码" aria-label="重置">
+          <svg class="icon icon-16" aria-hidden="true"><use href="icons.svg#i-reset"></use></svg>
+        </button>
+        <span class="spacer"></span>
+        <span class="lab-hint">本地 Docker · 5 s 超时 · 256 MB</span>
+      </div>
+
+      <div class="lab-editor">
+        <div class="editor-head">
+          <span class="editor-tab">main.c</span>
+          <span class="editor-tab" aria-selected="false">solution.c</span>
+          <span class="meta">C · UTF-8 · 4 spaces</span>
+        </div>
+        <div class="editor-body">
+          <div class="gutter">1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9<br>10<br>11<br>12</div>
+          <pre><code><span class="k">#include</span> <span class="s">&lt;stdio.h&gt;</span>
+
+<span class="t">int</span> <span class="f">main</span>(<span class="k">void</span>) {
+    <span class="t">int</span> n = <span class="n">100</span>;
+    <span class="t">int</span> sum = <span class="n">0</span>;           <span class="c">/* 累加结果，初值 0 */</span>
+
+    <span class="k">for</span> (<span class="t">int</span> i = <span class="n">1</span>; i &lt;= n; i++) {
+        sum += i;
+    }
+
+    <span class="f">printf</span>(<span class="s">"%d\n"</span>, sum);
+    <span class="k">return</span> <span class="n">0</span>;
+}</code></pre>
+        </div>
+      </div>
+
+      <div class="lab-output">
+        <div class="output-head">
+          <span class="output-tab" aria-selected="true">输出</span>
+          <span class="output-tab" aria-selected="false">期望输出</span>
+          <span class="status"><span class="ok">退出码 0</span><span>12 ms</span><span>Docker</span></span>
+        </div>
+        <pre class="output-pre">5050</pre>
+      </div>
+    </div>
+  </div>
+
+</c-shell>
+</body>
+</html>

@@ -1,0 +1,21 @@
+<div class="shell">
+  <c-titlebar page="{{page}}" />
+  <c-sidebar active="{{active}}" />
+  <main class="shell-main"><slot></slot></main>
+  <c-statusbar />
+</div>
+<style>
+  .shell {
+    display: grid;
+    grid-template-columns: var(--rail-w) minmax(0, 1fr);
+    grid-template-rows: var(--titlebar-h) minmax(0, 1fr) var(--statusbar-h);
+    height: 100vh;
+    background: var(--bg);
+  }
+  .shell .shell-main {
+    grid-column: 2;
+    grid-row: 2;
+    min-width: 0;
+    overflow: auto;
+  }
+</style>
