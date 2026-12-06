@@ -31,17 +31,46 @@
                 <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" />
 
                 <Grid Padding="0,14">
-                    <TextBlock Text="统计上传" FontSize="13" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" />
-                    <TextBlock Text="关闭（首版只存本地）" FontFamily="{StaticResource MonoFont}" FontSize="11"
-                               Foreground="{StaticResource OkBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="记录本地学习统计" FontSize="13" Foreground="{StaticResource TextBrush}" />
+                        <TextBlock Text="关闭后不再写连续天数 / 每周节奏 / 每日完成数；进度与做题记录保留。"
+                                   FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" />
+                    </StackPanel>
+                    <ToggleSwitch x:Name="StatsToggle" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                  OnContent="开" OffContent="关" Toggled="StatsToggle_Toggled" />
                 </Grid>
+                <TextBlock x:Name="StatsStatus" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                           TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0" />
                 <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" />
 
                 <Grid Padding="0,14">
-                    <TextBlock Text="导出 Markdown（课程笔记 + 做题记录）" FontSize="13" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" />
-                    <TextBlock Text="W12 接入" FontFamily="{StaticResource MonoFont}" FontSize="11"
-                               Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="导出学习数据（Markdown）" FontSize="13" Foreground="{StaticResource TextBrush}" />
+                        <TextBlock Text="概览 + 关卡进度 + 题目进度 + 最近提交 + 最近 14 天使用；写到数据目录的 export\。"
+                                   FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Button x:Name="ExportButton" Content="导出" Style="{StaticResource GhostButtonStyle}"
+                                Height="28" Padding="12,0" Click="ExportButton_Click" />
+                        <Button x:Name="OpenExportButton" Content="打开目录" Style="{StaticResource QuietButtonStyle}"
+                                Height="28" Visibility="Collapsed" Click="OpenExportButton_Click" />
+                    </StackPanel>
                 </Grid>
+                <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" />
+                <TextBlock x:Name="ExportStatus" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                           TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Text="还没有导出" Margin="0,10,0,0" />
+
+                <Grid Padding="0,14">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="清空学习进度" FontSize="13" Foreground="{StaticResource TextBrush}" />
+                        <TextBlock Text="删除关卡进度、做题记录与提交历史；30 关内容与题库保留，不可撤销。"
+                                   FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" />
+                    </StackPanel>
+                    <Button x:Name="ClearButton" Content="清空…" Style="{StaticResource QuietButtonStyle}"
+                            HorizontalAlignment="Right" VerticalAlignment="Center" Click="ClearButton_Click" />
+                </Grid>
+                <TextBlock x:Name="ClearStatus" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                           TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0" />
             </StackPanel>
 
             <StackPanel>
@@ -71,9 +100,14 @@
                 </Border>
 
                 <Grid Padding="0,14">
-                    <TextBlock Text="模型配置（内容管线）" FontSize="13" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" />
-                    <TextBlock Text="W6 接入" FontFamily="{StaticResource MonoFont}" FontSize="11"
-                               Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="模型配置（内容管线）" FontSize="13" Foreground="{StaticResource TextBrush}" />
+                        <TextBlock Text="DeepSeek key 只放在工作台进程环境变量；桌面端不保存、不展示密钥。"
+                                   FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" />
+                    </StackPanel>
+                    <TextBlock x:Name="ModelKeyStatus" Text="未配置" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                               Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Right"
+                               VerticalAlignment="Center" />
                 </Grid>
                 <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" />
 
@@ -104,7 +138,7 @@
                 </StackPanel>
             </StackPanel>
 
-            <TextBlock Text="设置页的交互在 W12 完成；现在只展示信息架构与视觉。" Style="{StaticResource SmallMutedTextStyle}" />
+            <TextBlock Text="所有数据都在本机；导出文件在数据目录 export\ 下，卸载也不会删除 hongji.db。" Style="{StaticResource SmallMutedTextStyle}" />
         </StackPanel>
     </ScrollViewer>
 </Page>

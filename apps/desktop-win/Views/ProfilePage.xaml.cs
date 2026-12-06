@@ -3,6 +3,8 @@ using HongJiInn.Desktop.Judge;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using System.Diagnostics;
+using System.IO;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.System;
 
@@ -10,11 +12,19 @@ namespace HongJiInn.Desktop.Views;
 
 /// <summary>
 /// 我的（首版只放设置与关于）。W5 接 LB-7 环境体检：Docker CLI / 守护进程 / docker-users 组 / gcc:13 镜像 / 本机 gcc；
-/// W6 加内容工作台入口（本机 Node 服务，127.0.0.1:8080/admin）。
+/// W6 加内容工作台入口（本机 Node 服务，127.0.0.1:8080/admin）；
+/// W12 接通本地统计开关、Markdown 导出、清空学习进度与模型配置状态（不保存密钥）。
 /// </summary>
 public sealed partial class ProfilePage : Page
 {
     private bool _checking;
+    private bool _loadingSettings;
+    private string? _lastExportPath;
+
+    /// <summary>W12 冒烟：导出 Markdown 与统计开关是否可用。</summary>
+    public string SmokeSummary { get; private set; } = "(未运行)";
+
+    public bool SmokeOk { get; private set; }
 
     public ProfilePage()
     {
@@ -22,6 +32,7 @@ public sealed partial class ProfilePage : Page
         Loaded += async (_, _) =>
         {
             LoadContentStats();
+            LoadSettings();
             await CheckEnvironmentAsync();
         };
     }
@@ -126,6 +137,150 @@ public sealed partial class ProfilePage : Page
     }
 
     private async void RefreshEnvButton_Click(object sender, RoutedEventArgs e) => await CheckEnvironmentAsync();
+
+    private void LoadSettings()
+    {
+        _loadingSettings = true;
+        try
+        {
+            var stats = Database.GetStatsEnabled();
+            StatsToggle.IsOn = stats;
+            StatsStatus.Text = stats
+                ? "本地统计：开（连续天数 / 每周节奏 / 每日完成数）"
+                : "本地统计：关（不写连续天数 / 每周节奏 / 每日完成数）";
+
+            var configured = !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("DEEPSEEK_API_KEY"));
+            ModelKeyStatus.Text = configured ? "环境变量已配置" : "未配置 · 见 start.cmd";
+            ModelKeyStatus.Foreground = R(configured ? "OkBrush" : "MutedBrush");
+        }
+        catch (Exception ex)
+        {
+            StatsStatus.Text = $"设置读取失败：{ex.Message}";
+            Logging.Write("run.log", $"ProfilePage 设置读取失败: {ex}");
+        }
+        finally
+        {
+            _loadingSettings = false;
+        }
+    }
+
+    private void StatsToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_loadingSettings) return;
+        try
+        {
+            Database.SetStatsEnabled(StatsToggle.IsOn);
+            StatsStatus.Text = StatsToggle.IsOn
+                ? "本地统计：开（连续天数 / 每周节奏 / 每日完成数）"
+                : "本地统计：关（不写连续天数 / 每周节奏 / 每日完成数）";
+        }
+        catch (Exception ex)
+        {
+            StatsStatus.Text = $"统计开关保存失败：{ex.Message}";
+            Logging.Write("run.log", $"ProfilePage 统计开关失败: {ex}");
+        }
+    }
+
+    private void ExportButton_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            _lastExportPath = Database.ExportMarkdown();
+            var size = new FileInfo(_lastExportPath).Length;
+            ExportStatus.Text = $"已导出：{_lastExportPath}（{size / 1024.0:F1} KB）";
+            OpenExportButton.Visibility = Visibility.Visible;
+        }
+        catch (Exception ex)
+        {
+            ExportStatus.Text = $"导出失败：{ex.Message}";
+            Logging.Write("run.log", $"ProfilePage 导出失败: {ex}");
+        }
+    }
+
+    private void OpenExportButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(_lastExportPath)) return;
+        var dir = Path.GetDirectoryName(_lastExportPath);
+        if (string.IsNullOrWhiteSpace(dir) || !Directory.Exists(dir)) return;
+        try
+        {
+            Process.Start(new ProcessStartInfo("explorer.exe", $"\"{dir}\"") { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            ExportStatus.Text = $"打开目录失败：{ex.Message}";
+        }
+    }
+
+    private async void ClearButton_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new ContentDialog
+        {
+            Title = "清空学习进度？",
+            Content = "会删除关卡进度、做题记录、提交历史与本地统计；30 关内容与 30 题题库保留。此操作不可撤销。",
+            PrimaryButtonText = "清空",
+            CloseButtonText = "取消",
+            DefaultButton = ContentDialogButton.Close,
+            XamlRoot = XamlRoot,
+        };
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+
+        try
+        {
+            var (levels, problems, submissions, days) = Database.ClearLearningProgress();
+            ClearStatus.Text =
+                $"已清空：关卡 {levels} · 题目 {problems} · 提交 {submissions} · 统计天数 {days}（内容保留）";
+            MainWindow.Instance?.RefreshStatusCounts();
+            LoadContentStats();
+        }
+        catch (Exception ex)
+        {
+            ClearStatus.Text = $"清空失败：{ex.Message}";
+            Logging.Write("run.log", $"ProfilePage 清空进度失败: {ex}");
+        }
+    }
+
+    /// <summary>W12 冒烟：真导出一次 Markdown，并验证统计开关读/写/恢复。</summary>
+    public void RunSmokeChecks()
+    {
+        try
+        {
+            // 统计开关：关 → 读回 false → 开 → 读回 true（冒烟结束前恢复默认）
+            var before = Database.GetStatsEnabled();
+            Database.SetStatsEnabled(false);
+            var off = Database.GetStatsEnabled();
+            Database.SetStatsEnabled(true);
+            var on = Database.GetStatsEnabled();
+            var toggleOk = !off && on;
+            if (before != on) toggleOk = false;
+
+            // 可选（HONGJI_SMOKE_CLEAR=1）：清空学习进度，验证内容保留；默认不动
+            var clearLog = string.Empty;
+            if (Environment.GetEnvironmentVariable("HONGJI_SMOKE_CLEAR") == "1")
+            {
+                var (levels, problems, submissions, days) = Database.ClearLearningProgress();
+                clearLog = $" clear=ok levels={levels} problems={problems} submissions={submissions} days={days}";
+                Logging.Write("run.log",
+                    $"profile-smoke clear=ok levels={levels} problems={problems} submissions={submissions} days={days}");
+            }
+
+            _lastExportPath = Database.ExportMarkdown();
+            var size = new FileInfo(_lastExportPath).Length;
+            SmokeOk = size > 200 && toggleOk;
+            SmokeSummary =
+                $"export={(size > 200 ? "ok" : "FAIL")} {size}字 stats-toggle={toggleOk}{clearLog} file={_lastExportPath}";
+            Logging.Write("run.log",
+                $"profile-smoke export={(size > 200 ? "ok" : "FAIL")} chars={size} stats-toggle={toggleOk}{clearLog} file={_lastExportPath}");
+            ExportStatus.Text = $"已导出：{_lastExportPath}（{size / 1024.0:F1} KB）";
+            OpenExportButton.Visibility = Visibility.Visible;
+        }
+        catch (Exception ex)
+        {
+            SmokeOk = false;
+            SmokeSummary = $"导出失败：{ex.Message}";
+            Logging.Write("run.log", $"profile-smoke FAILED: {ex}");
+        }
+    }
 
     private void LoadContentStats()
     {

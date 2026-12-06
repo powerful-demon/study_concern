@@ -1,9 +1,10 @@
 # apps/desktop-win · 红极客栈 Windows 桌面端
 
-W11 进度：今日 / 学习 / 阅读器 / 实验室 / 题集 / 判题结果 / 我的七个页面可用；
+W12 进度：今日 / 学习 / 阅读器 / 实验室 / 题集 / 判题结果 / 我的七个页面可用；
 判题服务（W5）与内容工作台入口（W6）已接入；approved 关卡进入学习路径；
 题库 **30 题（原创 18 + 改编 12）**，题集按 13 个专题分组，题目详情 4 级提示逐级解锁，今日页错题可点进题目详情；
-**安装包**（`installer/dist/HongJiInn-Setup-v0.7.0.exe`）可静默安装、写入首启内容库、卸载保留数据。
+**安装包**（`installer/dist/HongJiInn-Setup-v0.7.0.exe`）可静默安装、写入首启内容库、卸载保留数据；
+「我的」页接通 Markdown 导出、本地统计开关、清空学习进度（内容保留）与模型配置状态。
 Docker / WebView2 不可用时仍显式降级，界面写明原因。
 
 ## 技术栈（依据 v0.7 与 M0 实测）
@@ -181,9 +182,23 @@ build.cmd
   - 静默安装：577 个文件 + 首启库 `levels=30 / problems=30 / drafts=0 / progress=0`；
   - 装后 exe 冒烟：`problems-page count=30 … groups=13`、`judge-selftest total=30 ref=30 wrong=30 misjudged=0`、`smoke content approved=30 draft=0 approvedDrafts=0`、`SMOKE PASS`；
   - 卸载：退出码 0、程序目录删除、数据保留；
-  - SHA256 `728A6CD7AE15C5019471070A887C47AC123F86E60567AF279EDB4AE2453A06AA`。
+  - SHA256 `7E0C0DD26E17840A13CD0884AB7AF7596F88DDABF6B4F48A7FD01E788EF2C034`。
 - **未验证**：干净 Windows 双击安装（无 .NET/Node/SDK）、SmartScreen（未签名）、WebView2 Evergreen 缺失、`docker-users` UAC 加组。按 `docs/验收清单-14天.md` 在正常桌面验证。
 - 沙箱限制：7z SFX 与 IExpress 生成的自解压包在 DSH 沙箱里一启动就挂起（同类 GUI 限制），所以安装器壳改用 .NET Framework 控制台 exe，才能端到端自动验收。
+
+## W12：设置页（导出 / 统计开关 / 清空进度）
+
+- **数据导出（AC-6 收窄：只做 Markdown）**：`Database.ExportMarkdown()` 把概览、30 关进度、30 题进度、最近 20 条提交、最近 14 天使用写成 Markdown，文件在数据库同目录 `export\hongji-YYYYMMDD-HHmmss.md`（UTF-8，无 BOM）；「我的」页「导出」按钮 + 「打开目录」按钮（`explorer.exe`）。
+- **本地统计开关（AC-11：只存本地、不上传）**：`setting.stats_enabled`，默认开。关闭后 `TouchDailyUsage` 不再建当天记录，`MarkLevelDone` / `RecordProblemAttempt` 不再累加 `daily_usage`；关卡进度与做题记录仍写入。开关变化即时生效并写日志。
+- **清空学习进度**：`Database.ClearLearningProgress()` 只删 `progress_level` / `progress_problem` / `submission` / `daily_usage`，30 关内容、题库、来源与 setting 全部保留；「我的」页用 ContentDialog 二次确认，完成后刷新状态栏与工作台统计。冒烟可用 `HONGJI_SMOKE_CLEAR=1` 验证清空后内容仍在。
+- **模型配置状态**：只读显示当前进程是否存在 `DEEPSEEK_API_KEY`（「环境变量已配置」/「未配置」），不回显、不保存、不落盘；内容生成仍由 `services\admin` 工作台完成。
+- **冒烟新增**：`profile-smoke export=ok chars=… stats-toggle=True file=…`；`smoke.cmd` 新增 `profile-smoke export=ok`、`stats-toggle=True` 两条 ASCII 断言。
+- **实测（本沙箱）**：
+  - 正常冒烟：`profile-smoke export=ok chars=4467 stats-toggle=True`、`SMOKE PASS`；
+  - 清空验证：`profile-smoke clear=ok levels=30 problems=1 submissions=1 days=1`（seed 库里的 30 条阅读进度、1 条错题提交被清掉），随后 `smoke content approved=30`、`SMOKE PASS`，确认内容未受影响；
+  - 清空后再跑正常冒烟：错题入口重新出现 1 条（`wrong-list nonempty=1 clickable=1`），`SMOKE PASS`，说明清空后系统可继续用。
+- 安装包已用 W12 桌面端 + 清空后的首启库重打：67.7 MB、SHA256 `7E0C0DD2…`；装后冒烟含 `profile-smoke export=ok`，卸载退出码 0 且数据保留。
+- **仍未做（如实记录）**：i18n 资源化（v0.7 §7.9 要求「文案走资源文件、中文首发」）、独立的启动失败错误页、安装包代码签名/图标。这些不影响单人自用验收，列入后续打磨。
 
 ## 踩过的坑
 

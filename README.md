@@ -21,6 +21,7 @@
 | W9 题库 30 题 | ✅ 完成：**原创 18 + 改编 12**，150 个用例（52 个边界）、每题 4 级提示、改编题标注原题链接；判题自检 **正解 30/30 · 错解 30/30 · 误判 0**，`smoke problems-page count=30`、`SMOKE PASS` |
 | W10 提示 / 专题 / 错题入口 | ✅ 完成：题集按 **13 个专题**分组；题目详情 **4 级提示逐级解锁**；今日页最近错题可点进题目详情；改编题详情显示原题外链；`smoke problem-hints hints=4 revealed=4`、`wrong-list nonempty=1 clickable=1`、`origin=ok`、`SMOKE PASS` |
 | W11 安装包 | ✅ 完成：`HongJiInn-Setup-v0.7.0.exe`（67.7 MB，单文件，内嵌 30 关 + 30 题首启库；.NET Framework 4.8 壳，Win10/11 自带）；安装/卸载/首启冒烟全通过，构建脚本 `installer\build-setup.cmd`，14 天验收清单见 `docs/验收清单-14天.md` |
+| W12 设置页 / 打磨 | ✅ 完成：「我的」页接通 **Markdown 导出**（概览/关卡/题目/最近提交/14 天使用）、**本地统计开关**（关闭后不写每日统计）、**清空学习进度**（内容保留）、模型配置状态（只显示环境变量是否配置，不保存密钥）；冒烟 `profile-smoke export=ok stats-toggle=True`、`SMOKE PASS`；14 天真实使用验收待按清单执行 |
 
 ## 文档
 
@@ -110,13 +111,12 @@ m0\a1-juejin-collector\README.md   :: 掘金可得性结论与脚本
 4. **代码必须真跑**：AI 生成的示例代码要 gcc 编译 + 运行 + 输出比对（A3 实测字段检查会漏编译错误）；
 5. **不删内容**：过期关卡/题目加 `retired` 与横幅，不物理删除。
 
-## 下一步（W12）
+## 下一步（最终验收）
 
-- 按 [14 天验收清单](docs/验收清单-14天.md) 做真实使用验收：每天 ≥1 小时，记录判题耗时、错题、连续天数；Day 7 / Day 14 检查点
-- 打磨项：设置页（模型配置、数据导出 Markdown、统计开关）、错误页与空状态文案、安装包图标/签名（可选）
-- 正常桌面验证：Monaco（编辑器=web）、Docker（运行环境=Docker）、干净 Windows 双击安装（沙箱里只能验证安装/卸载逻辑与装后冒烟）
-- 已知性能数字：用户单次判题 0.5–0.8 s；开发冒烟里的 30 题判题自检约 46 s（会跑 60 次编译，属冒烟成本，不在用户路径上）
-- W11 安装包产物：`apps\desktop-win\installer\dist\HongJiInn-Setup-v0.7.0.exe`（67.7 MB，SHA256 `728A6CD7…`，gitignored，构建脚本可复现）
+- 按 [14 天验收清单](docs/验收清单-14天.md) 在正常桌面做真实使用验收：Day 0 安装、每天 ≥1 小时记录、Day 7 / Day 14 检查点；重点验证干净 Windows 双击安装、Monaco、Docker、SmartScreen
+- 已知性能数字：用户单次判题 0.5–0.8 s；开发冒烟里的 30 题判题自检约 46–48 s（会跑 60 次编译，属冒烟成本，不在用户路径上）
+- W12 设置页：导出写到 `%LOCALAPPDATA%\HongJiInn\export\hongji-*.md`；清空进度只删 `progress_*` / `submission` / `daily_usage`，30 关与 30 题内容保留；统计开关存 `setting.stats_enabled`
+- W11 安装包产物：`apps\desktop-win\installer\dist\HongJiInn-Setup-v0.7.0.exe`（67.7 MB，SHA256 `7E0C0DD2…`，gitignored，`installer\build-setup.cmd` 可复现）
 
 ## W9 题库（30 题）明细
 

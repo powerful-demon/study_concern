@@ -119,5 +119,19 @@ if errorlevel 1 (
   exit /b 1
 )
 
+rem W12: settings page must export Markdown and keep the local stats switch readable.
+findstr /c:"profile-smoke export=ok" "%RUNLOG%" >nul 2>&1
+if errorlevel 1 (
+  echo [x] markdown export log missing
+  if not defined HONGJI_NOPAUSE pause
+  exit /b 1
+)
+findstr /c:"stats-toggle=True" "%RUNLOG%" >nul 2>&1
+if errorlevel 1 (
+  echo [x] stats toggle log missing
+  if not defined HONGJI_NOPAUSE pause
+  exit /b 1
+)
+
 echo [ok] SMOKE PASS
 if not defined HONGJI_NOPAUSE pause

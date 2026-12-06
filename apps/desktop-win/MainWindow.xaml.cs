@@ -192,6 +192,14 @@ public sealed partial class MainWindow : Window
                     Logging.Write("run.log", $"smoke problems-page {problems.SmokeSummary}");
                     if (!problems.SmokeOk) failed++;
                 }
+
+                // W12 设置页：真导出一次 Markdown，确认统计开关可读
+                if (page is ProfilePage profile)
+                {
+                    profile.RunSmokeChecks();
+                    Logging.Write("run.log", $"smoke profile {profile.SmokeSummary}");
+                    if (!profile.SmokeOk) failed++;
+                }
             }
             catch (Exception ex)
             {

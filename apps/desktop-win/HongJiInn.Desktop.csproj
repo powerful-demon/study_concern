@@ -25,6 +25,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- W11：installer/ 在项目目录下，安装器源码不参与桌面端编译（否则会有两个 Main） -->
+    <Compile Remove="installer\**\*.cs" />
+    <None Remove="installer\**" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Content Include="Assets\**">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>

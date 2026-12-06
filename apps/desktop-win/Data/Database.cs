@@ -233,7 +233,7 @@ public static class Database
             cmd.ExecuteNonQuery();
         }
 
-        if (!alreadyDone)
+        if (!alreadyDone && GetStatsEnabled(conn))
         {
             using var bump = conn.CreateCommand();
             bump.CommandText = """
@@ -550,7 +550,7 @@ public static class Database
             cmd.ExecuteNonQuery();
         }
 
-        if (passed && !wasSolved)
+        if (passed && !wasSolved && GetStatsEnabled(conn))
         {
             using var bump = conn.CreateCommand();
             bump.CommandText = """
@@ -585,6 +585,204 @@ public static class Database
         return Convert.ToInt32(cmd.ExecuteScalar());
     }
 
+    // ===== 设置 / 数据导出（W12） =====
+
+    /// <summary>本地学习统计开关（AC-11：默认只存本地、不上传）。关闭后不再写 daily_usage。</summary>
+    public static bool GetStatsEnabled()
+    {
+        using var conn = Open();
+        return GetStatsEnabled(conn);
+    }
+
+    private static bool GetStatsEnabled(SqliteConnection conn)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT value FROM setting WHERE user_id = $u AND key = 'stats_enabled'";
+        cmd.Parameters.AddWithValue("$u", DefaultUserId);
+        var raw = cmd.ExecuteScalar()?.ToString();
+        return raw != "0";
+    }
+
+    public static void SetStatsEnabled(bool enabled)
+    {
+        using var conn = Open();
+        using var tx = conn.BeginTransaction();
+        SetSetting(conn, tx, "stats_enabled", enabled ? "1" : "0");
+        tx.Commit();
+        Logging.Write("run.log", $"学习统计开关: {(enabled ? "开" : "关")}");
+    }
+
+    /// <summary>
+    /// 导出学习数据（AC-6 收窄：只做 Markdown）：概览、关卡进度、题目进度、最近提交、最近 14 天使用。
+    /// 文件写到数据库同目录的 export\ 下，返回完整路径。
+    /// </summary>
+    public static string ExportMarkdown()
+    {
+        var sb = new StringBuilder();
+        var now = DateTime.Now;
+        var done = GetDoneLevelCount();
+        var solved = GetSolvedProblemCount();
+        var totalLevels = GetChaptersWithLevels().Sum(c => c.Levels.Count);
+        var totalProblems = GetProblemCount();
+        sb.AppendLine("# 红极客栈 · 学习记录");
+        sb.AppendLine();
+        sb.AppendLine($"> 导出时间：{now:yyyy-MM-dd HH:mm}（本机自用，数据不离开这台电脑）");
+        sb.AppendLine();
+        sb.AppendLine("## 概览");
+        sb.AppendLine();
+        sb.AppendLine($"- 关卡：完成 {done} / {totalLevels}");
+        sb.AppendLine($"- 题目：通过 {solved} / {totalProblems}");
+        sb.AppendLine($"- 连续学习：{GetStreakDays()} 天");
+        sb.AppendLine();
+
+        sb.AppendLine("## 关卡进度");
+        sb.AppendLine();
+        sb.AppendLine("| 章节 | 关卡 | 状态 | 完成时间 |");
+        sb.AppendLine("| --- | --- | --- | --- |");
+        using (var conn = Open())
+        using (var cmd = conn.CreateCommand())
+        {
+            cmd.CommandText = """
+                SELECT c.title, l.title, COALESCE(p.status, 'new'), p.completed_at
+                FROM level l
+                JOIN chapter c ON c.id = l.chapter_id
+                LEFT JOIN progress_level p ON p.level_id = l.id AND p.user_id = $u
+                WHERE l.status IN ('approved', 'published')
+                ORDER BY c.sort_order, l.sort_order
+                """;
+            cmd.Parameters.AddWithValue("$u", DefaultUserId);
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
+            {
+                var status = r.GetString(2) switch
+                {
+                    "done" => "✓ 完成",
+                    "reading" => "◐ 进行中",
+                    _ => "○ 未开始",
+                };
+                var completed = r.IsDBNull(3) ? "-" : FormatLocal(r.GetString(3));
+                sb.AppendLine($"| {Escape(r.GetString(0))} | {Escape(r.GetString(1))} | {status} | {completed} |");
+            }
+        }
+        sb.AppendLine();
+
+        sb.AppendLine("## 题目进度");
+        sb.AppendLine();
+        sb.AppendLine("| 题目 | 状态 | 尝试次数 | 最近一次 |");
+        sb.AppendLine("| --- | --- | --- | --- |");
+        using (var conn = Open())
+        using (var cmd = conn.CreateCommand())
+        {
+            cmd.CommandText = """
+                SELECT p.title, COALESCE(pp.status, 'new'), COALESCE(pp.attempts, 0), pp.last_at
+                FROM problem p
+                LEFT JOIN progress_problem pp ON pp.problem_id = p.id AND pp.user_id = $u
+                WHERE p.status = 'published'
+                ORDER BY p.rowid
+                """;
+            cmd.Parameters.AddWithValue("$u", DefaultUserId);
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
+            {
+                var status = r.GetString(1) switch
+                {
+                    "solved" => "✓ 已解决",
+                    "attempted" => "◐ 尝试过",
+                    _ => "○ 未开始",
+                };
+                var last = r.IsDBNull(3) ? "-" : FormatLocal(r.GetString(3));
+                sb.AppendLine($"| {Escape(r.GetString(0))} | {status} | {r.GetInt32(2)} | {last} |");
+            }
+        }
+        sb.AppendLine();
+
+        sb.AppendLine("## 最近提交");
+        sb.AppendLine();
+        sb.AppendLine("| 时间 | 题目 | 结果 | 首个失败用例 | 耗时 |");
+        sb.AppendLine("| --- | --- | --- | --- | --- |");
+        using (var conn = Open())
+        using (var cmd = conn.CreateCommand())
+        {
+            cmd.CommandText = """
+                SELECT s.created_at, p.title, s.status, s.failed_case, s.duration_ms
+                FROM submission s
+                JOIN problem p ON p.id = s.problem_id
+                WHERE s.user_id = $u
+                ORDER BY s.id DESC
+                LIMIT 20
+                """;
+            cmd.Parameters.AddWithValue("$u", DefaultUserId);
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
+            {
+                var failed = r.IsDBNull(3) ? "-" : $"#{r.GetInt32(3)}";
+                sb.AppendLine($"| {FormatLocal(r.GetString(0))} | {Escape(r.GetString(1))} | {r.GetString(2)} | {failed} | {r.GetInt64(4)} ms |");
+            }
+        }
+        sb.AppendLine();
+
+        sb.AppendLine("## 最近 14 天使用");
+        sb.AppendLine();
+        sb.AppendLine("| 日期 | 学习秒数 | 完成关卡 | 完成题目 |");
+        sb.AppendLine("| --- | --- | --- | --- |");
+        using (var conn = Open())
+        using (var cmd = conn.CreateCommand())
+        {
+            cmd.CommandText = """
+                SELECT day, active_sec, levels_done, problems_done
+                FROM daily_usage
+                WHERE user_id = $u
+                ORDER BY day DESC
+                LIMIT 14
+                """;
+            cmd.Parameters.AddWithValue("$u", DefaultUserId);
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
+            {
+                sb.AppendLine($"| {r.GetString(0)} | {r.GetInt32(1)} | {r.GetInt32(2)} | {r.GetInt32(3)} |");
+            }
+        }
+
+        var dir = Path.Combine(Path.GetDirectoryName(DbPath) ?? AppContext.BaseDirectory, "export");
+        Directory.CreateDirectory(dir);
+        var file = Path.Combine(dir, $"hongji-{now:yyyyMMdd-HHmmss}.md");
+        File.WriteAllText(file, sb.ToString(), new UTF8Encoding(false));
+        Logging.Write("run.log", $"学习数据已导出: {file} ({sb.Length} 字符)");
+        return file;
+    }
+
+    /// <summary>清空学习进度（AC 设置页「清空数据」）：只删进度/提交/统计，不删关卡与题库内容。</summary>
+    public static (int Levels, int Problems, int Submissions, int Days) ClearLearningProgress()
+    {
+        using var conn = Open();
+        using var tx = conn.BeginTransaction();
+
+        int Delete(string sql)
+        {
+            using var cmd = conn.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = sql;
+            cmd.Parameters.AddWithValue("$u", DefaultUserId);
+            return cmd.ExecuteNonQuery();
+        }
+
+        var levels = Delete("DELETE FROM progress_level WHERE user_id = $u");
+        var problems = Delete("DELETE FROM progress_problem WHERE user_id = $u");
+        var submissions = Delete("DELETE FROM submission WHERE user_id = $u");
+        var days = Delete("DELETE FROM daily_usage WHERE user_id = $u");
+        tx.Commit();
+        Logging.Write("run.log",
+            $"清空学习进度: levels={levels} problems={problems} submissions={submissions} days={days}");
+        return (levels, problems, submissions, days);
+    }
+
+    private static string FormatLocal(string iso)
+    {
+        return DateTime.TryParse(iso, out var parsed) ? parsed.ToLocalTime().ToString("yyyy-MM-dd HH:mm") : iso;
+    }
+
+    private static string Escape(string text) => text.Replace("|", "\\|");
+
     // ===== 内容工作台（W6） =====
 
     public sealed record ContentDraftStats(int Pending, int Approved, int Rejected);
@@ -616,6 +814,7 @@ public static class Database
 
     private static void TouchDailyUsage(SqliteConnection conn)
     {
+        if (!GetStatsEnabled(conn)) return;
         var day = DateTime.Now.ToString("yyyy-MM-dd");
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
