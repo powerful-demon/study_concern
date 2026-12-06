@@ -37,6 +37,11 @@ cppreference 容器页（`en.cppreference.com` 对脚本 403 时按 CB-12 手动
 （h 计数错、越界注释错）。桌面 smoke `approved=28`、
 `level-reader id=algo.hash-04 正文=536字 代码=356字 来源=2`、`SMOKE PASS`。
 
+`c.var-01`、`algo.complexity-01` 补终审：两关都用 cppreference 页面（脚本抓取 403，按 CB-12 手动填标题/摘要）。
+`c.var-01` 来源 Declarations + Initialization，正文 272 字；`algo.complexity-01` 来源 std::sort + std::vector，
+正文 435 字。均闸 1 16/16、approved（version 2）。桌面 smoke `approved=30`（`approvedDrafts=30 rejected=16`）、
+`level-reader id=algo.complexity-01 正文=435字 代码=740字 来源=2`、`SMOKE PASS`。至此 **30/30 关全部 approved**。
+
 ## 启动
 
 需要 **Node.js 22.5+**（用内置 `node:sqlite`，不需要 `npm install`；本机实测 Node 26）。
