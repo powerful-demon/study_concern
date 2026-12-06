@@ -1,8 +1,9 @@
 # apps/desktop-win · 红极客栈 Windows 桌面端
 
-W10 进度：今日 / 学习 / 阅读器 / 实验室 / 题集 / 判题结果 / 我的七个页面可用；
+W11 进度：今日 / 学习 / 阅读器 / 实验室 / 题集 / 判题结果 / 我的七个页面可用；
 判题服务（W5）与内容工作台入口（W6）已接入；approved 关卡进入学习路径；
-题库 **30 题（原创 18 + 改编 12）**，题集按 13 个专题分组，题目详情 4 级提示逐级解锁，今日页错题可点进题目详情。
+题库 **30 题（原创 18 + 改编 12）**，题集按 13 个专题分组，题目详情 4 级提示逐级解锁，今日页错题可点进题目详情；
+**安装包**（`installer/dist/HongJiInn-Setup-v0.7.0.exe`）可静默安装、写入首启内容库、卸载保留数据。
 Docker / WebView2 不可用时仍显式降级，界面写明原因。
 
 ## 技术栈（依据 v0.7 与 M0 实测）
@@ -169,6 +170,21 @@ build.cmd
 - 错题入口验收方式：自检里 `sum-1-to-n` 的错解真实判失败后，冒烟按实验室判题**同一写入路径**（`SaveSubmission` + `RecordProblemAttempt`）落一条 submission，再重建今日页验证条目与可点性；只在当前库还没有错题时注入，重复跑 smoke 不会越积越多。
 - **实测（本沙箱）**：`smoke problem-hints hints=4 revealed=4 problem=sum-1-to-n`、`smoke problem-adapted id=two-sum origin=ok`、`wrong-list nonempty=1 clickable=1 first=sum-1-to-n`、`SMOKE PASS`；`smoke.cmd` 新增 4 条 ASCII 断言（groups=13、problem-hints、origin=ok、wrong-list），缺一条都会失败。
 
+## W11：安装包（单文件 self-contained）
+
+- 安装器源码在 `installer/`：`src/HongJiInn.Setup.cs` 用 **Windows 自带 .NET Framework 4.8 `csc.exe`** 编译成单文件 exe，把 `payload.zip`（桌面端发布产物 + 首启内容库）作为嵌入资源；目标机器不需要预装 .NET 8 / SDK / Node（Win10/11 自带 Framework 4.8）。
+- 构建：`installer\build-setup.cmd`（内部 `build-setup.ps1`，Windows PowerShell 5.1；`-SkipPublish` 可复用已有 publish）。产物 `installer\dist\HongJiInn-Setup-v0.7.0.exe`（67.7 MB）+ `SHA256SUMS.txt`，`dist/`、`payload.zip`、`stage/` 已 gitignore。
+- 安装行为：默认 `%LOCALAPPDATA%\HongJiInn\app`；首启库写到 `%LOCALAPPDATA%\HongJiInn\hongji.db`（已存在则保留）；开始菜单/桌面快捷方式；`docker-users` 步骤（可选，UAC）；可传 `--silent --force --no-shortcut --no-launch --no-docker-prompt --dir --data-dir` 自动化。
+- 首启内容库由 `make-seed-db.mjs` 从 W9 测试库生成：保留 chapter/level/source/quiz/problem/test/hint 与 setting，清掉 `content_draft`、`content_review`、`progress_*`、`submission`、`daily_usage`，`VACUUM` 后约 288 KB。
+- 卸载：程序目录里的 `uninstall.cmd` / `uninstall.ps1`，只删程序与快捷方式，`hongji.db` 保留；程序目录延迟 2 秒删除，避免删掉正在执行的批处理。
+- **本沙箱实测（最终包）**：
+  - 静默安装：577 个文件 + 首启库 `levels=30 / problems=30 / drafts=0 / progress=0`；
+  - 装后 exe 冒烟：`problems-page count=30 … groups=13`、`judge-selftest total=30 ref=30 wrong=30 misjudged=0`、`smoke content approved=30 draft=0 approvedDrafts=0`、`SMOKE PASS`；
+  - 卸载：退出码 0、程序目录删除、数据保留；
+  - SHA256 `728A6CD7AE15C5019471070A887C47AC123F86E60567AF279EDB4AE2453A06AA`。
+- **未验证**：干净 Windows 双击安装（无 .NET/Node/SDK）、SmartScreen（未签名）、WebView2 Evergreen 缺失、`docker-users` UAC 加组。按 `docs/验收清单-14天.md` 在正常桌面验证。
+- 沙箱限制：7z SFX 与 IExpress 生成的自解压包在 DSH 沙箱里一启动就挂起（同类 GUI 限制），所以安装器壳改用 .NET Framework 控制台 exe，才能端到端自动验收。
+
 ## 踩过的坑
 
 - **NavigationViewItem 的 `Icon` 只接受 `Symbol` 枚举里的名字**：`Book`、`Code` 都不存在，XAML 会在运行时抛 `XamlParseException`，编译期不报错。合法例子：`Home`、`Library`、`Keyboard`、`List`、`Contact`。
@@ -191,3 +207,7 @@ build.cmd
 - **沙箱里 Node 子进程管道受限**：工作台跑 gcc/docker 时统一用 fd 重定向到临时文件（与 A3 一致），不要用默认 `stdio: 'pipe'` 捕获大输出。
 - **内容工作台改动要刷新浏览器**：静态文件没有热更新；改 `services/admin/public/*` 后按 Ctrl+F5。
 - **相似度是近似值**：W6 只比对来源标题/摘要的 4-gram，不是全文相似度；首版按 CB-2 不落全文，正式库等 W7 内容量大后再换。
+- **安装器脚本编码**：`build-setup.ps1` / `uninstall.ps1` 含中文，必须保存为 **UTF-8 with BOM**；Windows PowerShell 5.1 把无 BOM 的 UTF-8 当 ANSI 读，会出现「字符串没有结束符」之类的假语法错误（本次踩过）。
+- **PS 5.1 的 ZipArchive 重载不全**：`ZipFile.CreateFromDirectory` 的 4 参重载和 `CreateEntry(string, CompressionLevel)` 在 in-box .NET Framework 里不可用，安装包构建改用逐文件 `CreateEntry(string)`（默认 Optimal 压缩），payload 67.7 MB。
+- **WinUI 进程的 `%LOCALAPPDATA%` 是系统 Known Folder**：只改环境变量 `LOCALAPPDATA` 不会改变 `Environment.GetFolderPath(LocalApplicationData)`；沙箱里验证首启库要用 `HONGJI_DB_PATH` 指到安装器写出的 `hongji.db`，正常桌面则直接落到真实 `%LOCALAPPDATA%\HongJiInn`。
+- **沙箱里 `Start-Process` 启动 GUI 会挂起**：冒烟/装后验证统一用 `cmd /c start "" /wait <exe>`（smoke.cmd 一直如此）；`Start-Process` 只用于控制台安装器。

@@ -18,3 +18,8 @@ m0/a1-juejin-collector/out/
 # DSH 会话元数据（交接记录/转录），不进项目历史
 .dsh/
 
+# W11 安装包构建产物（payload / stage / dist 体积大，不入库）
+apps/desktop-win/installer/payload.zip
+apps/desktop-win/installer/stage/
+apps/desktop-win/installer/dist/
+

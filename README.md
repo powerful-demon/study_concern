@@ -20,6 +20,7 @@
 | W7–W8 产出 30 关 | ✅ 内容完成：**30/30 关全部 `approved`**（闸 1 16/16 + 人工终审），`smoke approved=30`；下一步 W9–W12（30 题、判题、提示、安装包） |
 | W9 题库 30 题 | ✅ 完成：**原创 18 + 改编 12**，150 个用例（52 个边界）、每题 4 级提示、改编题标注原题链接；判题自检 **正解 30/30 · 错解 30/30 · 误判 0**，`smoke problems-page count=30`、`SMOKE PASS` |
 | W10 提示 / 专题 / 错题入口 | ✅ 完成：题集按 **13 个专题**分组；题目详情 **4 级提示逐级解锁**；今日页最近错题可点进题目详情；改编题详情显示原题外链；`smoke problem-hints hints=4 revealed=4`、`wrong-list nonempty=1 clickable=1`、`origin=ok`、`SMOKE PASS` |
+| W11 安装包 | ✅ 完成：`HongJiInn-Setup-v0.7.0.exe`（67.7 MB，单文件，内嵌 30 关 + 30 题首启库；.NET Framework 4.8 壳，Win10/11 自带）；安装/卸载/首启冒烟全通过，构建脚本 `installer\build-setup.cmd`，14 天验收清单见 `docs/验收清单-14天.md` |
 
 ## 文档
 
@@ -30,13 +31,14 @@
 | [产品分析](docs/产品分析-理想与可行性.md) | 工期重估、三种失败模式、12 周切片依据 |
 | [领域模型](docs/领域模型.md) | SQLite 表结构、状态机、与 v0.6 的差异 |
 | [M0 实测记录](docs/需求文档-v0.6.md) | 见 v0.6 第 11.7 节（5 条） |
+| [14 天验收清单](docs/验收清单-14天.md) | W11–W12 验收：安装、每日使用记录、每周检查点、已知边界 |
 
 ## 目录结构
 
 ```
 study_concer/
 ├─ apps/
-│  ├─ desktop-win/          WinUI 3 桌面端（W5：今日/学习/实验室/题集/判题结果/我的）
+│  ├─ desktop-win/          WinUI 3 桌面端（W11：今日/学习/实验室/题集/判题结果/我的 + installer 安装包）
 │  └─ mobile-android/       v2 才启用，先占位
 ├─ design/
 │  └─ hongji-inn/           设计原型（HTML 5 屏 + 设计规范，不是运行时代码）
@@ -59,6 +61,15 @@ study_concer/
 cd apps\desktop-win
 build.cmd        :: 首次约 1 分钟（自包含发布）
 run.cmd          :: 启动
+```
+
+安装包（W11，self-contained 单文件，Win10/11 自带 .NET Framework）：
+
+```cmd
+:: 构建（需要 .tools 里的 .NET SDK + Node 22.5+）
+apps\desktop-win\installer\build-setup.cmd
+:: → apps\desktop-win\installer\dist\HongJiInn-Setup-v0.7.0.exe
+:: 双击安装到 %LOCALAPPDATA%\HongJiInn\app，首启写入 30 关 + 30 题内容库
 ```
 
 内容工作台（W6，开发用，需要 Node.js 22.5+）：
@@ -99,12 +110,13 @@ m0\a1-juejin-collector\README.md   :: 掘金可得性结论与脚本
 4. **代码必须真跑**：AI 生成的示例代码要 gcc 编译 + 运行 + 输出比对（A3 实测字段检查会漏编译错误）；
 5. **不删内容**：过期关卡/题目加 `retired` 与横幅，不物理删除。
 
-## 下一步（W11–W12）
+## 下一步（W12）
 
-- W11–W12：self-contained 安装包、14 天验收清单、性能与文案打磨；普通桌面验证 Monaco（编辑器=web）与 Docker（运行环境=Docker）路径
-- 普通桌面数据验收：在正常桌面启动一次桌面端，让数据库落到 `%LOCALAPPDATA%\HongJiInn\hongji.db`，或 `set HONGJI_DB_PATH=...\publish\data\hongji.db` 复用沙箱测试库
-- 题库数据：`apps/desktop-win/Data/SeedProblems*.cs`（原创 C 13 + 算法 5、改编 12），`seed_problem_version=2` 只刷新题目/用例/提示，不动 `submission` 与 `progress_problem`
-- W10 交互：4 级提示为「本次打开逐级解锁」状态（关闭题目重进会重新锁上）；错题入口按题去重，取最近 5 道失败/报错/超时的题
+- 按 [14 天验收清单](docs/验收清单-14天.md) 做真实使用验收：每天 ≥1 小时，记录判题耗时、错题、连续天数；Day 7 / Day 14 检查点
+- 打磨项：设置页（模型配置、数据导出 Markdown、统计开关）、错误页与空状态文案、安装包图标/签名（可选）
+- 正常桌面验证：Monaco（编辑器=web）、Docker（运行环境=Docker）、干净 Windows 双击安装（沙箱里只能验证安装/卸载逻辑与装后冒烟）
+- 已知性能数字：用户单次判题 0.5–0.8 s；开发冒烟里的 30 题判题自检约 46 s（会跑 60 次编译，属冒烟成本，不在用户路径上）
+- W11 安装包产物：`apps\desktop-win\installer\dist\HongJiInn-Setup-v0.7.0.exe`（67.7 MB，SHA256 `728A6CD7…`，gitignored，构建脚本可复现）
 
 ## W9 题库（30 题）明细
 
