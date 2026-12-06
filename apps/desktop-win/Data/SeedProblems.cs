@@ -3,16 +3,20 @@ using System.Text.Json;
 namespace HongJiInn.Desktop.Data;
 
 /// <summary>
-/// W5 判题服务的 5 道样例题。
+/// 题库种子：W9 起为正式 30 题（原创 18 + 改编 12，PB-1）。
 ///
-/// 它们不是 W9–W11 的正式题库：只用来把「题目 → 用例 → 判题 → 结果页 → submission/progress」
-/// 这条链路跑通，并给冒烟自检提供「已知正确 / 已知错误」两份答案，验证 0 误判。
-/// 题面、用例、提示均为自写；正式 30 题在 W9–W11 按 PB-1~PB-7 补齐并终审。
+/// - 原创 18：<see cref="NewCProblems"/>（8 道 C 语法/数组/字符串/指针）
+///   + <see cref="NewAlgoProblems"/>（5 道算法）+ 本文件原有的 5 道基础题；
+/// - 改编 12：<see cref="AdaptedProblems"/>，取 v0.6 6.3 的 24 题清单前 12 题，
+///   题面/用例全部自写，只保留考点与解法思路，并按 PB-3 标注「改编自 LeetCode #n」+ 原题外链。
+///
+/// 每道题：5 个用例（含至少 1 个边界）、4 级提示、参考正解与至少 1 份错解。
+/// 判题仍走 W5 的 <c>JudgeService</c>（LB-4 / 本机 gcc 显式降级），本文件只提供数据。
 /// </summary>
-public static class SeedProblems
+public static partial class SeedProblems
 {
-    /// <summary>样例题内容版本；Database 用它决定是否给已有库刷新题目与用例。</summary>
-    public const int Version = 1;
+    /// <summary>题库内容版本；Database 用它决定是否给已有库刷新题目、用例与提示。</summary>
+    public const int Version = 2;
 
     public sealed record Sample(
         string Id,
@@ -26,9 +30,13 @@ public static class SeedProblems
         string[] Hints,
         (string Input, string Expected, bool IsEdge)[] Tests,
         string ReferenceCode,
-        string WrongCode);
+        string WrongCode,
+        string SourceType = "original",
+        string? OriginUrl = null,
+        string? OriginNote = null);
 
-    public static readonly Sample[] Samples =
+    /// <summary>W5 的 5 道基础题（保留 id，已有做题记录不受影响），归入原创 18。</summary>
+    private static readonly Sample[] BasicSamples =
     [
         new(
             Id: "sum-1-to-n",
@@ -434,6 +442,14 @@ public static class SeedProblems
                 }
                 """),
     ];
+
+    /// <summary>正式题库 30 题：原创 C 基础 5 + 原创 C 进阶 8 + 原创算法 5 + 改编 12。</summary>
+    public static Sample[] Samples { get; }
+
+    static SeedProblems()
+    {
+        Samples = [.. BasicSamples, .. NewCProblems, .. NewAlgoProblems, .. AdaptedProblems];
+    }
 
     public static Sample? Find(string id) =>
         Samples.FirstOrDefault(s => string.Equals(s.Id, id, StringComparison.Ordinal));

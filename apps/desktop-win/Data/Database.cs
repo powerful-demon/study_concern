@@ -330,7 +330,8 @@ public static class Database
     // ===== 题集（W5 判题） =====
 
     public sealed record ProblemListItem(
-        string Id, string Title, string Difficulty, string TopicsJson, string Progress, int CaseCount);
+        string Id, string Title, string Difficulty, string TopicsJson, string Progress, int CaseCount,
+        string SourceType, string? OriginUrl);
 
     public sealed record ProblemDetail(
         string Id, string Title, string Difficulty, string TopicsJson, string StatementMd,
@@ -354,7 +355,8 @@ public static class Database
         cmd.CommandText = """
             SELECT p.id, p.title, p.difficulty, p.topics_json,
                    COALESCE(pp.status, 'new') AS progress,
-                   (SELECT COUNT(*) FROM problem_test t WHERE t.problem_id = p.id) AS cases
+                   (SELECT COUNT(*) FROM problem_test t WHERE t.problem_id = p.id) AS cases,
+                   p.source_type, p.origin_url
             FROM problem p
             LEFT JOIN progress_problem pp ON pp.problem_id = p.id AND pp.user_id = $u
             WHERE p.status = 'published'
@@ -365,7 +367,8 @@ public static class Database
         while (r.Read())
         {
             list.Add(new ProblemListItem(
-                r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetString(4), r.GetInt32(5)));
+                r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetString(4), r.GetInt32(5),
+                r.GetString(6), r.IsDBNull(7) ? null : r.GetString(7)));
         }
         return list;
     }
@@ -700,8 +703,9 @@ public static class Database
     }
 
     /// <summary>
-    /// W5 样例题迁移：按 setting.seed_problem_version 判断是否需要写入/刷新。
+    /// 题库迁移（W5 起）：按 setting.seed_problem_version 判断是否需要写入/刷新。
     /// 只刷新题目、用例、提示；submission 与 progress_problem 不动（做题记录不能丢）。
+    /// W9 起一次写入 30 题（原创 18 + 改编 12），并补 source_type/origin_url/origin_note。
     /// </summary>
     private static void MigrateProblems(SqliteConnection conn)
     {
@@ -727,7 +731,7 @@ public static class Database
                 INSERT INTO problem (id, title, difficulty, topics_json, statement_md, input_format, output_format,
                                      starter_json, source_type, origin_url, origin_note, status, created_at, updated_at)
                 VALUES ($id, $title, $difficulty, $topics, $statement, $input, $output,
-                        $starter, 'original', NULL, NULL, 'published', $now, $now)
+                        $starter, $sourceType, $originUrl, $originNote, 'published', $now, $now)
                 ON CONFLICT(id) DO UPDATE SET
                   title = excluded.title,
                   difficulty = excluded.difficulty,
@@ -737,13 +741,19 @@ public static class Database
                   output_format = excluded.output_format,
                   starter_json = excluded.starter_json,
                   source_type = excluded.source_type,
+                  origin_url = excluded.origin_url,
+                  origin_note = excluded.origin_note,
                   status = 'published',
                   updated_at = excluded.updated_at
                 """,
                 ("$id", sample.Id), ("$title", sample.Title), ("$difficulty", sample.Difficulty),
                 ("$topics", SeedProblems.TopicsJson(sample)), ("$statement", sample.StatementMd),
                 ("$input", sample.InputFormat), ("$output", sample.OutputFormat),
-                ("$starter", SeedProblems.StarterJson(sample)), ("$now", now));
+                ("$starter", SeedProblems.StarterJson(sample)),
+                ("$sourceType", sample.SourceType),
+                ("$originUrl", (object?)sample.OriginUrl ?? DBNull.Value),
+                ("$originNote", (object?)sample.OriginNote ?? DBNull.Value),
+                ("$now", now));
 
             Exec("DELETE FROM problem_test WHERE problem_id = $id", ("$id", sample.Id));
             for (var i = 0; i < sample.Tests.Length; i++)
@@ -771,8 +781,10 @@ public static class Database
 
         SetSetting(conn, tx, "seed_problem_version", SeedProblems.Version.ToString());
         tx.Commit();
+        var original = SeedProblems.Samples.Count(s => s.SourceType == "original");
+        var adapted = SeedProblems.Samples.Count(s => s.SourceType == "adapted");
         Logging.Write("run.log",
-            $"判题样例题已写入 v{SeedProblems.Version}: {SeedProblems.Samples.Length} 题 / {testCount} 用例");
+            $"题库已写入 v{SeedProblems.Version}: {SeedProblems.Samples.Length} 题 / {testCount} 用例（原创 {original} / 改编 {adapted}）");
     }
 
     private static int GetSettingInt(SqliteConnection conn, string key)
