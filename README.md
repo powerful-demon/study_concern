@@ -17,7 +17,7 @@
 | W4 实验室接入 | ✅ 完成：WebView2 + 本地 Monaco + 本机运行/降级 + 阅读器→完成闭环（沙箱里 WebView2 受限，详见桌面端 README） |
 | W5 判题服务 | ✅ 完成：LB-4 固定容器参数 + 5 s 超时 + 64 KB 截断 + 环境体检；5 道样例题正解 5/5、错解 5/5、0 误判（沙箱 Docker 权限不足，走本机 gcc 显式降级） |
 | W6 内容管线 v1 | ✅ 完成：本机工作台（`127.0.0.1:8080/admin`）+ 粘贴抓取 + DeepSeek 生成 + 闸 1 真编译 + 三动作终审；自检 41/41；真实生成 `c.var-02`（4 s、16/16）已终审并进入学习路径 |
-| W7–W8 产出 30 关 | 🚧 进行中：`c.type-01`、`c.type-02`、`c.op-01` 已真实生成并终审（各闸 1 16/16，smoke approved=4）；剩余 26 关（C 12 + 算法 14，含原有 2 关真内容待复核） |
+| W7–W8 产出 30 关 | 🚧 进行中：**C 章 15 关全部有真内容**（14 关经工作台终审 approved + `c.var-01`），smoke approved=14；剩余算法章 14 关（`algo.complexity-01` 已有真内容待复核） |
 
 ## 文档
 
@@ -102,9 +102,8 @@ m0\a1-juejin-collector\README.md   :: 掘金可得性结论与脚本
 - 用 W6 工作台按 30 关排布逐关生成：C 15（变量/类型/运算符/分支/循环/数组/函数/指针）+ 算法 15（复杂度/数组/链表/队列/哈希）
 - 每关都要过闸 1（真编译 + 真运行）与人工终审（来源 + claims + 8 条清单），状态 `approved`
 - W6 已用真实 `DEEPSEEK_API_KEY` 产出并终审 `c.var-02`（GNU C 手册来源，生成约 4 s，闸 1 16/16）
-- W7 已产出 `c.type-01`「整型的取值范围」：来源 GNU C 手册 Integer Types + Signed Overflow、cppreference limits；生成 3.1 s、闸 1 16/16、正文 336 字、3 来源 2 claims；前两版分别按「太长」（834 字）和「事实存疑」（把有符号溢出教成回绕）退回
-- W7 已产出 `c.type-02`「字符与字符串的区别」：来源 GNU C 手册 Character Constants + String Constants；生成 3.0 s、闸 1 16/16、正文 465 字、2 来源 2 claims；一次通过（`'A'` 是 int 65、`"A"` 是 `{'A','\0'}`、`strlen=1`/`sizeof=2`）
-- W7 已产出 `c.op-01`「算术运算与取模」：来源 GNU C 手册 Division and Remainder + cppreference Arithmetic operators；生成 3.9 s、闸 1 16/16、正文 462 字、2 来源 2 claims；一次通过（向零截断、`-16%3=-1`、`16%-3=1`、除零 UB、判偶用 `n%2==0`）
+- W7 已批量完成 C 章 `c.type-01`…`c.pointer-01` 共 13 关真实生成并终审（每关闸 1 16/16、正文 339–465 字、来源 2–4 条、相似度 0–1.4%）；加上 W6 的 `c.var-02`，C 章 14 关 approved，另一关 `c.var-01` 是此前人工真内容
+- 返工 6 份草稿：`c.loop-01`（反例不会死循环）、`c.array-02`（示例依赖 stdin，闸 1 真运行时输出不一致）、`c.func-02`（两条来源重复同一 URL）、`c.pointer-01`（来源链接写成 html-node）、`c.type-01`（太长 + 有符号溢出事实错误）、`c.var-02`（W6 开头目标不清）
 - 提示词已加固：正文不得重复完整可运行程序，反例代码片段 ≤4 行（600 字上限含代码）
-- 剩余 26 关按同一流程继续：生成 → 闸 1 16/16 → 人工核对来源/claims/8 条清单 → approve → `smoke.cmd`（可用 `HONGJI_SMOKE_LEVEL=<关卡 id>` 指定阅读器验证哪一关）
+- 剩余 14 关为算法章：`algo.complexity-02`…`algo.hash-04`，按同一流程继续：生成 → 闸 1 16/16 → 人工核对来源/claims/8 条清单 → approve → `smoke.cmd`（可用 `HONGJI_SMOKE_LEVEL=<关卡 id>` 指定阅读器验证哪一关）
 - 无 key 时只能跑 fixture 自检，不伪造内容

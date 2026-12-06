@@ -23,6 +23,12 @@ W7（进行中）：`c.type-01`「整型的取值范围」已按同一流程终�
 （向零截断、`-16%3=-1`、`16%-3=1`、除零未定义、判偶 `n%2==0`）；桌面 smoke `approved=4`、
 `level-reader id=c.op-01 正文=462字 代码=520字 来源=2`。
 
+`c.op-02`…`c.pointer-01` 10 关（C 章收尾）：全部闸 1 16/16、终审 approved；正文 339–446 字、来源 2–4 条。
+其中 6 份草稿被退回：`c.loop-01` 2 份（反例不会死循环、正文超长且 quiz 返回对象）、`c.array-02` 1 份
+（示例从 stdin 读数据，闸 1 真运行时输出不一致）、`c.func-02` 2 份（claim 链接不可核对、两条来源重复
+同一 URL）、`c.pointer-01` 1 份（来源链接拼成 `html-node`）。桌面 smoke `approved=14`、
+`level-reader id=c.pointer-01 正文=400字 代码=384字 来源=2`、`SMOKE PASS`。
+
 ## 启动
 
 需要 **Node.js 22.5+**（用内置 `node:sqlite`，不需要 `npm install`；本机实测 Node 26）。
