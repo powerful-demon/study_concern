@@ -1,0 +1,34 @@
+@echo off
+rem Build + publish the desktop app as self-contained (no .NET runtime required on target).
+rem Toolchain lives at <repo>\.tools (SDK + offline NuGet feed), because this machine has no
+rem global .NET install and the sandbox blocks schannel TLS for nuget.org.
+setlocal
+cd /d "%~dp0"
+set "ROOT=%~dp0..\..\"
+set "DOTNET=%ROOT%.tools\dotnet\dotnet.exe"
+
+set "APPDATA=%ROOT%.tools\appdata"
+set "LOCALAPPDATA=%ROOT%.tools\localappdata"
+set "NUGET_PACKAGES=%ROOT%.tools\nuget"
+set "DOTNET_CLI_HOME=%ROOT%.tools\home"
+set "DOTNET_NOLOGO=1"
+set "DOTNET_CLI_TELEMETRY_OPTOUT=1"
+set "DOTNET_CLI_UI_LANGUAGE=en"
+
+if not exist "%DOTNET%" (
+  echo [x] missing .NET SDK at %DOTNET%
+  pause
+  exit /b 1
+)
+
+"%DOTNET%" publish -c Release -r win-x64 --self-contained true ^
+  --configfile "%ROOT%.tools\nuget.local.config" -p:PublishSingleFile=false
+if errorlevel 1 (
+  echo [x] build failed
+  pause
+  exit /b 1
+)
+
+echo.
+echo [ok] published to bin\Release\net8.0-windows10.0.19041.0\win-x64\publish
+pause

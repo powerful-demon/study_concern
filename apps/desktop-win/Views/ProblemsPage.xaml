@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="HongJiInn.Desktop.Views.ProblemsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel Padding="32" Spacing="12">
+        <TextBlock Text="题集" Style="{StaticResource TitleTextBlockStyle}" />
+        <TextBlock Text="W9–W11 实现：30 题（原创 18 + 改编 12）、判题、结果页、4 级提示、错题入口。" Opacity="0.75" TextWrapping="Wrap" />
+        <TextBlock Text="改编题必须标注来源并给原题外链；题面与用例一律重写/自造。" Opacity="0.5" TextWrapping="Wrap" />
+    </StackPanel>
+</Page>

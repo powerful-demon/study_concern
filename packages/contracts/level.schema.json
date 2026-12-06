@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hongji.local/schemas/level.schema.json",
+  "title": "红极客栈 · 关卡（level）",
+  "description": "内容管线生成契约，对应需求 6.6.5。生成侧硬性要求：每个事实性 claim 必须有 verified_by；正文必须含 1 个可运行示例；禁止糊弄词。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["title", "node", "body_md", "runnable", "quiz", "card", "sources", "claims"],
+  "properties": {
+    "title": { "type": "string", "minLength": 4, "maxLength": 40 },
+    "node": { "type": "string", "pattern": "^[a-z0-9]+(\\.[a-z0-9-]+)+$" },
+    "body_md": {
+      "type": "string",
+      "maxLength": 600,
+      "description": "≤600 字，必须含 1 个类比、1 个反例、1 个结论"
+    },
+    "runnable": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lang", "code", "expected_output"],
+      "properties": {
+        "lang": { "enum": ["c", "python"] },
+        "code": { "type": "string", "minLength": 20 },
+        "expected_output": { "type": "string" }
+      }
+    },
+    "quiz": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["q", "options", "answer"],
+        "properties": {
+          "q": { "type": "string" },
+          "options": { "type": "array", "minItems": 2, "maxItems": 6, "items": { "type": "string" } },
+          "answer": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "card": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["front", "back"],
+      "properties": {
+        "front": { "type": "string" },
+        "back": { "type": "string" }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 2,
+      "description": "至少 2 条：掘金（讲法参考）+ 官方文档（事实核对）",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["url", "title", "used_for"],
+        "properties": {
+          "url": { "type": "string", "format": "uri" },
+          "title": { "type": "string" },
+          "used_for": { "enum": ["讲法参考", "事实核对"] }
+        }
+      }
+    },
+    "claims": {
+      "type": "array",
+      "description": "事实性断言；每条必须给官方文档链接",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["claim", "verified_by"],
+        "properties": {
+          "claim": { "type": "string" },
+          "verified_by": { "type": "string", "format": "uri" }
+        }
+      }
+    }
+  }
+}

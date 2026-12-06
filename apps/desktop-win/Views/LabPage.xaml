@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="HongJiInn.Desktop.Views.LabPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel Padding="32" Spacing="12">
+        <TextBlock Text="实验室" Style="{StaticResource TitleTextBlockStyle}" />
+        <TextBlock Text="W4–W5 实现：WebView2 + Monaco（本地打包）+ 运行按钮 + Docker 判题回显。" Opacity="0.75" TextWrapping="Wrap" />
+        <TextBlock Text="复用 A2 demo：apps/desktop-win 的判题参数与 Monaco 页面直接迁移。" Opacity="0.5" TextWrapping="Wrap" />
+    </StackPanel>
+</Page>

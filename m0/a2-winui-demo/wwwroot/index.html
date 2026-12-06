@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>红极客栈 · A2</title>
+  <style>
+    :root { color-scheme: light dark; --bg:#f7f7f8; --fg:#1d1d1f; --line:#e3e3e6; --panel:#fff; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg:#1b1b1f; --fg:#ececf1; --line:#33333a; --panel:#232329; }
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; font: 14px/1.5 "Microsoft YaHei UI", "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--fg); }
+    #app { display: grid; grid-template-rows: auto 1fr; height: 100%; }
+    header { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+    button { font: inherit; padding: 6px 14px; border-radius: 6px; border: 1px solid transparent; background: #0a7d55; color: #fff; cursor: pointer; }
+    button:disabled { opacity: .55; cursor: default; }
+    #status { color: #888; font-size: 13px; }
+    main { display: grid; grid-template-columns: 1.2fr 1fr; min-height: 0; }
+    #editor { min-height: 0; border-right: 1px solid var(--line); }
+    #output { margin: 0; padding: 12px 14px; overflow: auto; white-space: pre-wrap; word-break: break-word; background: var(--panel); font-family: Consolas, "Cascadia Mono", monospace; font-size: 13px; }
+    #fallback { width: 100%; height: 100%; border: 0; padding: 12px; font-family: Consolas, monospace; font-size: 13px; background: var(--panel); color: var(--fg); resize: none; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header>
+      <button id="run">运行</button>
+      <span id="status">正在加载 Monaco…</span>
+    </header>
+    <main>
+      <div id="editor"></div>
+      <pre id="output">点「运行」把这段 Python 交给本机 Docker，stdout 会回到这里。</pre>
+    </main>
+  </div>
+
+  <script>
+    const SAMPLE = `# A2 验证：打印 + 耗时
+import sys, time
+
+print("你好，红极客栈")
+print("Python", sys.version.split()[0])
+
+t = time.time()
+total = sum(i * i for i in range(100000))
+print(f"sum={total}  ({(time.time() - t) * 1000:.0f} ms)")
+`;
+
+    const $ = (id) => document.getElementById(id);
+    const output = $('output');
+    const status = $('status');
+    const runBtn = $('run');
+    let editor = null;
+    let textarea = null;
+
+    // Monaco 本地优先；加载失败退回 CDN，再失败退回 textarea（保证 demo 始终能跑）
+    function bootMonaco() {
+      if (!window.require) return false;
+      require.config({ paths: { vs: './monaco-editor/min/vs' } });
+      require(['vs/editor/editor.main'], () => {
+        editor = monaco.editor.create($('editor'), {
+          value: SAMPLE,
+          language: 'python',
+          automaticLayout: true,
+          fontSize: 14,
+          minimap: { enabled: false },
+          scrollBeyondLastLine: false,
+          tabSize: 4,
+        });
+        status.textContent = 'Monaco 已就绪 · 点「运行」测试 Docker 判题链路';
+        runBtn.disabled = false;
+      }, () => fallback('Monaco 加载失败，已退回纯文本框'));
+      return true;
+    }
+
+    function fallback(reason) {
+      status.textContent = reason;
+      const ta = document.createElement('textarea');
+      ta.id = 'fallback';
+      ta.value = SAMPLE;
+      ta.spellcheck = false;
+      $('editor').replaceChildren(ta);
+      textarea = ta;
+      runBtn.disabled = false;
+    }
+
+    function getCode() {
+      if (editor) return editor.getValue();
+      if (textarea) return textarea.value;
+      return SAMPLE;
+    }
+
+    runBtn.disabled = true;
+    runBtn.addEventListener('click', () => {
+      if (!window.chrome || !window.chrome.webview) {
+        status.textContent = '不在 WebView2 里，无法调用本机运行';
+        return;
+      }
+      runBtn.disabled = true;
+      status.textContent = '运行中…';
+      window.chrome.webview.postMessage({ type: 'run', code: getCode() });
+    });
+
+    window.chrome?.webview?.addEventListener('message', (e) => {
+      const d = e.data || {};
+      if (d.type !== 'output') return;
+      output.textContent = d.text || '(无输出)';
+      status.textContent = `完成 · 后端=${d.mode} · 点击到输出 ${d.ms} ms`;
+      runBtn.disabled = false;
+      // 回 ack：自检模式下证明「JS → C# → JS」整条链路都通
+      window.chrome?.webview?.postMessage({ type: 'ack', ms: d.ms });
+    });
+
+    // 自检入口：由宿主执行一次，模拟用户点「运行」
+    window.__selftest = () => {
+      if (!window.chrome?.webview) return 'no-webview';
+      window.chrome.webview.postMessage({ type: 'run', code: getCode() });
+      return 'sent';
+    };
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !runBtn.disabled) runBtn.click();
+    });
+
+    if (!bootMonaco()) {
+      // 本地 loader 没加载出来，试 CDN
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs/loader.js';
+      s.onload = () => { if (!bootMonaco()) fallback('Monaco 不可用，已退回纯文本框'); };
+      s.onerror = () => fallback('Monaco 不可用，已退回纯文本框');
+      document.head.appendChild(s);
+    }
+  </script>
+</body>
+</html>

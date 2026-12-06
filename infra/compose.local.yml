@@ -1,0 +1,25 @@
+# 红极客栈 · 本地服务栈
+#
+# 首版（v0.7）没有服务端：
+#   - 判题直接调本机 Docker（packages/judge）
+#   - 数据落本地 SQLite（docs/领域模型.md）
+#   - /admin 由桌面端内置，只绑 127.0.0.1
+#
+# 这个文件先占位，等 services/api 启用时再填。填入时遵守：
+#   端口一律写 "127.0.0.1:8080:8080"，禁止写 "8080:8080"（那等于对局域网开放）。
+#
+# 示例（启用后取消注释）：
+#   api:
+#     build: ../services/api
+#     ports:
+#       - "127.0.0.1:8080:8080"
+#     environment:
+#       DATABASE_URL: postgresql://hongji:hongji@postgres:5432/hongji
+#   postgres:
+#     image: postgres:16
+#     ports:
+#       - "127.0.0.1:5432:5432"
+
+name: hongji
+
+services: {}
