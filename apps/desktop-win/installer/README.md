@@ -24,7 +24,7 @@ apps\desktop-win\installer\build-setup.cmd            :: → dist\HongJiInn-Setu
 - 程序文件里的 `wwwroot\course\`：**77 幅原创 PNG**（60 幅漫画 + 17 幅概念图解，4.54 MB）；
 - `uninstall.cmd` / `uninstall.ps1`。
 
-解压后安装目录约 **11,632 个文件 / 534 MB**（跑过装后冒烟会多出 webview2 缓存、导出、work 等，约 545 MB）。
+解压后安装目录约 **11,632 个文件 / 534 MB**。
 
 ## 安装行为
 
@@ -76,7 +76,7 @@ apps\desktop-win\installer\build-setup.cmd            :: → dist\HongJiInn-Setu
     - `course-levels total=60 passed=60 failed=0 c=20 py=20 js=20 ms=24423`
     - `course-page blocks=73 tables=3 callouts=3 images=2/2 failed=0`
     - `python-selftest total=15 ref=15 wrong=15 misjudged=0 mode=python ms=119389`（装后冷缓存）
-    - `js-selftest total=15 ref=15 wrong=15 misjudged=0 mode=node ms=18348`
+    - `js-selftest total=15 ref=15 wrong=15 misjudged=0 mode=node ms=18062`
     - `python-levels total=15 passed=15`、`node-levels total=15 passed=15`
     - `problems-page count=60 original=48 adapted=12 … c=30 py=15 js=15`、`learn-page 3章/60关`、`SMOKE PASS`
   - `uninstall.cmd` 退出码 0，程序文件删除、`hongji.db` 保留（1,253,376 字节）；
