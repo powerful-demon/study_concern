@@ -5,6 +5,36 @@
         "kind": "desktop",
         "size": "1280x800"
       }
+    },
+    "learn.html": {
+      "original": {
+        "kind": "desktop",
+        "size": "1280x800"
+      }
+    },
+    "level.html": {
+      "original": {
+        "kind": "desktop",
+        "size": "1280x800"
+      }
+    },
+    "lab.html": {
+      "original": {
+        "kind": "desktop",
+        "size": "1280x800"
+      }
+    },
+    "problems.html": {
+      "original": {
+        "kind": "desktop",
+        "size": "1280x800"
+      }
+    },
+    "design-system.html": {
+      "original": {
+        "kind": "desktop",
+        "size": "1280x800"
+      }
     }
   },
   "devices": [
