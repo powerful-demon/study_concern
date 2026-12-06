@@ -19,8 +19,9 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void RunSmokeTest()
+    private async void RunSmokeTest()
     {
+        await Task.Delay(800); // 等首页 Loaded 完成，确保数据层被真正调用
         var failed = 0;
         foreach (var item in Nav.MenuItems.OfType<NavigationViewItem>())
         {

@@ -37,7 +37,18 @@ build.cmd
 
 - [x] `dotnet publish` 通过
 - [x] 五个导航项能切换页面（`smoke.cmd` 实测 `SMOKE PASS`）
-- [ ] W2：接入 SQLite、今日页真实数据
+- [x] W2：接入 SQLite、今日页真实数据
+
+## W2：SQLite 与今日页
+
+- 数据库：`%LOCALAPPDATA%\HongJiInn\hongji.db`（沙箱里写不进时回退到程序目录 `data\`）
+- 表结构见 `docs/领域模型.md`；`Data/Database.cs` 负责建表 + 开发种子
+- 种子：2 章（C / 算法）+ 30 关（15 + 15），状态 `published`，正文为占位（W3 替换）
+- 今日页读三样真实数据：今日推荐（按章/关卡顺序取第一关未完成）、连续学习天数、最近错题
+- 冒烟测试现在会等 800 ms，确保 `TodayPage.Loaded` 真正跑过数据层
+
+> 连续天数当前为 0 是正常的：要等 W3/W9 产生「完成关卡 / 做题」记录才会累计。
+> 最近错题为空也是正常的：W9 接入判题后才会有 `submission`。
 
 ## 踩过的坑
 

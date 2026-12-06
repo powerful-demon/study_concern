@@ -1,0 +1,375 @@
+using Microsoft.Data.Sqlite;
+using System.Text;
+
+namespace HongJiInn.Desktop.Data;
+
+/// <summary>
+/// 本地 SQLite：建表 + 开发种子数据 + 今日使用记录。
+/// 表结构见 docs/领域模型.md；首版单人自用，user_id 固定为 local。
+/// </summary>
+public static class Database
+{
+    public const string DefaultUserId = "local";
+
+    public static string DbPath { get; private set; } = string.Empty;
+    private static string _connectionString = string.Empty;
+
+    public static void Initialize()
+    {
+        DbPath = ResolvePath();
+        _connectionString = $"Data Source={DbPath};Cache=Shared";
+        Logging.Write("run.log", $"SQLite: {DbPath}");
+
+        using var conn = Open();
+        using (var cmd = conn.CreateCommand())
+        {
+            cmd.CommandText = Schema;
+            cmd.ExecuteNonQuery();
+        }
+        Seed(conn);
+        TouchDailyUsage(conn);
+    }
+
+    public static SqliteConnection Open()
+    {
+        var conn = new SqliteConnection(_connectionString);
+        conn.Open();
+        using var pragma = conn.CreateCommand();
+        pragma.CommandText = "PRAGMA foreign_keys = ON;";
+        pragma.ExecuteNonQuery();
+        return conn;
+    }
+
+    private static string ResolvePath()
+    {
+        var candidates = new List<string>();
+        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        if (!string.IsNullOrWhiteSpace(local)) candidates.Add(Path.Combine(local, "HongJiInn"));
+        candidates.Add(Path.Combine(AppContext.BaseDirectory, "data"));
+
+        foreach (var dir in candidates)
+        {
+            try
+            {
+                Directory.CreateDirectory(dir);
+                var probe = Path.Combine(dir, ".write-probe");
+                File.WriteAllText(probe, "ok");
+                File.Delete(probe);
+                return Path.Combine(dir, "hongji.db");
+            }
+            catch { /* 试下一个 */ }
+        }
+        return Path.Combine(AppContext.BaseDirectory, "hongji.db");
+    }
+
+    /// <summary>当前连续学习天数：从今天往前数，连续有使用记录的天数。</summary>
+    public static int GetStreakDays()
+    {
+        using var conn = Open();
+        var days = new HashSet<string>();
+        using (var cmd = conn.CreateCommand())
+        {
+            cmd.CommandText = "SELECT day FROM daily_usage WHERE user_id = $u AND (active_sec > 0 OR levels_done > 0)";
+            cmd.Parameters.AddWithValue("$u", DefaultUserId);
+            using var r = cmd.ExecuteReader();
+            while (r.Read()) days.Add(r.GetString(0));
+        }
+
+        var streak = 0;
+        for (var d = DateTime.Today; days.Contains(d.ToString("yyyy-MM-dd")); d = d.AddDays(-1)) streak++;
+        return streak;
+    }
+
+    public sealed record TodayLevel(string Title, string Node, string Chapter);
+
+    /// <summary>今日推荐：按章、按关卡顺序取第一关没做完的已发布关卡。</summary>
+    public static TodayLevel? GetTodayLevel()
+    {
+        using var conn = Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            SELECT l.title, l.node, c.title
+            FROM level l
+            JOIN chapter c ON c.id = l.chapter_id
+            LEFT JOIN progress_level p ON p.level_id = l.id AND p.user_id = $u
+            WHERE l.status = 'published' AND (p.status IS NULL OR p.status != 'done')
+            ORDER BY c.sort_order, l.sort_order
+            LIMIT 1
+            """;
+        cmd.Parameters.AddWithValue("$u", DefaultUserId);
+        using var r = cmd.ExecuteReader();
+        return r.Read() ? new TodayLevel(r.GetString(0), r.GetString(1), r.GetString(2)) : null;
+    }
+
+    /// <summary>已完成关卡数。</summary>
+    public static int GetDoneLevelCount()
+    {
+        using var conn = Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT COUNT(*) FROM progress_level WHERE user_id = $u AND status = 'done'";
+        cmd.Parameters.AddWithValue("$u", DefaultUserId);
+        return Convert.ToInt32(cmd.ExecuteScalar());
+    }
+
+    public sealed record WrongProblem(string Title, string LastResult, int Attempts);
+
+    /// <summary>最近错题：最近 5 次失败/报错的提交对应的题。</summary>
+    public static List<WrongProblem> GetRecentWrongProblems(int limit = 5)
+    {
+        var list = new List<WrongProblem>();
+        using var conn = Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            SELECT pr.title, s.status, COUNT(*) AS attempts
+            FROM submission s
+            JOIN problem pr ON pr.id = s.problem_id
+            WHERE s.user_id = $u AND s.status IN ('failed','error','timeout')
+            GROUP BY s.problem_id, pr.title, s.status
+            ORDER BY MAX(s.created_at) DESC
+            LIMIT $n
+            """;
+        cmd.Parameters.AddWithValue("$u", DefaultUserId);
+        cmd.Parameters.AddWithValue("$n", limit);
+        using var r = cmd.ExecuteReader();
+        while (r.Read()) list.Add(new WrongProblem(r.GetString(0), r.GetString(1), r.GetInt32(2)));
+        return list;
+    }
+
+    private static void TouchDailyUsage(SqliteConnection conn)
+    {
+        var day = DateTime.Now.ToString("yyyy-MM-dd");
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            INSERT INTO daily_usage (user_id, day, active_sec, levels_done, problems_done)
+            VALUES ($u, $d, 0, 0, 0)
+            ON CONFLICT(user_id, day) DO NOTHING
+            """;
+        cmd.Parameters.AddWithValue("$u", DefaultUserId);
+        cmd.Parameters.AddWithValue("$d", day);
+        cmd.ExecuteNonQuery();
+    }
+
+    private static void Seed(SqliteConnection conn)
+    {
+        using var check = conn.CreateCommand();
+        check.CommandText = "SELECT COUNT(*) FROM chapter";
+        if (Convert.ToInt64(check.ExecuteScalar()) > 0) return;
+
+        using var tx = conn.BeginTransaction();
+
+        void Exec(string sql, params (string Key, object Value)[] ps)
+        {
+            using var cmd = conn.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = sql;
+            foreach (var (k, v) in ps) cmd.Parameters.AddWithValue(k, v);
+            cmd.ExecuteNonQuery();
+        }
+
+        Exec("INSERT INTO chapter (id, title, sort_order) VALUES ('c', 'C 语言', 1)");
+        Exec("INSERT INTO chapter (id, title, sort_order) VALUES ('algo', '算法', 2)");
+
+        var cLevels = new (string Node, string Title)[]
+        {
+            ("c.var-01", "变量的声明与赋值"),
+            ("c.var-02", "变量的作用域与生命周期"),
+            ("c.type-01", "整型的取值范围"),
+            ("c.type-02", "字符与字符串的区别"),
+            ("c.op-01", "算术运算与取模"),
+            ("c.op-02", "优先级与短路求值"),
+            ("c.branch-01", "if/else 的边界条件"),
+            ("c.branch-02", "switch 与 fallthrough"),
+            ("c.loop-01", "for 与 while 的取舍"),
+            ("c.loop-02", "break、continue 与嵌套循环"),
+            ("c.array-01", "一维数组与下标"),
+            ("c.array-02", "数组越界与缓冲区"),
+            ("c.func-01", "参数传递与返回值"),
+            ("c.func-02", "递归与调用栈"),
+            ("c.pointer-01", "指针是什么：变量的门牌号"),
+        };
+        var aLevels = new (string Node, string Title)[]
+        {
+            ("algo.complexity-01", "时间复杂度入门"),
+            ("algo.complexity-02", "空间复杂度与常数"),
+            ("algo.array-01", "数组的随机访问为什么是 O(1)"),
+            ("algo.array-02", "数组的插入与删除"),
+            ("algo.array-03", "双指针技巧"),
+            ("algo.list-01", "链表节点与指针"),
+            ("algo.list-02", "单链表反转"),
+            ("algo.list-03", "快慢指针"),
+            ("algo.queue-01", "队列与循环队列"),
+            ("algo.queue-02", "栈与括号匹配"),
+            ("algo.queue-03", "单调队列入门"),
+            ("algo.hash-01", "哈希表是什么"),
+            ("algo.hash-02", "冲突处理"),
+            ("algo.hash-03", "两数之和"),
+            ("algo.hash-04", "哈希计数"),
+        };
+
+        var now = DateTime.UtcNow.ToString("O");
+        for (var i = 0; i < cLevels.Length; i++)
+        {
+            Exec("""
+                INSERT INTO level (id, chapter_id, node, title, body_md, runnable_json, card_front, card_back,
+                                   status, safety, version, published_at, created_at, updated_at, sort_order)
+                VALUES ($id, 'c', $node, $title, $body, $runnable, $front, $back,
+                        'published', 0, 1, $now, $now, $now, $order)
+                """,
+                ("$id", cLevels[i].Node), ("$node", cLevels[i].Node), ("$title", cLevels[i].Title),
+                ("$body", "（开发占位正文，W3 用内容管线产出并替换）"),
+                ("$runnable", """{"lang":"c","code":"#include <stdio.h>\nint main(void){printf(\"TODO\");return 0;}","expected_output":"TODO"}"""),
+                ("$front", "这关学了什么？"), ("$back", "待 W3 填充"), ("$now", now), ("$order", i + 1));
+        }
+        for (var i = 0; i < aLevels.Length; i++)
+        {
+            Exec("""
+                INSERT INTO level (id, chapter_id, node, title, body_md, runnable_json, card_front, card_back,
+                                   status, safety, version, published_at, created_at, updated_at, sort_order)
+                VALUES ($id, 'algo', $node, $title, $body, $runnable, $front, $back,
+                        'published', 0, 1, $now, $now, $now, $order)
+                """,
+                ("$id", aLevels[i].Node), ("$node", aLevels[i].Node), ("$title", aLevels[i].Title),
+                ("$body", "（开发占位正文，W3 用内容管线产出并替换）"),
+                ("$runnable", """{"lang":"c","code":"#include <stdio.h>\nint main(void){printf(\"TODO\");return 0;}","expected_output":"TODO"}"""),
+                ("$front", "这关学了什么？"), ("$back", "待 W3 填充"), ("$now", now), ("$order", i + 1));
+        }
+
+        tx.Commit();
+        Logging.Write("run.log", "种子数据已写入：2 章 / 30 关");
+    }
+
+    private const string Schema = """
+        CREATE TABLE IF NOT EXISTS chapter (
+          id TEXT PRIMARY KEY,
+          title TEXT NOT NULL,
+          sort_order INTEGER NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS level (
+          id TEXT PRIMARY KEY,
+          chapter_id TEXT NOT NULL REFERENCES chapter(id),
+          node TEXT NOT NULL UNIQUE,
+          title TEXT NOT NULL,
+          body_md TEXT NOT NULL,
+          runnable_json TEXT NOT NULL,
+          card_front TEXT NOT NULL,
+          card_back TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'draft',
+          safety INTEGER NOT NULL DEFAULT 0,
+          version INTEGER NOT NULL DEFAULT 1,
+          published_at TEXT,
+          retired_at TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          sort_order INTEGER NOT NULL DEFAULT 0
+        );
+
+        CREATE TABLE IF NOT EXISTS level_source (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          level_id TEXT NOT NULL REFERENCES level(id),
+          url TEXT NOT NULL,
+          title TEXT NOT NULL,
+          used_for TEXT NOT NULL,
+          sort_order INTEGER NOT NULL DEFAULT 0
+        );
+
+        CREATE TABLE IF NOT EXISTS level_quiz (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          level_id TEXT NOT NULL REFERENCES level(id),
+          question TEXT NOT NULL,
+          options_json TEXT NOT NULL,
+          answer INTEGER NOT NULL,
+          sort_order INTEGER NOT NULL DEFAULT 0
+        );
+
+        CREATE TABLE IF NOT EXISTS problem (
+          id TEXT PRIMARY KEY,
+          title TEXT NOT NULL,
+          difficulty TEXT NOT NULL,
+          topics_json TEXT NOT NULL,
+          statement_md TEXT NOT NULL,
+          input_format TEXT NOT NULL DEFAULT '',
+          output_format TEXT NOT NULL DEFAULT '',
+          starter_json TEXT NOT NULL,
+          source_type TEXT NOT NULL,
+          origin_url TEXT,
+          origin_note TEXT,
+          status TEXT NOT NULL DEFAULT 'draft',
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS problem_test (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          problem_id TEXT NOT NULL REFERENCES problem(id),
+          input TEXT NOT NULL,
+          expected TEXT NOT NULL,
+          is_edge INTEGER NOT NULL DEFAULT 0,
+          sort_order INTEGER NOT NULL DEFAULT 0
+        );
+
+        CREATE TABLE IF NOT EXISTS problem_hint (
+          problem_id TEXT NOT NULL REFERENCES problem(id),
+          level INTEGER NOT NULL,
+          text TEXT NOT NULL,
+          PRIMARY KEY (problem_id, level)
+        );
+
+        CREATE TABLE IF NOT EXISTS progress_level (
+          user_id TEXT NOT NULL,
+          level_id TEXT NOT NULL,
+          status TEXT NOT NULL,
+          completed_at TEXT,
+          PRIMARY KEY (user_id, level_id)
+        );
+
+        CREATE TABLE IF NOT EXISTS progress_problem (
+          user_id TEXT NOT NULL,
+          problem_id TEXT NOT NULL,
+          status TEXT NOT NULL,
+          attempts INTEGER NOT NULL DEFAULT 0,
+          last_result TEXT,
+          last_at TEXT,
+          PRIMARY KEY (user_id, problem_id)
+        );
+
+        CREATE TABLE IF NOT EXISTS submission (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          user_id TEXT NOT NULL,
+          problem_id TEXT NOT NULL,
+          lang TEXT NOT NULL,
+          code TEXT NOT NULL,
+          status TEXT NOT NULL,
+          failed_case INTEGER,
+          duration_ms INTEGER,
+          created_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS content_review (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          target_type TEXT NOT NULL,
+          target_id TEXT NOT NULL,
+          action TEXT NOT NULL,
+          reject_tag TEXT,
+          reviewer TEXT NOT NULL,
+          note TEXT,
+          created_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS daily_usage (
+          user_id TEXT NOT NULL,
+          day TEXT NOT NULL,
+          active_sec INTEGER NOT NULL DEFAULT 0,
+          levels_done INTEGER NOT NULL DEFAULT 0,
+          problems_done INTEGER NOT NULL DEFAULT 0,
+          PRIMARY KEY (user_id, day)
+        );
+
+        CREATE TABLE IF NOT EXISTS setting (
+          user_id TEXT NOT NULL,
+          key TEXT NOT NULL,
+          value TEXT NOT NULL,
+          PRIMARY KEY (user_id, key)
+        );
+        """;
+}

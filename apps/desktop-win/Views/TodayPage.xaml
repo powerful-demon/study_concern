@@ -3,9 +3,38 @@
     x:Class="HongJiInn.Desktop.Views.TodayPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <StackPanel Padding="32" Spacing="12">
-        <TextBlock Text="今日" Style="{StaticResource TitleTextBlockStyle}" />
-        <TextBlock Text="W2 实现：今日推荐（顺序 + 上次未完成）、连续学习天数、最近 5 道错题入口。" Opacity="0.75" TextWrapping="Wrap" />
-        <TextBlock Text="客官，今天想练哪一门？" Opacity="0.5" />
-    </StackPanel>
+    <ScrollViewer>
+        <StackPanel Padding="32" Spacing="20" MaxWidth="880" HorizontalAlignment="Left">
+
+            <TextBlock Text="今日" Style="{StaticResource TitleTextBlockStyle}" />
+            <TextBlock Text="客官，今天想练哪一门？" Opacity="0.55" />
+
+            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="20">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="今天学这一关" Opacity="0.6" FontSize="13" />
+                    <TextBlock x:Name="TodayTitle" FontSize="22" FontWeight="SemiBold" Text="加载中…" />
+                    <TextBlock x:Name="TodayMeta" Opacity="0.6" FontSize="13" />
+                    <Button x:Name="StartButton" Content="开始学习" IsEnabled="False" Margin="0,8,0,0" />
+                </StackPanel>
+            </Border>
+
+            <StackPanel Orientation="Horizontal" Spacing="48">
+                <StackPanel>
+                    <TextBlock x:Name="StreakText" FontSize="28" FontWeight="Bold" Text="—" />
+                    <TextBlock Text="连续学习天数" Opacity="0.6" FontSize="13" />
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock x:Name="DoneText" FontSize="28" FontWeight="Bold" Text="—" />
+                    <TextBlock Text="已完成关卡" Opacity="0.6" FontSize="13" />
+                </StackPanel>
+            </StackPanel>
+
+            <TextBlock Text="最近错题" FontSize="18" FontWeight="SemiBold" Margin="0,8,0,0" />
+            <TextBlock x:Name="WrongText" Opacity="0.7" TextWrapping="Wrap" Text="加载中…" />
+        </StackPanel>
+    </ScrollViewer>
 </Page>
