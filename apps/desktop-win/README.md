@@ -1,9 +1,10 @@
 # apps/desktop-win · 红极客栈 Windows 桌面端
 
-W14 进度：今日 / 学习 / 阅读器 / 实验室 / 题集 / 判题结果 / 我的七个页面可用；
+W15 进度（v0.8）：今日 / 学习 / 阅读器 / 实验室 / 题集 / 判题结果 / 我的七个页面可用；
 判题服务（W5）与内容工作台入口（W6）已接入；approved 关卡进入学习路径；
-**C 30 关 + 算法 15 关 + Python 15 关 + JavaScript 15 关 = 60 关**，题集 **60 题（C 30 + Python 15 + JavaScript 15）**，按 16 个专题分组，题目详情 4 级提示逐级解锁，今日页错题可点进题目详情；
-**安装包**（`installer/dist/HongJiInn-Setup-v0.7.0.exe`，154.7 MB）内置 **Python 3.12 + pandas/FastAPI 与 Node.js 26**，可静默安装、写入首启内容库、卸载保留数据；
+**学习路径 3 章 60 关长课**（C / Python / JavaScript 各 20 关，正文 53.4 万字；每关 1 个可运行动手实验 + 2 条官方来源 + 1 幅漫画，17 关带概念图解，共 77 幅原创 PNG）；旧 60 短关 `retired` 保留、进度不动；
+题集 **60 题（C 30 + Python 15 + JavaScript 15）**，按 16 个专题分组，题目详情 4 级提示逐级解锁，今日页错题可点进题目详情；
+**安装包**（`installer/dist/HongJiInn-Setup-v0.8.0.exe`，186.5 MB）内置 **Python 3.12 + requests/SQLAlchemy/Flask/pytest/bs4/rich 等**与 **Node.js 26 + express/lodash/zod/react/vue/typescript**，可静默安装、写入首启内容库、卸载保留数据；
 「我的」页接通 Markdown 导出、本地统计开关、清空学习进度（内容保留）与模型配置状态。
 Docker / WebView2 不可用时仍显式降级，界面写明原因。
 
@@ -18,11 +19,12 @@ Docker / WebView2 不可用时仍显式降级，界面写明原因。
 
 ## 构建
 
-首次构建前先组装两个内置运行时（约 144.5 MB + 100.3 MB，只做一次）：
+首次构建前先组装内置运行时与 Node 第三方库（约 186.3 MB + 100.3 MB + 56.6 MB，只做一次）：
 
 ```cmd
 installer\build-python-runtime.cmd
 installer\build-node-runtime.cmd
+installer\build-node-libs.cmd
 ```
 
 然后双击 `build.cmd`，或在命令行：
@@ -31,7 +33,7 @@ installer\build-node-runtime.cmd
 build.cmd
 ```
 
-`build.cmd` 会把 `installer\python-runtime` 复制到 `publish\python`、`installer\node-runtime` 复制到 `publish\node`；工具链在仓库根 `.tools\`（.NET SDK + 离线 NuGet 源），已 gitignore，不入库。
+`build.cmd` 会把 `installer\python-runtime` 复制到 `publish\python`、`installer\node-runtime` 复制到 `publish\node`、`installer\node-libs\node_modules` 复制到 `publish\node\node_modules`；工具链在仓库根 `.tools\`（.NET SDK + 离线 NuGet 源），已 gitignore，不入库。
 
 ## 运行
 
@@ -181,11 +183,11 @@ build.cmd
 ## W11：安装包（单文件 self-contained）
 
 - 安装器源码在 `installer/`：`src/HongJiInn.Setup.cs` 用 **Windows 自带 .NET Framework 4.8 `csc.exe`** 编译成单文件 exe，把 `payload.zip`（桌面端发布产物 + 首启内容库）作为嵌入资源；目标机器不需要预装 .NET 8 / SDK / Node（Win10/11 自带 Framework 4.8）。
-- 构建：`installer\build-setup.cmd`（内部 `build-setup.ps1`，Windows PowerShell 5.1；`-SkipPublish` 可复用已有 publish）。产物 `installer\dist\HongJiInn-Setup-v0.7.0.exe` + `SHA256SUMS.txt`，`dist/`、`payload.zip`、`stage/` 已 gitignore。**W14 重打后为 154.7 MB（含内置 Python + Node.js，60 关/60 题），见 W14 段**。
+- 构建：`installer\build-setup.cmd`（内部 `build-setup.ps1`，Windows PowerShell 5.1；`-SkipPublish` 可复用已有 publish）。产物 `installer\dist\HongJiInn-Setup-v0.7.0.exe` + `SHA256SUMS.txt`，`dist/`、`payload.zip`、`stage/` 已 gitignore。**W14 重打后为 154.7 MB（含内置 Python + Node.js，60 关/60 题），见 W14 段；W15 最终包为 v0.8.0（186.5 MB，60 长课 + 77 图 + 第三方库），见 W15 段。**
 - 安装行为：默认 `%LOCALAPPDATA%\HongJiInn\app`；首启库写到 `%LOCALAPPDATA%\HongJiInn\hongji.db`（已存在则保留）；开始菜单/桌面快捷方式；`docker-users` 步骤（可选，UAC）；可传 `--silent --force --no-shortcut --no-launch --no-docker-prompt --dir --data-dir` 自动化。
 - 首启内容库由 `make-seed-db.mjs` 从测试库生成：保留 chapter/level/source/quiz/problem/test/hint 与 setting，清掉 `content_draft`、`content_review`、`progress_*`、`submission`、`daily_usage`，`VACUUM` 后约 404 KB（W14 的 60 关/60 题）。
 - 卸载：程序目录里的 `uninstall.cmd` / `uninstall.ps1`，只删程序与快捷方式，`hongji.db` 保留；程序目录延迟 2 秒删除，避免删掉正在执行的批处理。
-- **本沙箱实测（最终包）**：
+- **本沙箱实测（W14 最终包）**：
   - 静默安装：5816 个文件 / 434.1 MB + 首启库 `levels=60 / problems=60 / tests=300 / hints=240 / drafts=0 / progress=0`；
   - 装后 exe 冒烟：`problems-page count=60 … groups=16 c=30 py=15 js=15`、`judge-selftest total=30 ref=30 wrong=30 misjudged=0`、`python-selftest total=15 … mode=python`、`js-selftest total=15 … mode=node`、`smoke content approved=60 draft=0 approvedDrafts=0`、`SMOKE PASS`；
   - 卸载：退出码 0、程序文件删除、数据保留（413,696 字节）；
@@ -209,13 +211,13 @@ build.cmd
 
 ## W13：Python 轨道（内置运行时 + 15 关 + 15 题）
 
-- **内置 Python 运行时**：`installer\python-runtime\` = CPython 3.12.10 + pandas 3.1.0 + numpy 2.5.4 + FastAPI 0.165.0 + pydantic 2.14.4 + httpx 0.29.0，约 144.5 MB / 5236 文件（gitignored）。组装脚本 `installer\build-python-runtime.ps1`（默认从本机 CPython 与 `fastapi\.venv`、`pythonstudy\venv` 复制，可用环境变量覆盖来源），许可证收在 `licenses\`。
+- **内置 Python 运行时**：`installer\python-runtime\` = CPython 3.12.10 + pandas 3.1.0 + numpy 2.5.4 + FastAPI 0.165.0 + pydantic 2.14.4 + httpx 0.29.0，约 144.5 MB / 5236 文件（gitignored）。组装脚本 `installer\build-python-runtime.ps1`（默认从本机 CPython 与 `fastapi\.venv`、`pythonstudy\venv` 复制，可用环境变量覆盖来源），许可证收在 `licenses\`。**W15 已加入 requests / SQLAlchemy / Flask / pytest / bs4 / rich，运行时扩到 186.3 MB / 7,711 文件，见 W15 段。**
 - **查找顺序**：`<app>\python\python.exe` → `HONGJI_PYTHON` → `PATH` 的 `python.exe`（跳过 Windows 商店占位符）。缺解释器时判题显式 `error`，不假装通过。
 - **判题语言抽象**：`JudgeService.JudgeAsync(..., lang)` 支持 `c` / `python`；Python 走 `Judge\PythonRunner.cs`（写 `main.py` → `py_compile` 语法检查 → 逐用例 `python -B main.py`，5 s 超时、64 KB 截断）。结果 `Mode=python`，结果页显示「内置 Python」。
 - **为什么 Python 不进 Docker**：判题镜像是 Linux，pandas / numpy / pydantic-core 是 Windows cp312 二进制扩展，挂进容器无法加载；C 判题仍按 LB-4 优先 Docker，Python 走「内置解释器 + 超时 + 截断」并在结果页明确标注。
 - **首次 import 预热**：Windows 上第一次 `import pandas` 可能 2–4 s。判题在跑用例前按需 import pandas / fastapi 预热一次，避免把 import 时间算进首个用例的 5 s 超时（预热不计入用户代码耗时）；实验室单次运行同样先预热。
 - **内容**：`Data\SeedPythonContent.cs`（15 关：基础 10 + pandas 3 + FastAPI 2，每关 2–3 条官方来源）、`Data\SeedProblemsPy.cs`（15 题，每题 5 用例 / 4 级提示 / 正解 + 错解）。数据库迁移：`seed_content_version=4` 插入 `py` 章，`seed_problem_version=3` 写入 15 题并补 `problem.lang` 列（老库不丢进度）。
-- **界面**：学习页 3 章 45 关（W14 后为 4 章 60 关）；题集 45 题 / 16 专题（W14 后为 60 题），行上标 C / Python；题目详情显示语言 chip；实验室按 level `runnable_json.lang` 或题目 `lang` 切换 Monaco 语言（C / Python）、标签与运行环境文案；「我的」页环境体检新增「内置 Python（pandas / FastAPI）」一行。
+- **界面**：学习页 3 章 45 关（W14 后为 4 章 60 关；**W15 起为 3 章 60 关长课，见 W15 段**）；题集 45 题 / 16 专题（W14 后为 60 题），行上标 C / Python；题目详情显示语言 chip；实验室按 level `runnable_json.lang` 或题目 `lang` 切换 Monaco 语言（C / Python）、标签与运行环境文案；「我的」页环境体检新增「内置 Python（pandas / FastAPI）」一行。
 - **冒烟新增**（`smoke.cmd` 断言）：
   - `python-selftest total=15 ref=15 wrong=15 misjudged=0 ... mode=python`
   - `python-levels total=15 passed=15 failed=0 mode=python`
@@ -236,7 +238,7 @@ build.cmd
 - **判题语言抽象**：`JudgeService.JudgeAsync(..., lang)` 增加 `javascript`（兼容 `js`）；走 `Judge\NodeRunner.cs`（写 `main.js` → `node --check` 语法检查 → 逐用例 `node main.js`，5 s 超时、64 KB 截断）。结果 `Mode=node`，结果页显示「内置 Node.js」。
 - **为什么 JavaScript 不进 Docker**：安装包已经内置 `node.exe`，本机执行比每次拉容器快一个量级（15 题自检约 18 s），与 Python 轨道一致；C 判题仍按 LB-4 优先 Docker。代价是没有容器隔离（见已知边界）。
 - **内容**：`Data\SeedJavaScriptContent.cs`（15 关：语言核心 8 + 异步 2 + JSON/Node 4 + assert 1，每关 2 条 MDN / Node 官方来源）、`Data\SeedProblemsJs.cs`（15 题，每题 5 用例 / 4 级提示 / 正解 + 错解）。数据库迁移：`seed_content_version=5` 插入 `js` 章 15 关，`seed_problem_version=4` 写入 15 题并刷新 `problem.lang='javascript'`（老库不丢进度）。
-- **界面**：学习页 4 章 60 关；题集 60 题 / 16 专题（C 30 + Python 15 + JavaScript 15，原创 48 + 改编 12），行上标 JavaScript；题目详情显示 JavaScript chip；实验室按 level `runnable_json.lang` 或题目 `lang` 切换 Monaco 语言（C / Python / JavaScript）、`main.js` 标签与运行环境文案；「我的」页环境体检新增「内置 Node.js」一行。
+- **界面**：学习页 4 章 60 关（**W15 起改为 3 章 60 关长课，见 W15 段**）；题集 60 题 / 16 专题（C 30 + Python 15 + JavaScript 15，原创 48 + 改编 12），行上标 JavaScript；题目详情显示 JavaScript chip；实验室按 level `runnable_json.lang` 或题目 `lang` 切换 Monaco 语言（C / Python / JavaScript）、`main.js` 标签与运行环境文案；「我的」页环境体检新增「内置 Node.js」一行。
 - **冒烟新增**（`smoke.cmd` 断言）：
   - `js-selftest total=15 ref=15 wrong=15 misjudged=0 ... mode=node`
   - `node-levels total=15 passed=15 failed=0 mode=node`
@@ -246,8 +248,25 @@ build.cmd
   - JavaScript：`js-selftest total=15 ref=15 wrong=15 misjudged=0 mode=node ms=18436`
   - Node 关卡示例：`node-levels total=15 passed=15 failed=0 mode=node ms=3028`
   - 题集：`60题 16专题 原创=48 改编=12 C=30 Python=15 JavaScript=15 用例=300 边界=107`、`SMOKE PASS`
-- **安装包**：`installer\build-setup.cmd` 会把 `node-runtime` 复制进 `stage\node`；最终包 **154.7 MB**（162,224,640 字节），首启库 60 关 / 60 题 / 300 用例 / 240 提示；装后冒烟 `js-selftest` 与 `node-levels` 全绿，卸载数据保留。
+- **安装包**：`installer\build-setup.cmd` 会把 `node-runtime` 复制进 `stage\node`；W14 最终包 **154.7 MB**（162,224,640 字节），首启库 60 关 / 60 题 / 300 用例 / 240 提示；装后冒烟 `js-selftest` 与 `node-levels` 全绿，卸载数据保留。**v0.8 最终包为 v0.8.0（186.5 MB，60 长课 + 77 图 + express 等第三方库），见 W15 段。**
 - **未验证**：干净 Windows 双击安装、SmartScreen、Monaco 语言切换、Docker 路径照旧需要正常桌面验收；JavaScript 判题在本机执行（无 Docker 的 `--network none` / `--read-only`），单人自用可接受，见 `docs\JavaScript-15关15题.md` 的已知边界。
+
+## W15：v0.8 课程重建（60 关长课 + 77 幅图 + 内置第三方库）
+
+- **内容**：学习路径从「4 章 / 60 短关」重建为 **3 章 / 60 关长课**（C / Python / JavaScript 各 20 关），关 id 固定 `v8.c.01`…`v8.js.20`。正文共 **533,940 字符**（C 173,061 / Python 143,224 / JavaScript 217,655），每关含导读、正文、1 幅「客栈小剧场」漫画、2 条官方来源、1 个可运行动手实验、本关速查；17 关另带概念图解。旧 60 短关（c 15 + algo 15 + py 15 + js 15）标记 `retired`，**不删、进度/提交保留**，学习路径只显示 approved/published。
+- **实验**：43 关从 fstudy 手册代码块自动提取（含 4 个 `override:path-free` 路径无关改写），17 关用 `fallbacks.py` 手写兜底；全部满足退出码 0、stdout 非空且 <4 KB、连跑两次一致、10 秒内结束。`Judge/CourseLevelSelfTest.cs` 真实运行 60 个实验，开发/安装后冒烟均 60/60。
+- **图片**：60 幅 1000×830 漫画 + 17 幅 1000×560 概念图解，Pillow 脚本程序化生成（原创），共 4.54 MB，放在 `wwwroot/course/`；阅读器 `BitmapImage` 本地加载，不联网。
+- **阅读器**：`Views/MarkdownLite.cs` 重写，新增表格、`::: key/tip/warn/danger/note/ok` 提示框、图片（相对 `wwwroot`）、有序/嵌套列表、引用、代码块标题、相对链接降级；返回渲染统计（块/表格/提示框/图片加载数）。签名改为 `RenderInto(host, markdown, wwwRoot, callback)`，`LevelPage` 显示「正文 N 字 / 预计 M 分钟」（350 字/分钟），`ProblemPage` 同步。
+- **迁移**：`SeedContent.Version = 6`；`MigrateContent` 把旧 approved 短关置 `retired`（保留正文/来源/随堂题），并按 `v8.<lang>.<nn>` 幂等插入 60 个 approved 长课关 + 每关 2 条来源（共 120 条）。旧 `progress_level` / `submission` 不动；`setting.seed_content_version=6`。
+- **内置 Python 库**：`installer\build-python-runtime.ps1` 新增 3b 段，从本机三个 venv 复制 requests 2.34.2 / urllib3 2.8.0 / certifi 2026.11.20 / charset-normalizer 3.5.2 / idna 3.20 / SQLAlchemy 2.1.9 / pytest 9.2.0 / rich 15.0.0 / Flask 3.1.3 / beautifulsoup4 4.15.0 及依赖，**连同 `.dist-info`**；运行时 186.3 MB / 7,711 文件，逐包导入校验通过。
+- **内置 Node 库**：`installer\node-libs\`（package.json + lock，`npm ci`）安装 express 5.3.0 / lodash 4.18.1 / zod 4.6.7 / react 19.3.1 / react-dom 19.3.1 / vue 3.5.47 / @vue/server-renderer 3.5.47 / typescript 5.9.3，**56.6 MB / 3,284 文件**（gitignored），构建时复制到 `app\node\node_modules`；`Judge/NodeRunner.cs` 设 `NODE_PATH` 指向它。TypeScript 固定 5.9.3（TS 7 的 npm 包没有 `transpileModule`）。
+- **冒烟新增**：`course-levels total=60 passed=60 failed=0 c=20 py=20 js=20`、`learn-page 3章/60关`、`course-page blocks=73 tables=3 callouts=3 images=2/2 failed=0`；`smoke.cmd` 增加对应 findstr 断言；lab 等待从 48 次提到 96 次，避免长文渲染后导航超时。
+- **本沙箱实测**：
+  - 开发冒烟：`course-levels … ms=18785`、`course-page blocks=73 tables=3 callouts=3 images=2/2 failed=0`、`SMOKE PASS`（21:41:18）；
+  - 安装包：`HongJiInn-Setup-v0.8.0.exe` **186.5 MB（195,597,824 字节）**，SHA256 `F5D5750CFFE6617CE9B2A5B3D5DC87A18A346B6096F73E1937687711784AA417`；payload 11,632 文件；干净静默安装 11,632 文件 / 534 MB；首启库 1,253,376 字节（60 长课 + 60 题 + 300 用例 + 240 提示，drafts/progress 0）；
+  - 安装后冒烟：`course-levels … ms=24423`、`course-page images=2/2`、`python-selftest 15/15 ms=119389`（冷缓存）、`js-selftest 15/15`、`python-levels` / `node-levels` 15/15、`SMOKE PASS`（21:59:43）；
+  - 卸载：`uninstall.cmd` 退出码 0，程序目录删除，`hongji.db` 保留。
+- **规格变更**：v0.7 的「正文 ≤600 字 / 3–5 分钟」被长课取代（3,987–22,590 字，阅读器估算 12–65 分钟）；这是有意的 v0.8 变更，v0.7 文档保留为历史，详见 `docs\v0.8-课程重建.md`。
 
 ## 踩过的坑
 
@@ -287,3 +306,11 @@ build.cmd
 - **`path` 的分隔符跟平台走**：关卡示例用 `path.posix.join` 或 `path.basename` 输出稳定文本，不直接打印 `path.join` 的结果，否则 Windows（`\`）与 Linux/macOS（`/`）的期望输出不一致。
 - **Node 示例里临时文件用 `os.tmpdir()` + `mkdtempSync`**：不要写进程序目录（可能无权限）；`try/finally` 里 `rmSync(..., { recursive: true, force: true })` 清理。沙箱验证过 `fs` 与 `http` 监听 127.0.0.1 都可用。
 - **JavaScript 内容作者稿在 `.dsh\js-content\`（gitignored）**：`levels.py` / `problems.py` / `verify.py` / `gen_cs.py`；改内容先跑 `verify.py`（15 关示例 + 75 用例真跑），再 `gen_cs.py` 生成两个 C# 种子文件。直接手改生成的 C# 会在下次生成时被覆盖。
+- **v0.8 课程是生成产物**：`Data/SeedCourseContent.cs` 与 `wwwroot/course/**/*.png` 由 `.dsh\course-v8\build_course.py` / `make_art.py` 生成（gitignored 作者稿）；改课程先改作者稿再生成。改完必须把 `SeedContent.Version` 加 1（当前 6），或把测试库 `setting.seed_content_version` 改回 5，否则迁移不会刷新正文。
+- **Python 包必须带 `.dist-info`**：`flask` import 时用 `importlib.metadata` 查版本，只复制 `flask/` 目录会在启动判题时报 `PackageNotFoundError`；`rich` 没有 `__version__`，校验用 `importlib.metadata.version('rich')`。
+- **Node 第三方库要 `npm ci` 且体积不小**：`installer\node-libs\node_modules` 56.6 MB / 3,284 文件，gitignored；构建前跑 `build-node-libs.cmd`，否则安装包会缺 `app\node\node_modules`。判题/实验室靠 `NODE_PATH` 找到它；`node --check` 仍按 CommonJS，示例不能用顶层 await。
+- **TypeScript 固定 5.9.3**：npm 上 TypeScript 7 的包没有 `transpileModule` API，升级会让 TS 示例直接失败；`node-libs/package.json` 锁定版本。
+- **长课估算阅读时间按 350 字/分钟**：`LevelPage` 用 `max(3, ceil(字数 / 350))`；JavaScript 第 8/9/10/12 章 20k+ 字，显示 60+ 分钟，属预期，不是渲染错误。
+- **首启库不是复制测试库**：`make-seed-db.mjs` 会清 `content_draft` / `content_review` / `progress_*` / `submission` / `daily_usage` 再 `VACUUM`；v0.8 首启库 1,253,376 字节，若明显变小/变大先查是不是把进度带进来了。
+- **装包体积主要来自运行时**：v0.8 payload 11,632 文件 / 186.5 MB 压缩后；`python\node\node_modules` 都随包，解压后 534 MB。`robocopy` 复制慢是正常，别以为是卡死。
+- **旧短关退役不是删除**：`MigrateContent` 只把旧 `approved` 关置 `retired`，正文/来源/随堂题和 `progress_level` / `submission` 都保留；学习路径查 `approved/published`，所以旧进度不会出现在新 60 关统计里，但也没有丢。

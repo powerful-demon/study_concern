@@ -1,4 +1,4 @@
-// 红极客栈 v0.7 安装程序（W11）。
+// 红极客栈 v0.8 安装程序（W15）。
 //
 // 编译方式见 installer\build-setup.ps1：用 Windows 自带的 .NET Framework 4.8 csc 编译，
 // 把 payload.zip 作为嵌入资源打进同一个 exe；Windows 10/11 自带 Framework，目标机器
@@ -6,7 +6,7 @@
 //
 // 安装内容：
 //   - 程序文件 → %LOCALAPPDATA%\HongJiInn\app
-//   - 首启内容库（60 关 approved + 60 题：C 30 + Python 15 + JavaScript 15）→ %LOCALAPPDATA%\HongJiInn\hongji.db（已存在则保留）
+//   - 首启内容库（3 章 / 60 关长课 approved + 60 题：C 20 + Python 20 + JavaScript 20）→ %LOCALAPPDATA%\HongJiInn\hongji.db（已存在则保留）
 //   - 开始菜单 / 桌面快捷方式（失败只警告，不阻断）
 // 只有「加入 docker-users」这一步会请求 UAC（可选）。
 //
@@ -26,7 +26,7 @@ namespace HongJiInn.Setup
     {
         private const string AppExeName = "HongJiInn.Desktop.exe";
         private const string PayloadResourceName = "payload.zip";
-        private const string Version = "0.7.0";
+        private const string Version = "0.8.0";
 
         private static int Main(string[] args)
         {
@@ -141,7 +141,7 @@ namespace HongJiInn.Setup
         {
             Console.WriteLine("==============================================");
             Console.WriteLine("  红极客栈 HongJi Inn · v" + Version + " 安装程序");
-            Console.WriteLine("  60 关 · 60 题（C / Python / JavaScript）· 内置 Python + Node.js · 本机判题 · 不需要预装 .NET");
+            Console.WriteLine("  60 关长课（3 章）· 60 题（C / Python / JavaScript 各 20）· 内置 Python + Node.js + 第三方库 · 本机判题 · 不需要预装 .NET");
             Console.WriteLine("==============================================");
             Console.WriteLine();
         }
@@ -186,7 +186,7 @@ namespace HongJiInn.Setup
 
             Directory.CreateDirectory(dataDir);
             File.Copy(seed, target);
-            Console.WriteLine("已写入首启内容库（60 关 + 60 题）: " + target);
+            Console.WriteLine("已写入首启内容库（60 关长课 + 60 题）: " + target);
         }
 
         private static void CreateShortcuts(string installDir)
@@ -230,7 +230,7 @@ namespace HongJiInn.Setup
         }
 
         /// <summary>
-        /// 安装向导的 docker-users 步骤（v0.7 硬要求）：普通用户运行 Docker 判题需要该组权限，
+        /// 安装向导的 docker-users 步骤（v0.8 仍保留）：普通用户运行 Docker 判题需要该组权限，
         /// 否则每次判题都要过 UAC，或只能降级本机 gcc。
         /// </summary>
         private static void DockerUsersStep()

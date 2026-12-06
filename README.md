@@ -20,23 +20,25 @@
 | W7–W8 产出 30 关 | ✅ 内容完成：**30/30 关全部 `approved`**（闸 1 16/16 + 人工终审），`smoke approved=30`；下一步 W9–W12（30 题、判题、提示、安装包） |
 | W9 题库 30 题 | ✅ 完成：**原创 18 + 改编 12**，150 个用例（52 个边界）、每题 4 级提示、改编题标注原题链接；判题自检 **正解 30/30 · 错解 30/30 · 误判 0**，`smoke problems-page count=30`、`SMOKE PASS` |
 | W10 提示 / 专题 / 错题入口 | ✅ 完成：题集按 **13 个专题**分组；题目详情 **4 级提示逐级解锁**；今日页最近错题可点进题目详情；改编题详情显示原题外链；`smoke problem-hints hints=4 revealed=4`、`wrong-list nonempty=1 clickable=1`、`origin=ok`、`SMOKE PASS` |
-| W11 安装包 | ✅ 完成：`HongJiInn-Setup-v0.7.0.exe`（W14 重打后 **154.7 MB**，单文件，内嵌 **60 关 + 60 题**首启库 + 内置 Python / Node.js；.NET Framework 4.8 壳，Win10/11 自带）；安装/卸载/首启冒烟全通过，构建脚本 `installer\build-setup.cmd`，14 天验收清单见 `docs/验收清单-14天.md` |
+| W11 安装包 | ✅ 完成：单文件安装器（.NET Framework 4.8 壳，Win10/11 自带）；W14 重打为 v0.7.0（154.7 MB），**最终包见 W15：v0.8.0（186.5 MB）**；安装/卸载/首启冒烟全通过，构建脚本 `installer\build-setup.cmd`，14 天验收清单见 `docs/验收清单-14天.md` |
 | W12 设置页 / 打磨 | ✅ 完成：「我的」页接通 **Markdown 导出**（概览/关卡/题目/最近提交/14 天使用）、**本地统计开关**（关闭后不写每日统计）、**清空学习进度**（内容保留）、模型配置状态（只显示环境变量是否配置，不保存密钥）；冒烟 `profile-smoke export=ok stats-toggle=True`、`SMOKE PASS`；14 天真实使用验收待按清单执行 |
 | W13 Python 轨道 | ✅ 完成：**内置 Python 3.12.10 + pandas 3.1.0 + FastAPI 0.165.0**（安装包随附，干净 Windows 免装 Python）；**Python 章 15 关 + Python 15 题**（75 用例、30 条官方来源、4 级提示），题集/学习路径扩到 **45 题 / 45 关 / 3 章**（W14 再扩到 60/60/4）；判题 `python-selftest total=15 ref=15 wrong=15 misjudged=0`、`python-levels total=15 passed=15`、`SMOKE PASS` |
-| W14 JavaScript 轨道 | ✅ 完成：**内置 Node.js v26.11.1**（安装包随附，干净 Windows 免装 Node）；**JavaScript 章 15 关 + JavaScript 15 题**（75 用例、30 条 MDN/Node 官方来源、4 级提示），题集/学习路径扩到 **60 题 / 60 关 / 4 章**；判题 `js-selftest total=15 ref=15 wrong=15 misjudged=0 mode=node`、`node-levels total=15 passed=15`、`problems-page count=60 c=30 py=15 js=15`、`SMOKE PASS` |
+| W14 JavaScript 轨道 | ✅ 完成：**内置 Node.js v26.11.1**（安装包随附，干净 Windows 免装 Node）；**JavaScript 章 15 关 + JavaScript 15 题**（75 用例、30 条 MDN/Node 官方来源、4 级提示），题集/学习路径扩到 **60 题 / 60 关 / 4 章**；判题 `js-selftest total=15 ref=15 wrong=15 misjudged=0 mode=node`、`node-levels total=15 passed=15`、`problems-page count=60 c=30 py=15 js=15`、`SMOKE PASS`（W15 已把学习路径重建为 3 章 60 关长课，见下行） |
+| W15 v0.8 课程重建 | ✅ 完成：学习路径重建为 **3 章 / 60 关长课**（C / Python / JavaScript 各 20 关，正文 **53.4 万字**；每关含导读、可运行动手实验、2 条官方来源、1 幅漫画，17 关另有概念图解，共 **77 幅原创 PNG**）；旧 60 短关标记 `retired`（不删、进度保留）；阅读器新增表格 / 提示框 / 图片 / 有序与嵌套列表；内置 **Python 第三方库**（requests / SQLAlchemy / Flask / pytest / bs4 / rich）与 **Node 第三方库**（express / lodash / zod / react / vue / typescript）；安装包 **v0.8.0（186.5 MB，SHA256 `F5D5750C…`）**，干净首启 60 关长课 / 60 题 / 300 用例 / 240 提示 / 0 进度，装后冒烟 `course-levels 60/60`、`course-page images=2/2`、`SMOKE PASS`；详见 [v0.8 课程重建](docs/v0.8-课程重建.md) |
 
 ## 文档
 
 | 文档 | 说明 |
 | --- | --- |
-| [需求文档 v0.7](docs/需求文档-v0.7.md) | **施工以这份为准**：12 周、3 模块、30 关 30 题（W13 / W14 已扩到 60 关 60 题，不改 v0.7 正文） |
+| [需求文档 v0.7](docs/需求文档-v0.7.md) | **历史需求**：12 周、3 模块、30 关 30 题（W13 / W14 扩到 60 关 60 题；W15 起学习路径改为 3 章 60 关长课，原「正文 ≤600 字」只适用于旧短关，规格差异见 v0.8 文档） |
 | [需求文档 v0.6](docs/需求文档-v0.6.md) | 冻结版全量需求（104 条），v0.7 未提到的按它执行 |
 | [产品分析](docs/产品分析-理想与可行性.md) | 工期重估、三种失败模式、12 周切片依据 |
 | [领域模型](docs/领域模型.md) | SQLite 表结构、状态机、与 v0.6 的差异 |
 | [M0 实测记录](docs/需求文档-v0.6.md) | 见 v0.6 第 11.7 节（5 条） |
-| [14 天验收清单](docs/验收清单-14天.md) | W11–W14 验收：安装、每日使用记录、每周检查点、已知边界 |
-| [Python 轨道 15 关 15 题](docs/Python-15关15题.md) | W13：内置运行时、判题设计、内容清单、验收命令、已知边界 |
-| [JavaScript 轨道 15 关 15 题](docs/JavaScript-15关15题.md) | W14：内置 Node.js、判题设计、内容清单、验收命令、已知边界 |
+| [14 天验收清单](docs/验收清单-14天.md) | v0.8 验收：安装、长课阅读、内置库、每日使用记录、每周检查点、已知边界 |
+| [v0.8 课程重建](docs/v0.8-课程重建.md) | **当前课程口径**：60 长课清单、77 幅图、内置第三方库、v0.7 规格差异、安装包验收证据 |
+| [Python 轨道 15 关 15 题](docs/Python-15关15题.md) | **历史**（W13 短关）：v0.8 已重建为 20 关长课 |
+| [JavaScript 轨道 15 关 15 题](docs/JavaScript-15关15题.md) | **历史**（W14 短关）：v0.8 已重建为 20 关长课 |
 
 ## 目录结构
 
@@ -64,19 +66,21 @@ study_concer/
 
 ```cmd
 cd apps\desktop-win
-installer\build-python-runtime.cmd  :: 首次构建前组装内置 Python（约 144.5 MB，gitignored）
+installer\build-python-runtime.cmd  :: 首次构建前组装内置 Python（约 186.3 MB，gitignored）
 installer\build-node-runtime.cmd    :: 首次构建前组装内置 Node.js（约 100.3 MB，gitignored）
-build.cmd        :: 首次约 1–2 分钟（自包含发布 + 复制 python\ / node\）
+installer\build-node-libs.cmd       :: 首次构建前安装 Node 第三方库（约 56.6 MB，npm ci，gitignored）
+build.cmd        :: 首次约 1–2 分钟（自包含发布 + 复制 python\ / node\ / node_modules\）
 run.cmd          :: 启动
 ```
 
-安装包（W14，self-contained 单文件，Win10/11 自带 .NET Framework；内置 Python + pandas/FastAPI 与 Node.js）：
+安装包（W15，v0.8.0，self-contained 单文件，Win10/11 自带 .NET Framework；内置 Python + 常用第三方库、Node.js + express/vue/react 等）：
 
 ```cmd
 :: 构建（需要 .tools 里的 .NET SDK + Node 22.5+）
 apps\desktop-win\installer\build-setup.cmd
-:: → apps\desktop-win\installer\dist\HongJiInn-Setup-v0.7.0.exe
-:: 双击安装到 %LOCALAPPDATA%\HongJiInn\app，首启写入 60 关 + 60 题内容库（含内置 Python / Node.js）
+:: → apps\desktop-win\installer\dist\HongJiInn-Setup-v0.8.0.exe
+:: 双击安装到 %LOCALAPPDATA%\HongJiInn\app，首启写入 60 关长课 + 60 题内容库（含 77 幅漫画/图解与内置运行时）
+:: 186.5 MB（195,597,824 字节），SHA256 F5D5750CFFE6617CE9B2A5B3D5DC87A18A346B6096F73E1937687711784AA417
 ```
 
 内容工作台（W6，开发用，需要 Node.js 22.5+）：
@@ -105,8 +109,9 @@ m0\a1-juejin-collector\README.md   :: 掘金可得性结论与脚本
 | WebView2 + Monaco（本地打包） | 复杂界面放 Web，原生只做壳；CDN 不可达。受限环境 WebView2 起不来时显式降级本机编辑器 |
 | 本机 Docker 判题 | 真隔离；参数固定，点击到输出 377 ms（A2） |
 | 本机 gcc 降级 | Docker 管道/镜像不可用时明确提示后本机直跑（W4 实测 694 ms，输出与期望一致） |
-| 内置 Python 3.12 + pandas/FastAPI | Python 例题与题目要真跑第三方包；判题镜像 Linux 加载不了 Windows cp312 扩展，所以随安装包带私有解释器（W13） |
-| 内置 Node.js 26 + 自包含 node.exe | JavaScript 例题与题目要真跑；node.exe 单文件自包含，随包带比每次拉容器判题快一个量级（W14） |
+| 内置 Python 3.12 + 数据分析/Web/测试常用包 | Python 例题与题目要真跑第三方包（pandas / FastAPI / requests / SQLAlchemy / Flask / pytest / bs4 / rich）；Linux 判题镜像加载不了 Windows cp312 扩展，随包带私有解释器（W13 / W15） |
+| 内置 Node.js 26 + 自包含 node.exe + 第三方库 | JavaScript 例题与题目要真跑（express / lodash / zod / react / vue / typescript）；node.exe 单文件自包含，node_modules 随包带，比每次拉容器快一个量级（W14 / W15） |
+| 长课 + 自写 Markdown 渲染 | 60 关长课 3k–22k 字，需要表格 / 提示框 / 图片 / 嵌套列表；`MarkdownLite` 自己渲染，PNG 本地打包，不联网（W15） |
 | SQLite | 首版无服务端，避免过早引入 Postgres |
 | 内容工作台：Node 自带 `node:sqlite` | 本机 Web 工作台不占桌面端工期；不用 `npm install`，只绑 127.0.0.1 |
 | DeepSeek（OpenAI 兼容） | 4.7 秒生成 1 关草稿（A3）；W6 工作台已接入，无 key 时明确拒绝生成 |
@@ -121,12 +126,12 @@ m0\a1-juejin-collector\README.md   :: 掘金可得性结论与脚本
 
 ## 下一步（最终验收）
 
-- 按 [14 天验收清单](docs/验收清单-14天.md) 在正常桌面做真实使用验收：Day 0 安装、每天 ≥1 小时记录、Day 7 / Day 14 检查点；重点验证干净 Windows 双击安装、Monaco、Docker、SmartScreen、内置 Python（pandas / FastAPI 在 Python 关卡与题目里真跑）与内置 Node.js（JavaScript 关卡与题目真跑）
-- 已知性能数字：C 单次判题 0.5–0.8 s；Python 单次判题 0.6–1.2 s（pandas/FastAPI 首次 import 已在判题前预热）；JavaScript 单次判题 0.2–0.5 s；开发冒烟里 C 30 题自检约 44 s、Python 15 题自检约 45 s、JavaScript 15 题自检约 18 s、Python 关卡示例 15 个约 7 s、Node 关卡示例 15 个约 3 s（属冒烟成本，不在用户路径上）
-- W13 Python 轨道：[docs/Python-15关15题.md](docs/Python-15关15题.md)；内置运行时 `app\python\`（3.12.10 + pandas 3.1.0 + FastAPI 0.165.0），组装脚本 `installer\build-python-runtime.cmd`；Python 判题走本机内置解释器（5 s/用例、64 KB 截断），C 仍走 Docker 优先
-- W14 JavaScript 轨道：[docs/JavaScript-15关15题.md](docs/JavaScript-15关15题.md)；内置运行时 `app\node\`（v26.11.1 自包含 node.exe），组装脚本 `installer\build-node-runtime.cmd`；JavaScript 判题走本机内置 Node.js（5 s/用例、64 KB 截断、`node --check` 语法检查），`Mode=node`
-- W12 设置页：导出写到 `%LOCALAPPDATA%\HongJiInn\export\hongji-*.md`；清空进度只删 `progress_*` / `submission` / `daily_usage`，60 关与 60 题内容保留；统计开关存 `setting.stats_enabled`
-- W14 安装包产物：`apps\desktop-win\installer\dist\HongJiInn-Setup-v0.7.0.exe`（154.7 MB，SHA256 `95D9EABB…`，gitignored，`installer\build-setup.cmd` 可复现；首启库 60 关 / 60 题 / 300 用例 / 240 提示）
+- 按 [14 天验收清单](docs/验收清单-14天.md) 在正常桌面做真实使用验收：Day 0 安装、每天 ≥1 小时记录、Day 7 / Day 14 检查点；重点验证干净 Windows 双击安装、长课阅读（表格 / 提示框 / 漫画 / 图解）、Monaco、Docker、SmartScreen、内置 Python（pandas / FastAPI / requests / SQLAlchemy / Flask / pytest / bs4 / rich）与内置 Node.js（express / lodash / zod / react / vue / typescript）在关卡与题目里真跑
+- 已知性能数字（v0.8）：开发冒烟 60 关长课实验 `course-levels` 约 19 s，安装后约 21 s；C 30 题自检约 44 s；Python 15 题自检开发库约 45 s、安装后冷缓存约 139 s；JavaScript 15 题自检约 18 s；Python 关卡示例开发库约 7 s、安装后约 22 s；Node 关卡示例约 3 s（均属冒烟成本，不在用户路径上）
+- v0.8 课程：[docs/v0.8-课程重建.md](docs/v0.8-课程重建.md)；3 章 60 关长课（`v8.c.01`–`v8.js.20`）、正文 53.4 万字、77 幅原创 PNG、旧 60 短关退役保留；内置库与迁移细节见该文档
+- W13 / W14 的 [Python 15 关](docs/Python-15关15题.md) / [JavaScript 15 关](docs/JavaScript-15关15题.md) 文档为**历史**：对应关卡已 `retired`，当前学习路径以 v0.8 长课为准
+- W12 设置页：导出写到 `%LOCALAPPDATA%\HongJiInn\export\hongji-*.md`；清空进度只删 `progress_*` / `submission` / `daily_usage`，60 关长课与 60 题内容保留；统计开关存 `setting.stats_enabled`
+- v0.8 安装包产物：`apps\desktop-win\installer\dist\HongJiInn-Setup-v0.8.0.exe`（186.5 MB / 195,597,824 字节，SHA256 `F5D5750C…`，gitignored，`installer\build-setup.cmd` 可复现；首启库 60 长课 / 60 题 / 300 用例 / 240 提示 / 0 进度；装后冒烟 `SMOKE PASS`）
 
 ## W9 题库（30 题）明细
 
