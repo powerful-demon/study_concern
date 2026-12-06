@@ -124,7 +124,8 @@ build.cmd
   - 用 `set HONGJI_DB_PATH=...\hongji.db` 跑 `smoke.cmd`，验证 approved 关卡在学习路径/阅读器可见。
 - 冒烟日志新增 `smoke content approved=… draft=… approvedDrafts=… rejected=…`；正式库为 0，W6 临时库为 1。
 - **实测（W6 临时库）**：`smoke content approved=1`、`smoke level-reader id=c.var-02 正文=298字 代码=225字 来源=2`，`SMOKE PASS`。
-- 真实 AI 生成需要 `DEEPSEEK_API_KEY`；本沙箱没有 key，生成客户端路径用本地 mock 端点验证（见 `services/admin/selftest.mjs`），fixture 只用于测试、界面会标注。
+- **实测（真实生成，正式测试库）**：用真实 DeepSeek key 生成 `c.var-02`（GNU C 手册 Scope 来源，生成 3.5–4.0 s，闸 1 16/16），终审后 `smoke content approved=1`、`smoke level-reader id=c.var-02 正文=575字 代码=536字 来源=2`，`SMOKE PASS`。第一版因开头目标不清 / 来源未覆盖 claim 被退回。
+- 真实 AI 生成需要 `DEEPSEEK_API_KEY`；W6 已用真实 key 验证，mock 端点只用于无 key 自检。
 
 ## 踩过的坑
 

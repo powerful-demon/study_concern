@@ -34,6 +34,7 @@ const SYSTEM = `你是「红极客栈」的关卡作者。红极客栈是一个�
 写作要求：
 - 读者是大一学生，学过 C 语言的变量、数组、指针，没学过数据结构；不要跳步。
 - 每个术语第一次出现时用一句话解释；正文字数不超过 600 字。
+- 正文开头三句内必须说清「这关学什么、学完能做什么」，再展开。
 - 正文必须包含：一个生活类比、一个反例、一个明确结论。
 - 禁止使用「众所周知」「显而易见」「显然」「简单来说」这类糊弄词。
 - 代码注释用中文；代码要能在 gcc -std=c11 下编译运行，程序输出必须与 expected_output 逐字一致。
@@ -71,26 +72,62 @@ ${JSON.stringify(contract, null, 2)}
 
 额外硬要求：
 1. node 必须是 ${targetLevel.id}，不能编造别的编号；
-2. body_md 用 Markdown，但要控制在 600 字以内，并明确出现「类比」「反例」「结论」三个词（作为小标题或句子都行）；
+2. 正文开头 3 句内必须点明「这关学什么、学完能做什么」，然后才进入类比；body_md 用 Markdown，但要控制在 600 字以内，并明确出现「类比」「反例」「结论」三个词（作为小标题或句子都行）；
 3. runnable.code 必须是完整可编译的 C 程序（gcc -std=c11 -Wall 零错误），大括号必须配对；
 4. expected_output 必须与程序真实输出逐字一致；
 5. quiz 出 1 道题，4 个选项，answer 是正确选项的下标（0 开始）；
-6. sources 至少 2 条：上面给的来源 URL（used_for 写「讲法参考」）+ 至少 1 条官方文档（cppreference.com / gnu.org / man7.org，used_for 写「事实核对」）；
+6. sources 至少 2 条，且必须覆盖 claims 里所有 verified_by 链接；其中至少 1 条 used_for 写「事实核对」的官方文档（cppreference.com / gnu.org / man7.org），粘贴来源的 used_for 写「讲法参考」；
 7. claims 至少 1 条，每条 verified_by 必须是官方文档链接，**禁止使用 Wikipedia**；
 8. 正文里不要出现「掘金」二字，来源只放在 sources 字段。`;
 }
 
-function stripJsonFence(text) {
+/**
+ * 模型偶尔会在正文里放 ```c 代码块，不能粗暴地按第一对围栏截取。
+ * 先按整段解析；只有整段被外层围栏包住时才剥壳；最后用字符串感知的花括号扫描兜底。
+ */
+function parseJsonLoose(text) {
   const trimmed = String(text || '').trim();
-  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  const candidate = fenced ? fenced[1].trim() : trimmed;
-  try {
-    return JSON.parse(candidate);
-  } catch {
-    const match = candidate.match(/\{[\s\S]*\}/);
-    if (!match) throw new Error('模型没有返回 JSON');
-    return JSON.parse(match[0]);
+  if (!trimmed) throw new Error('模型返回空内容');
+
+  const tryParse = (candidate) => {
+    try { return JSON.parse(candidate); } catch { return null; }
+  };
+
+  const direct = tryParse(trimmed);
+  if (direct) return direct;
+
+  const fenced = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  if (fenced) {
+    const inner = tryParse(fenced[1].trim());
+    if (inner) return inner;
   }
+
+  const start = trimmed.indexOf('{');
+  if (start >= 0) {
+    let depth = 0;
+    let inString = false;
+    let escaped = false;
+    for (let i = start; i < trimmed.length; i++) {
+      const ch = trimmed[i];
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (ch === '\\') escaped = true;
+        else if (ch === '"') inString = false;
+        continue;
+      }
+      if (ch === '"') { inString = true; continue; }
+      if (ch === '{') depth++;
+      else if (ch === '}') {
+        depth--;
+        if (depth === 0) {
+          const value = tryParse(trimmed.slice(start, i + 1));
+          if (value) return value;
+          break;
+        }
+      }
+    }
+  }
+  throw new Error('没有找到合法的 JSON 对象');
 }
 
 /**
@@ -119,42 +156,55 @@ export async function generateDraft({ targetLevel, source, points, fixtureName }
       `默认端点 ${config.baseUrl}，模型 ${config.model}`);
   }
 
-  const response = await fetch(`${config.baseUrl}/chat/completions`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${config.apiKey}`,
-    },
-    body: JSON.stringify({
-      model: config.model,
-      messages: [
-        { role: 'system', content: SYSTEM },
-        { role: 'user', content: buildPrompt({ targetLevel, source, points }) },
-      ],
-      temperature: 0.6,
-      response_format: { type: 'json_object' },
-    }),
-    signal: AbortSignal.timeout(90_000),
-  });
+  const prompt = buildPrompt({ targetLevel, source, points });
+  let payload = null;
+  let lastContent = '';
 
-  const raw = await response.text();
-  if (!response.ok) {
-    throw new HttpError(502, 'LLM_HTTP_ERROR', `模型接口返回 HTTP ${response.status}`,
-      raw.slice(0, 500));
-  }
+  // 模型偶尔返回坏 JSON：温度降一点重试一次，仍失败才报错（不把坏内容写进草稿）
+  for (let attempt = 1; attempt <= 2 && !payload; attempt++) {
+    const response = await fetch(`${config.baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${config.apiKey}`,
+      },
+      body: JSON.stringify({
+        model: config.model,
+        messages: [
+          { role: 'system', content: SYSTEM },
+          { role: 'user', content: prompt },
+        ],
+        temperature: attempt === 1 ? 0.6 : 0.3,
+        response_format: { type: 'json_object' },
+      }),
+      signal: AbortSignal.timeout(90_000),
+    });
 
-  let content;
-  try {
-    content = JSON.parse(raw).choices[0].message.content;
-  } catch {
-    throw new HttpError(502, 'LLM_BAD_RESPONSE', '模型响应结构异常', raw.slice(0, 500));
-  }
+    const raw = await response.text();
+    if (!response.ok) {
+      throw new HttpError(502, 'LLM_HTTP_ERROR', `模型接口返回 HTTP ${response.status}`,
+        raw.slice(0, 500));
+    }
 
-  let payload;
-  try {
-    payload = stripJsonFence(content);
-  } catch (error) {
-    throw new HttpError(502, 'LLM_BAD_JSON', `模型没有返回合法 JSON：${error.message}`, String(content).slice(0, 800));
+    let content;
+    try {
+      content = JSON.parse(raw).choices[0].message.content;
+    } catch {
+      if (attempt === 1) continue;
+      throw new HttpError(502, 'LLM_BAD_RESPONSE', '模型响应结构异常', raw.slice(0, 500));
+    }
+
+    lastContent = String(content || '');
+    try {
+      payload = parseJsonLoose(lastContent);
+    } catch (error) {
+      if (attempt === 1) {
+        console.warn(`[admin] 模型返回非法 JSON，重试一次：${error.message}`);
+        continue;
+      }
+      throw new HttpError(502, 'LLM_BAD_JSON', `模型没有返回合法 JSON：${error.message}`,
+        lastContent.slice(0, 800));
+    }
   }
 
   return {
