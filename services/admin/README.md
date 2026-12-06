@@ -8,6 +8,12 @@ W6 状态：**真实 DeepSeek 生成已跑通**。`c.var-02` 从粘贴 GNU C 手
 `apps/desktop-win/.../publish/data/hongji.db`）。第一版因「开头没说清学完能做什么 / sources 没覆盖第 2 条 claim」
 按「讲得太浅」退回，随后收紧了提示词。
 
+W7（进行中）：`c.type-01`「整型的取值范围」已按同一流程终审通过（approved, version 2, 正文 336 字、
+3 来源、2 claims、闸 1 16/16），桌面 smoke `approved=2`。过程：第 3 号草稿 834 字按「太长」退回；
+第 4 号草稿闸 1 16/16，但把有符号溢出教成「回绕」并拿 `INT_MAX + 1` 出题，按「事实存疑」退回
+（GNU `Signed-Overflow` 明确说有符号溢出是未定义行为）；第 5 号通过。提示词已加固：
+正文不要重复 `runnable` 的完整程序，反例代码片段 ≤4 行，600 字上限包含代码块。
+
 ## 启动
 
 需要 **Node.js 22.5+**（用内置 `node:sqlite`，不需要 `npm install`；本机实测 Node 26）。
@@ -98,6 +104,7 @@ apps\desktop-win\smoke.cmd
 - 工作台是开发工具，不随桌面安装包分发；正式使用需本机 Node。
 - 模型偶尔返回非法 JSON：W6 已加「只剥外层围栏 + 字符串感知花括号扫描 + 温度降一点重试一次」；自检覆盖 mock 路径，真实调用失败会明确报 `LLM_BAD_JSON`，不写脏草稿。
 - 生成提示词要求「开头 3 句说清学什么/能做什么」「sources 覆盖所有 claims.verified_by」；第一版 `c.var-02` 草稿因这两点被退回，第二版通过。
+- 正文 600 字上限包含代码块：提示词要求正文不要重复 `runnable` 的完整程序、反例片段最多 4 行；`c.type-01` 第一版就是因把完整程序贴进正文（834 字）被闸 1 拦下。
 - 沙箱测试库在 `publish/data/`；正常桌面桌面端与工作台会各自解析到 `%LOCALAPPDATA%\HongJiInn\hongji.db`，在自己的环境跑工作台即可写同一库。
 
 ## 接口一览

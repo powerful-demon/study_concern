@@ -203,15 +203,17 @@ public sealed partial class MainWindow : Window
         // 关卡阅读器：用「今日推荐」那一关，验证正文 / 示例 / 来源区都真的加载了
         try
         {
+            var smokeLevelId = Environment.GetEnvironmentVariable("HONGJI_SMOKE_LEVEL");
             var today = Data.Database.GetTodayLevel();
-            if (today is null)
+            if (today is null && string.IsNullOrWhiteSpace(smokeLevelId))
             {
                 failed++;
                 Logging.Write("run.log", "smoke level-reader FAILED: 没有今日推荐关卡");
             }
             else
             {
-                ContentFrame.Navigate(typeof(LevelPage), today.Id);
+                var levelId = string.IsNullOrWhiteSpace(smokeLevelId) ? today!.Id : smokeLevelId!;
+                ContentFrame.Navigate(typeof(LevelPage), levelId);
                 await Task.Delay(400);
 
                 if (ContentFrame.Content is LevelPage reader && reader.SmokeOk)
