@@ -32,6 +32,17 @@
 
             <StackPanel x:Name="InfoHost" Spacing="4" />
 
+            <StackPanel x:Name="HintSection" Spacing="8">
+                <TextBlock Text="提示 · 4 级（先自己试，再逐级解锁）" FontSize="11"
+                           FontFamily="{StaticResource MonoFont}" Foreground="{StaticResource MutedBrush}" />
+                <StackPanel x:Name="RevealedHintHost" Spacing="6" />
+                <Button x:Name="UnlockHintButton" Content="解锁第 1 级提示"
+                        Style="{StaticResource GhostButtonStyle}" Height="32" Padding="14,0"
+                        HorizontalAlignment="Left" Click="UnlockHintButton_Click" />
+                <TextBlock x:Name="HintDoneText" Visibility="Collapsed" FontSize="11"
+                           Foreground="{StaticResource FaintBrush}" Text="4 级提示已全部解锁" />
+            </StackPanel>
+
             <Border x:Name="SourceBlock" Background="{StaticResource SurfaceBrush}"
                     BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
                     CornerRadius="3" Padding="14,10">

@@ -304,6 +304,55 @@ public sealed partial class MainWindow : Window
             Logging.Write("run.log", $"smoke judge FAILED: {ex.GetType().Name}: {ex.Message}");
         }
 
+        // W10 错题入口：用自检里真实判失败的错解，按实验室判题同一写入路径落一条 submission，
+        // 再重建今日页，验证「最近错题」有条目、且每条都绑定了点击跳转（PT-3 / PB-7）。
+        try
+        {
+            var existingWrong = Data.Database.GetRecentWrongProblems();
+            if (existingWrong.Count == 0 && judge?.SampleFailureResult is { } wrongResult
+                && !string.IsNullOrWhiteSpace(judge.SampleFailureCode))
+            {
+                var submissionId = Data.Database.SaveSubmission(
+                    wrongResult.ProblemId, "c", judge.SampleFailureCode, wrongResult.Status,
+                    wrongResult.FailedCase, wrongResult.DurationMs);
+                Data.Database.RecordProblemAttempt(wrongResult.ProblemId, wrongResult.Status);
+                Logging.Write("run.log",
+                    $"smoke wrong-seed submission={submissionId} problem={wrongResult.ProblemId} " +
+                    $"status={wrongResult.Status} failedCase={wrongResult.FailedCase?.ToString() ?? "-"}");
+            }
+
+            NavigateTo("today");
+            await Task.Delay(350);
+            if (ContentFrame.Content is TodayPage wrongPage)
+            {
+                var wrong = Data.Database.GetRecentWrongProblems();
+                if (wrong.Count == 0 || wrongPage.WrongClickable != wrong.Count)
+                {
+                    failed++;
+                    Logging.Write("run.log",
+                        $"smoke wrong-list FAILED: count={wrong.Count} clickable={wrongPage.WrongClickable}");
+                }
+                else
+                {
+                    Logging.Write("run.log",
+                        $"smoke wrong-list {wrongPage.WrongSummary} first={wrong[0].Id} " +
+                        $"last={wrong[0].LastResult} attempts={wrong[0].Attempts}");
+                    Logging.Write("run.log",
+                        $"wrong-list nonempty=1 clickable={wrongPage.WrongClickable} first={wrong[0].Id}");
+                }
+            }
+            else
+            {
+                failed++;
+                Logging.Write("run.log", "smoke wrong-list FAILED: 今日页没有加载");
+            }
+        }
+        catch (Exception ex)
+        {
+            failed++;
+            Logging.Write("run.log", $"smoke wrong-list FAILED: {ex.GetType().Name}: {ex.Message}");
+        }
+
         // 题目详情页：题面 / 样例 / 用例 / 提示条数
         var firstProblem = Data.Database.GetProblems().FirstOrDefault();
         if (firstProblem is null)
@@ -320,6 +369,21 @@ public sealed partial class MainWindow : Window
                 if (ContentFrame.Content is ProblemPage problemPage && problemPage.SmokeOk)
                 {
                     Logging.Write("run.log", $"smoke problem-page {problemPage.SmokeSummary}");
+
+                    // W10：4 级提示逐级解锁，冒烟把 4 级全部解锁并校验渲染数
+                    problemPage.RevealAllHints();
+                    if (problemPage.HintsRevealed != 4)
+                    {
+                        failed++;
+                        Logging.Write("run.log",
+                            $"smoke problem-hints FAILED: revealed={problemPage.HintsRevealed}/4");
+                    }
+                    else
+                    {
+                        Logging.Write("run.log",
+                            $"smoke problem-hints hints=4 revealed={problemPage.HintsRevealed} " +
+                            $"problem={firstProblem.Id}");
+                    }
                 }
                 else
                 {
@@ -332,6 +396,41 @@ public sealed partial class MainWindow : Window
             {
                 failed++;
                 Logging.Write("run.log", $"smoke problem-page FAILED: {ex.GetType().Name}: {ex.Message}");
+            }
+
+            // W10 改编题详情页：PB-3 的「改编自 …」+ 原题外链必须渲染出来
+            try
+            {
+                var adapted = Data.Database.GetProblems()
+                    .FirstOrDefault(p => p.SourceType == "adapted");
+                if (adapted is null)
+                {
+                    failed++;
+                    Logging.Write("run.log", "smoke problem-adapted FAILED: 题库里没有改编题");
+                }
+                else
+                {
+                    ContentFrame.Navigate(typeof(ProblemPage), adapted.Id);
+                    await Task.Delay(350);
+                    if (ContentFrame.Content is ProblemPage adaptedPage
+                        && adaptedPage.SmokeOk && adaptedPage.OriginLinkOk)
+                    {
+                        Logging.Write("run.log",
+                            $"smoke problem-adapted id={adapted.Id} origin=ok {adaptedPage.SmokeSummary}");
+                    }
+                    else
+                    {
+                        failed++;
+                        Logging.Write("run.log",
+                            $"smoke problem-adapted FAILED: id={adapted.Id} " +
+                            $"origin={(ContentFrame.Content as ProblemPage)?.OriginLinkOk}");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                failed++;
+                Logging.Write("run.log", $"smoke problem-adapted FAILED: {ex.GetType().Name}: {ex.Message}");
             }
 
             // 实验室题目模式：WebView2 或本机编辑器就绪，且加载的是判题模式（不是关卡示例）

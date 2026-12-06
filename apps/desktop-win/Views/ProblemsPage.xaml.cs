@@ -78,14 +78,22 @@ public sealed partial class ProblemsPage : Page
                 return;
             }
 
-            for (var i = 0; i < problems.Count; i++)
+            // W10：题集按专题分组（取 topics_json 的第一个专题，按固定专题顺序展示）
+            var grouped = GroupByTopic(problems);
+            var index = 0;
+            foreach (var group in grouped)
             {
-                ListHost.Children.Add(new Border
+                ListHost.Children.Add(TopicHeader(group.Topic, group.Items.Count));
+                foreach (var problem in group.Items)
                 {
-                    BorderBrush = R("LineBrush"),
-                    BorderThickness = new Thickness(0, 0, 0, 1),
-                    Child = BuildRow(problems[i], i + 1),
-                });
+                    index++;
+                    ListHost.Children.Add(new Border
+                    {
+                        BorderBrush = R("LineBrush"),
+                        BorderThickness = new Thickness(0, 0, 0, 1),
+                        Child = BuildRow(problem, index),
+                    });
+                }
             }
 
             var allHaveCases = problems.All(p => p.CaseCount >= 5);
@@ -95,18 +103,19 @@ public sealed partial class ProblemsPage : Page
                 .All(p => !string.IsNullOrWhiteSpace(p.OriginUrl)
                           && p.OriginUrl.StartsWith("https://", StringComparison.Ordinal)
                           && Uri.TryCreate(p.OriginUrl, UriKind.Absolute, out _));
-            ListMeta.Text = $"{problems.Count} 题 · 共 {stats.CaseCount} 个用例";
+            ListMeta.Text = $"{problems.Count} 题 · {grouped.Count} 个专题 · 共 {stats.CaseCount} 个用例";
             SmokeOk = problems.Count >= 30 && allHaveCases && hintsOk && adaptedOk
-                      && stats.Original == 18 && stats.Adapted == 12;
+                      && stats.Original == 18 && stats.Adapted == 12 && grouped.Count >= 10;
             SmokeSummary =
-                $"{problems.Count}题 已解={stats.Solved}/{stats.Total} 原创={stats.Original} 改编={stats.Adapted} " +
+                $"{problems.Count}题 {grouped.Count}专题 已解={stats.Solved}/{stats.Total} 原创={stats.Original} 改编={stats.Adapted} " +
                 $"用例={stats.CaseCount} 边界={stats.EdgeCaseCount} 每题用例>=5={allHaveCases} " +
                 $"提示4级={hintsOk} 改编标注={adaptedOk}";
             Logging.Write("run.log", $"ProblemsPage 加载完成: {SmokeSummary}");
-            // W9 冒烟断言用的 ASCII 行（smoke.cmd 只认 ASCII）
+            // W10 冒烟断言用的 ASCII 行（smoke.cmd 只认 ASCII）
             Logging.Write("run.log",
                 $"problems-page count={problems.Count} original={stats.Original} adapted={stats.Adapted} " +
-                $"cases={stats.CaseCount} edges={stats.EdgeCaseCount} hints4={hintsOk} origin={adaptedOk}");
+                $"cases={stats.CaseCount} edges={stats.EdgeCaseCount} hints4={hintsOk} origin={adaptedOk} " +
+                $"groups={grouped.Count} grouped=True");
         }
         catch (Exception ex)
         {
@@ -241,6 +250,77 @@ public sealed partial class ProblemsPage : Page
         AutomationProperties.SetAutomationId(button, $"problem-{problem.Id}");
         button.Click += (_, _) => Frame?.Navigate(typeof(ProblemPage), problem.Id);
         return button;
+    }
+
+    /// <summary>专题展示顺序：先算法专题，后 C 基础专题；未知专题排最后。</summary>
+    private static readonly string[] TopicOrder =
+    [
+        "数组", "字符串", "链表", "栈", "队列", "哈希",
+        "双指针", "排序", "二分", "数学", "分支", "循环", "指针",
+    ];
+
+    private UIElement TopicHeader(string topic, int count)
+    {
+        var row = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 8,
+            Margin = new Thickness(0, 16, 0, 8),
+        };
+        row.Children.Add(Text(topic, 12, "MutedBrush", mono: true));
+        row.Children.Add(Text($"{count} 题", 10, "FaintBrush", mono: true));
+        return new Border
+        {
+            BorderBrush = R("LineBrush"),
+            BorderThickness = new Thickness(0, 0, 0, 1),
+            Padding = new Thickness(0, 0, 0, 6),
+            Child = row,
+        };
+    }
+
+    private static List<(string Topic, List<Database.ProblemListItem> Items)> GroupByTopic(
+        List<Database.ProblemListItem> problems)
+    {
+        var map = new Dictionary<string, List<Database.ProblemListItem>>(StringComparer.Ordinal);
+        foreach (var problem in problems)
+        {
+            var topic = TopicOf(problem.TopicsJson);
+            if (!map.TryGetValue(topic, out var items))
+            {
+                items = [];
+                map[topic] = items;
+            }
+            items.Add(problem);
+        }
+
+        return map
+            .OrderBy(kv =>
+            {
+                var order = Array.IndexOf(TopicOrder, kv.Key);
+                return order < 0 ? int.MaxValue : order;
+            })
+            .ThenBy(kv => kv.Key, StringComparer.Ordinal)
+            .Select(kv => (kv.Key, kv.Value))
+            .ToList();
+    }
+
+    private static string TopicOf(string topicsJson)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(topicsJson);
+            if (doc.RootElement.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var element in doc.RootElement.EnumerateArray())
+                {
+                    if (element.ValueKind != JsonValueKind.String) continue;
+                    var topic = element.GetString();
+                    if (!string.IsNullOrWhiteSpace(topic)) return topic;
+                }
+            }
+        }
+        catch { /* 非法 JSON 归到「其他」 */ }
+        return "其他";
     }
 
     private static string DifficultyLabel(string difficulty) => difficulty switch

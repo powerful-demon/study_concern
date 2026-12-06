@@ -18,7 +18,8 @@
 | W5 判题服务 | ✅ 完成：LB-4 固定容器参数 + 5 s 超时 + 64 KB 截断 + 环境体检；5 道样例题正解 5/5、错解 5/5、0 误判（沙箱 Docker 权限不足，走本机 gcc 显式降级） |
 | W6 内容管线 v1 | ✅ 完成：本机工作台（`127.0.0.1:8080/admin`）+ 粘贴抓取 + DeepSeek 生成 + 闸 1 真编译 + 三动作终审；自检 41/41；真实生成 `c.var-02`（4 s、16/16）已终审并进入学习路径 |
 | W7–W8 产出 30 关 | ✅ 内容完成：**30/30 关全部 `approved`**（闸 1 16/16 + 人工终审），`smoke approved=30`；下一步 W9–W12（30 题、判题、提示、安装包） |
-| W9 题库 30 题 | ✅ 完成：**原创 18 + 改编 12**，150 个用例（52 个边界）、每题 4 级提示、改编题标注原题链接；判题自检 **正解 30/30 · 错解 30/30 · 误判 0**，`smoke problems-page count=30`、`SMOKE PASS`（下一步 W10：4 级提示解锁与错题入口验收） |
+| W9 题库 30 题 | ✅ 完成：**原创 18 + 改编 12**，150 个用例（52 个边界）、每题 4 级提示、改编题标注原题链接；判题自检 **正解 30/30 · 错解 30/30 · 误判 0**，`smoke problems-page count=30`、`SMOKE PASS` |
+| W10 提示 / 专题 / 错题入口 | ✅ 完成：题集按 **13 个专题**分组；题目详情 **4 级提示逐级解锁**；今日页最近错题可点进题目详情；改编题详情显示原题外链；`smoke problem-hints hints=4 revealed=4`、`wrong-list nonempty=1 clickable=1`、`origin=ok`、`SMOKE PASS` |
 
 ## 文档
 
@@ -98,12 +99,12 @@ m0\a1-juejin-collector\README.md   :: 掘金可得性结论与脚本
 4. **代码必须真跑**：AI 生成的示例代码要 gcc 编译 + 运行 + 输出比对（A3 实测字段检查会漏编译错误）；
 5. **不删内容**：过期关卡/题目加 `retired` 与横幅，不物理删除。
 
-## 下一步（W10–W12）
+## 下一步（W11–W12）
 
-- W10：4 级提示逐级解锁（题目详情页）与错题入口验收（今日页最近 5 道错题 → 题目详情）；题集列表按专题分组
 - W11–W12：self-contained 安装包、14 天验收清单、性能与文案打磨；普通桌面验证 Monaco（编辑器=web）与 Docker（运行环境=Docker）路径
 - 普通桌面数据验收：在正常桌面启动一次桌面端，让数据库落到 `%LOCALAPPDATA%\HongJiInn\hongji.db`，或 `set HONGJI_DB_PATH=...\publish\data\hongji.db` 复用沙箱测试库
-- W9 题库数据：`apps/desktop-win/Data/SeedProblems*.cs`（原创 C 13 + 算法 5、改编 12），`seed_problem_version=2` 只刷新题目/用例/提示，不动 `submission` 与 `progress_problem`
+- 题库数据：`apps/desktop-win/Data/SeedProblems*.cs`（原创 C 13 + 算法 5、改编 12），`seed_problem_version=2` 只刷新题目/用例/提示，不动 `submission` 与 `progress_problem`
+- W10 交互：4 级提示为「本次打开逐级解锁」状态（关闭题目重进会重新锁上）；错题入口按题去重，取最近 5 道失败/报错/超时的题
 
 ## W9 题库（30 题）明细
 

@@ -93,5 +93,31 @@ if errorlevel 1 (
   exit /b 1
 )
 
+rem W10: problem list grouped by topic, 4-level hints unlock, recent-wrong entry clickable.
+findstr /c:"groups=13 grouped=True" "%RUNLOG%" >nul 2>&1
+if errorlevel 1 (
+  echo [x] problem topic grouping log missing
+  if not defined HONGJI_NOPAUSE pause
+  exit /b 1
+)
+findstr /c:"smoke problem-hints hints=4 revealed=4" "%RUNLOG%" >nul 2>&1
+if errorlevel 1 (
+  echo [x] 4-level hint unlock log missing
+  if not defined HONGJI_NOPAUSE pause
+  exit /b 1
+)
+findstr /c:"origin=ok" "%RUNLOG%" >nul 2>&1
+if errorlevel 1 (
+  echo [x] adapted problem origin link log missing
+  if not defined HONGJI_NOPAUSE pause
+  exit /b 1
+)
+findstr /c:"wrong-list nonempty=1 clickable=" "%RUNLOG%" >nul 2>&1
+if errorlevel 1 (
+  echo [x] recent-wrong entry log missing
+  if not defined HONGJI_NOPAUSE pause
+  exit /b 1
+)
+
 echo [ok] SMOKE PASS
 if not defined HONGJI_NOPAUSE pause

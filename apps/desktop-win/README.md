@@ -1,8 +1,8 @@
 # apps/desktop-win · 红极客栈 Windows 桌面端
 
-W9 进度：今日 / 学习 / 阅读器 / 实验室 / 题集 / 判题结果 / 我的七个页面可用；
+W10 进度：今日 / 学习 / 阅读器 / 实验室 / 题集 / 判题结果 / 我的七个页面可用；
 判题服务（W5）与内容工作台入口（W6）已接入；approved 关卡进入学习路径；
-题库已从 5 道样例题扩到正式 **30 题（原创 18 + 改编 12）**，判题自检覆盖全部 30 题。
+题库 **30 题（原创 18 + 改编 12）**，题集按 13 个专题分组，题目详情 4 级提示逐级解锁，今日页错题可点进题目详情。
 Docker / WebView2 不可用时仍显式降级，界面写明原因。
 
 ## 技术栈（依据 v0.7 与 M0 实测）
@@ -154,6 +154,20 @@ build.cmd
 - 判题自检（`JudgeSelfTest`）覆盖全部 30 题：正解 30/30、错解拦下 30/30、误判 0；另有编译错误 / 超时 / 截断三项机制检查。`smoke.cmd` 新增 3 条 ASCII 断言（30 题、提示/改编标注、30/30 自检），只认 `SMOKE PASS`。
 - 实测（本沙箱，本机 gcc 降级）：`smoke judge-selftest 正解 30/30 · 错解拦下 30/30 · 误判 0 · mode=local ms=48044`；`smoke problems-page 30题 已解=0/30 原创=18 改编=12 用例=150 边界=52 每题用例>=5=True 提示4级=True 改编标注=True`；`SMOKE PASS`。
 - 12 个改编题原题链接（leetcode.cn）已抽查可达（HTTP 200）；若以后原题下线，按 PB-3 在题目页标「原题已下线」。
+
+## W10：4 级提示、专题分组、错题入口
+
+- **题集按专题分组**：取 `topics_json` 的第一个专题，按固定顺序（数组 / 字符串 / 链表 / 栈 / 队列 / 哈希 / 双指针 / 排序 / 二分 / 数学 / 分支 / 循环 / 指针）分组展示，每组显示题数；30 题落在 13 个专题里，行号仍连续 01–30。
+- **4 级提示逐级解锁（PB-6 收窄）**：题目详情新增提示区，先显示「解锁第 1 级提示（还剩 4 级）」，点一次露出一级；4 级全部解锁后按钮收起、显示「4 级提示已全部解锁」。状态是本次打开页面内状态，重开题目会重新锁上（首版不做账号级持久化）。
+- **最近错题入口（PT-3 / PB-7）**：今日页「最近错题」改为按题去重、按最近一次提交排序的最近 5 道失败/报错/超时题，每行是按钮，点击直达题目详情；无错题时仍给「去题库 →」入口。`GetRecentWrongProblems` 现在返回 `problem_id`，SQL 用子查询取每道题最近一次失败状态，避免同一题因状态不同重复出现。
+- **改编题详情（PB-3）**：题目页显示「改编题，原题链接：」+ 可点击的 leetcode.cn 链接 + 「改编自 …；题面、输入输出与用例均为自写」说明；`ProblemPage.OriginLinkOk` 供冒烟断言链接确实渲染出来。
+- **冒烟新增**：
+  - `smoke problems-page 30题 13专题 …` + ASCII 行 `problems-page … groups=13 grouped=True`；
+  - `smoke problem-hints hints=4 revealed=4 problem=…`（冒烟把 4 级全部解锁并校验）；
+  - `smoke problem-adapted id=two-sum origin=ok …`；
+  - `smoke wrong-list 1 条（全部可点进题目详情） first=…` + ASCII 行 `wrong-list nonempty=1 clickable=1`。
+- 错题入口验收方式：自检里 `sum-1-to-n` 的错解真实判失败后，冒烟按实验室判题**同一写入路径**（`SaveSubmission` + `RecordProblemAttempt`）落一条 submission，再重建今日页验证条目与可点性；只在当前库还没有错题时注入，重复跑 smoke 不会越积越多。
+- **实测（本沙箱）**：`smoke problem-hints hints=4 revealed=4 problem=sum-1-to-n`、`smoke problem-adapted id=two-sum origin=ok`、`wrong-list nonempty=1 clickable=1 first=sum-1-to-n`、`SMOKE PASS`；`smoke.cmd` 新增 4 条 ASCII 断言（groups=13、problem-hints、origin=ok、wrong-list），缺一条都会失败。
 
 ## 踩过的坑
 

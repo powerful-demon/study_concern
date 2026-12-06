@@ -9,9 +9,8 @@ using Microsoft.UI.Xaml.Shapes;
 namespace HongJiInn.Desktop.Views;
 
 /// <summary>
-/// 题目详情（PB-1~PB-3 的展示部分）：题面、输入/输出格式、样例、来源，
+/// 题目详情（PB-1~PB-3 的展示部分）：题面、输入/输出格式、样例、来源、4 级提示（PB-6，逐级解锁），
 /// 「在实验室做题」把 problemId 带给实验室，判题后进结果页。
-/// 4 级提示的逐级解锁放在 W9–W11，本页只显示提示条数，不提前做半套。
 /// </summary>
 public sealed partial class ProblemPage : Page
 {
@@ -19,8 +18,16 @@ public sealed partial class ProblemPage : Page
 
     public bool SmokeOk { get; private set; }
 
+    /// <summary>W10 冒烟：已解锁的提示级数（4 级全部解锁后为 4）。</summary>
+    public int HintsRevealed => _revealedHints;
+
+    /// <summary>W10 冒烟：改编题的原题链接是否渲染成功（原创题恒为 true）。</summary>
+    public bool OriginLinkOk { get; private set; } = true;
+
     private string _problemId = string.Empty;
     private Database.ProblemDetail? _problem;
+    private List<Database.ProblemHintInfo> _hints = [];
+    private int _revealedHints;
 
     public ProblemPage()
     {
@@ -80,14 +87,15 @@ public sealed partial class ProblemPage : Page
             var tests = Database.GetProblemTests(_problem.Id);
             BuildExamples(tests);
             BuildInfo(_problem, tests);
+            BuildHints(_problem.Id);
             BuildSource(_problem);
             BuildProgress(_problem.Progress);
 
             OpenLabButton.Content = _problem.Progress == "solved" ? "再做一次 →" : "在实验室做题 →";
-            SmokeOk = !string.IsNullOrWhiteSpace(_problem.StatementMd) && tests.Count >= 5;
+            SmokeOk = !string.IsNullOrWhiteSpace(_problem.StatementMd) && tests.Count >= 5 && _hints.Count == 4;
             SmokeSummary =
                 $"id={_problem.Id} 题面={_problem.StatementMd.Length}字 用例={tests.Count} " +
-                $"边界={tests.Count(t => t.IsEdge)} 提示={Database.GetProblemHints(_problem.Id).Count} 进度={_problem.Progress}";
+                $"边界={tests.Count(t => t.IsEdge)} 提示={_hints.Count} 进度={_problem.Progress}";
             Logging.Write("run.log", $"ProblemPage 加载完成: {SmokeSummary}");
         }
         catch (Exception ex)
@@ -152,14 +160,73 @@ public sealed partial class ProblemPage : Page
     private void BuildInfo(Database.ProblemDetail problem, List<Database.ProblemTestInfo> tests)
     {
         InfoHost.Children.Clear();
-        var hintCount = Database.GetProblemHints(problem.Id).Count;
         InfoHost.Children.Add(Text(
-            $"判题用例 {tests.Count} 个 · 边界 {tests.Count(t => t.IsEdge)} 个 · 提示 {hintCount} 级（W9 接入逐级解锁）",
+            $"判题用例 {tests.Count} 个 · 边界 {tests.Count(t => t.IsEdge)} 个 · 提示 4 级（逐级解锁）",
             11, "MutedBrush", mono: true, wrap: true));
     }
 
+    /// <summary>PB-6（收窄）：4 级提示逐级解锁，不做 AI 动态提示。</summary>
+    private void BuildHints(string problemId)
+    {
+        _hints = Database.GetProblemHints(problemId);
+        _revealedHints = 0;
+        RevealedHintHost.Children.Clear();
+        HintSection.Visibility = _hints.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        UpdateHintUi();
+        Logging.Write("run.log", $"ProblemPage 提示: problem={problemId} 共{_hints.Count}级");
+    }
+
+    private void UpdateHintUi()
+    {
+        var remaining = _hints.Count - _revealedHints;
+        if (remaining <= 0)
+        {
+            UnlockHintButton.Visibility = Visibility.Collapsed;
+            HintDoneText.Visibility = Visibility.Visible;
+            HintDoneText.Text = $"{_hints.Count} 级提示已全部解锁";
+            return;
+        }
+
+        UnlockHintButton.Visibility = Visibility.Visible;
+        HintDoneText.Visibility = Visibility.Collapsed;
+        UnlockHintButton.Content = $"解锁第 {_revealedHints + 1} 级提示（还剩 {remaining} 级）";
+    }
+
+    /// <summary>解锁下一级提示；供按钮点击与冒烟验收调用。</summary>
+    public void RevealNextHint()
+    {
+        if (_revealedHints >= _hints.Count) return;
+        var hint = _hints[_revealedHints];
+        _revealedHints++;
+
+        var panel = new StackPanel { Spacing = 3 };
+        panel.Children.Add(Text($"第 {hint.Level} 级提示", 10, "FaintBrush", mono: true));
+        panel.Children.Add(Text(hint.Text, 13, "TextBrush", wrap: true));
+
+        RevealedHintHost.Children.Add(new Border
+        {
+            Background = R("SurfaceBrush"),
+            BorderBrush = R("LineBrush"),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(3),
+            Padding = new Thickness(12, 8, 12, 8),
+            Child = panel,
+        });
+        UpdateHintUi();
+        Logging.Write("run.log", $"ProblemPage 提示解锁: problem={_problemId} {_revealedHints}/{_hints.Count}");
+    }
+
+    /// <summary>冒烟用：一次解锁全部提示并校验 4 级都渲染出来。</summary>
+    public void RevealAllHints()
+    {
+        while (_revealedHints < _hints.Count) RevealNextHint();
+    }
+
+    private void UnlockHintButton_Click(object sender, RoutedEventArgs e) => RevealNextHint();
+
     private void BuildSource(Database.ProblemDetail problem)
     {
+        OriginLinkOk = true;
         if (problem.SourceType == "adapted" && Uri.TryCreate(problem.OriginUrl, UriKind.Absolute, out var uri))
         {
             var panel = new StackPanel { Spacing = 4 };
@@ -187,6 +254,7 @@ public sealed partial class ProblemPage : Page
         SourceText.Text = problem.SourceType == "original"
             ? "原创题：题面与用例均为自写，未复制任何原题文字。"
             : "改编题：原题链接待补。";
+        if (problem.SourceType == "adapted") OriginLinkOk = false;
     }
 
     private void BuildProgress(string progress)

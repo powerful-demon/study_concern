@@ -13,6 +13,12 @@ public sealed partial class TodayPage : Page
 
     private Database.TodayLevel? _level;
 
+    /// <summary>W10 冒烟：今日页最近错题入口是否可点（PT-3 / PB-7）。</summary>
+    public string WrongSummary { get; private set; } = "(未加载)";
+
+    /// <summary>W10 冒烟：最近错题里已绑定点击跳转的条数。</summary>
+    public int WrongClickable { get; private set; }
+
     public TodayPage()
     {
         InitializeComponent();
@@ -168,6 +174,9 @@ public sealed partial class TodayPage : Page
             };
             link.Click += (_, _) => Frame?.Navigate(typeof(ProblemsPage));
             WrongHost.Children.Add(link);
+            WrongSummary = "0 条";
+            WrongClickable = 0;
+            Logging.Write("run.log", "wrong-list count=0 nonempty=0 clickable=0");
             return;
         }
 
@@ -176,6 +185,7 @@ public sealed partial class TodayPage : Page
             var row = new Grid { Padding = new Thickness(0, 8, 0, 8) };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(20) });
 
             var title = Text(problem.Title, 13, "TextBrush");
             Grid.SetColumn(title, 0);
@@ -186,8 +196,34 @@ public sealed partial class TodayPage : Page
             Grid.SetColumn(meta, 1);
             row.Children.Add(meta);
 
-            WrongHost.Children.Add(row);
+            var chevron = new FontIcon
+            {
+                Glyph = "\uE76C",
+                FontSize = 11,
+                Foreground = R("FaintBrush"),
+                HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            Grid.SetColumn(chevron, 2);
+            row.Children.Add(chevron);
+
+            var button = new Button
+            {
+                Style = (Style)Application.Current.Resources["LevelRowButtonStyle"],
+                Content = row,
+                Background = new SolidColorBrush(Colors.Transparent),
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                Tag = problem.Id,
+            };
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetAutomationId(button, $"wrong-{problem.Id}");
+            button.Click += (_, _) => Frame?.Navigate(typeof(ProblemPage), problem.Id);
+            WrongHost.Children.Add(button);
         }
+
+        WrongSummary = $"{wrong.Count} 条（全部可点进题目详情）";
+        WrongClickable = wrong.Count;
+        Logging.Write("run.log",
+            $"wrong-list count={wrong.Count} nonempty={(wrong.Count > 0 ? 1 : 0)} clickable={WrongClickable}");
     }
 
     private static string? FirstParagraph(string? markdown)

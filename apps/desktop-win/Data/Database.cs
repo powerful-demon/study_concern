@@ -279,7 +279,7 @@ public static class Database
         return Convert.ToInt32(cmd.ExecuteScalar());
     }
 
-    public sealed record WrongProblem(string Title, string LastResult, int Attempts);
+    public sealed record WrongProblem(string Id, string Title, string LastResult, int Attempts);
 
     /// <summary>本周（周一到周日）每天完成的关卡数，今日页「本周节奏」用。</summary>
     public static int[] GetWeekLevelsDone()
@@ -305,25 +305,39 @@ public static class Database
         return result;
     }
 
-    /// <summary>最近错题：最近 5 次失败/报错的提交对应的题。</summary>
+    /// <summary>
+    /// 最近错题（PT-3 / PB-7）：最近 5 道失败/报错/超时的题，按题去重、按最近一次提交排序。
+    /// 返回题目 id 供今日页点击直达题目详情。
+    /// </summary>
     public static List<WrongProblem> GetRecentWrongProblems(int limit = 5)
     {
         var list = new List<WrongProblem>();
         using var conn = Open();
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
-            SELECT pr.title, s.status, COUNT(*) AS attempts
+            SELECT pr.id, pr.title,
+                   (SELECT s2.status FROM submission s2
+                    WHERE s2.user_id = $u AND s2.problem_id = s.problem_id
+                      AND s2.status IN ('failed','error','timeout')
+                    ORDER BY s2.created_at DESC, s2.id DESC LIMIT 1) AS last_status,
+                   COUNT(*) AS attempts,
+                   MAX(s.created_at) AS last_at
             FROM submission s
             JOIN problem pr ON pr.id = s.problem_id
             WHERE s.user_id = $u AND s.status IN ('failed','error','timeout')
-            GROUP BY s.problem_id, pr.title, s.status
-            ORDER BY MAX(s.created_at) DESC
+            GROUP BY s.problem_id, pr.id, pr.title
+            ORDER BY last_at DESC
             LIMIT $n
             """;
         cmd.Parameters.AddWithValue("$u", DefaultUserId);
         cmd.Parameters.AddWithValue("$n", limit);
         using var r = cmd.ExecuteReader();
-        while (r.Read()) list.Add(new WrongProblem(r.GetString(0), r.GetString(1), r.GetInt32(2)));
+        while (r.Read())
+        {
+            list.Add(new WrongProblem(
+                r.GetString(0), r.GetString(1),
+                r.IsDBNull(2) ? "failed" : r.GetString(2), r.GetInt32(3)));
+        }
         return list;
     }
 
