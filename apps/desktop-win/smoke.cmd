@@ -125,6 +125,32 @@ if errorlevel 1 (
   exit /b 1
 )
 
+rem v0.8: 60 long-course chapters (C/Python/JavaScript x 20), each demo really runs.
+findstr /c:"course-levels total=60 passed=60 failed=0 c=20 py=20 js=20" "%RUNLOG%" >nul 2>&1
+if errorlevel 1 (
+  echo [x] long-course demo self-test log missing
+  if not defined HONGJI_NOPAUSE pause
+  exit /b 1
+)
+findstr /c:"learn-page 3" "%RUNLOG%" >nul 2>&1
+if errorlevel 1 (
+  echo [x] 3-chapter learn page log missing
+  if not defined HONGJI_NOPAUSE pause
+  exit /b 1
+)
+findstr /c:"course-page blocks=" "%RUNLOG%" >nul 2>&1
+if errorlevel 1 (
+  echo [x] long-course reader render log missing
+  if not defined HONGJI_NOPAUSE pause
+  exit /b 1
+)
+findstr /c:"images=2/2 failed=0" "%RUNLOG%" >nul 2>&1
+if errorlevel 1 (
+  echo [x] long-course comic/diagram load log missing
+  if not defined HONGJI_NOPAUSE pause
+  exit /b 1
+)
+
 rem W10: problem list grouped by topic, 4-level hints unlock, recent-wrong entry clickable.
 findstr /c:"grouped=True" "%RUNLOG%" >nul 2>&1
 if errorlevel 1 (

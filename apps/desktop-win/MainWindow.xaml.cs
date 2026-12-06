@@ -255,7 +255,7 @@ public sealed partial class MainWindow : Window
             {
                 ContentFrame.Navigate(typeof(LabPage), level.Id);
                 var ready = false;
-                for (var i = 0; i < 48; i++)
+                for (var i = 0; i < 96; i++)
                 {
                     await Task.Delay(250);
                     if (ContentFrame.Content is LabPage lab && lab.ReadyForInput)
@@ -344,6 +344,54 @@ public sealed partial class MainWindow : Window
         {
             failed++;
             Logging.Write("run.log", $"smoke js FAILED: {ex.GetType().Name}: {ex.Message}");
+        }
+
+        // v0.8：60 个长课「动手实验」真跑 + 长文/表格/提示框/漫画渲染检查
+        try
+        {
+            var courseLevels = await CourseLevelSelfTest.RunAsync();
+            Logging.Write("run.log", $"smoke course 自检: {courseLevels.Summary}");
+            if (!courseLevels.Ok) failed++;
+
+            var probe = Data.SeedCourseContent.Chapters.First(c => c.Key == "c/05-pointer");
+            ContentFrame.Navigate(typeof(LevelPage), Data.SeedCourseContent.LevelId(probe));
+            await Task.Delay(600);
+            var coursePage = ContentFrame.Content as LevelPage;
+            if (coursePage is null)
+            {
+                failed++;
+                Logging.Write("run.log", "smoke course-page FAILED: 没有加载到长课阅读页");
+            }
+            else
+            {
+                for (var i = 0; i < 30; i++)
+                {
+                    var stats = coursePage.Markdown;
+                    if (stats.Images > 0 && stats.ImagesLoaded + stats.ImagesFailed >= stats.Images) break;
+                    await Task.Delay(150);
+                }
+                var md = coursePage.Markdown;
+                if (!coursePage.SmokeOk || md.Images == 0 || md.ImagesFailed != 0
+                    || md.ImagesLoaded != md.Images || md.Tables == 0 || md.Callouts == 0)
+                {
+                    failed++;
+                    Logging.Write("run.log",
+                        $"smoke course-page FAILED: ok={coursePage.SmokeOk} blocks={md.Blocks} images={md.ImagesLoaded}/{md.Images} " +
+                        $"failed={md.ImagesFailed} tables={md.Tables} callouts={md.Callouts}");
+                }
+                else
+                {
+                    Logging.Write("run.log", $"smoke course-page {coursePage.SmokeSummary}");
+                    Logging.Write("run.log",
+                        $"course-page blocks={md.Blocks} tables={md.Tables} callouts={md.Callouts} " +
+                        $"images={md.ImagesLoaded}/{md.Images} failed={md.ImagesFailed}");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            failed++;
+            Logging.Write("run.log", $"smoke course FAILED: {ex.GetType().Name}: {ex.Message}");
         }
 
         // W10 错题入口：用自检里真实判失败的错解，按实验室判题同一写入路径落一条 submission，
@@ -540,7 +588,8 @@ public sealed partial class MainWindow : Window
         // W13：Python 关卡进入实验室时按 python 语言加载（编辑器模式/运行环境标签）
         try
         {
-            var pyLevelId = Data.SeedPythonContent.Levels[0].Id;
+            var pyLevelId = Data.SeedCourseContent.LevelId(
+                Data.SeedCourseContent.Chapters.First(c => c.Lang == "python"));
             ContentFrame.Navigate(typeof(LabPage), pyLevelId);
             var ready = false;
             for (var i = 0; i < 48; i++)
@@ -602,7 +651,8 @@ public sealed partial class MainWindow : Window
         // W14：JavaScript 关卡进入实验室时按 javascript 语言加载（编辑器模式/运行环境标签）
         try
         {
-            var jsLevelId = Data.SeedJavaScriptContent.Levels[0].Id;
+            var jsLevelId = Data.SeedCourseContent.LevelId(
+                Data.SeedCourseContent.Chapters.First(c => c.Lang == "javascript"));
             ContentFrame.Navigate(typeof(LabPage), jsLevelId);
             var ready = false;
             for (var i = 0; i < 48; i++)

@@ -77,6 +77,15 @@ if (-not (Test-Path (Join-Path $nodeRuntime 'node.exe'))) {
 if ($LASTEXITCODE -ge 8) { throw "robocopy node runtime failed: $LASTEXITCODE" }
 $global:LASTEXITCODE = 0
 
+# v0.8：JavaScript 长课第三方库（express / lodash / zod / react / vue / typescript）
+$nodeLibs = Join-Path $PSScriptRootPath 'node-libs\node_modules'
+if (-not (Test-Path $nodeLibs)) {
+    throw "missing bundled Node.js libraries: $nodeLibs（先跑 apps\desktop-win\installer\build-node-libs.cmd）"
+}
+& robocopy $nodeLibs (Join-Path $stage 'node\node_modules') /E /NFL /NDL /NJH /NJS /NP | Out-Null
+if ($LASTEXITCODE -ge 8) { throw "robocopy node libraries failed: $LASTEXITCODE" }
+$global:LASTEXITCODE = 0
+
 $seedDir = Join-Path $stage 'seed'
 New-Item -ItemType Directory $seedDir | Out-Null
 $seedSource = Join-Path $publish 'data\hongji.db'

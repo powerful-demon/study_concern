@@ -11,7 +11,7 @@ namespace HongJiInn.Desktop.Views;
 
 /// <summary>
 /// 学习路径（PT-5）：从 SQLite 读全部已发布关卡，按章分组，标注状态，点击进阅读器。
-/// 行是代码里搭的：30 关数据量很小，不需要虚拟化。
+/// 行是代码里搭的：60 关长课数据量不大，不需要虚拟化。
 /// </summary>
 public sealed partial class LearnPage : Page
 {
@@ -74,7 +74,7 @@ public sealed partial class LearnPage : Page
                 ChaptersHost.Children.Add(BuildChapter(chapter.Title, chapter.Levels.Count, visible, todayId));
             }
 
-            SmokeOk = total > 0 && chapters.Count >= 4;
+            SmokeOk = total >= 60 && chapters.Count >= 3;
             SmokeSummary = $"{chapters.Count}章/{total}关 完成={done}/{total} 进行中={reading}";
             Logging.Write("run.log", $"LearnPage 加载完成: {SmokeSummary}");
         }

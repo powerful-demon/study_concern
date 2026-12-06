@@ -29,3 +29,6 @@ apps/desktop-win/installer/python-runtime/
 # W14 内置 Node.js 运行时（约 100 MB，由 build-node-runtime.cmd 本机组装）
 apps/desktop-win/installer/node-runtime/
 
+# v0.8 JavaScript 长课第三方库（npm ci 产物，不入库；package.json/lock 入库）
+apps/desktop-win/installer/node-libs/node_modules/
+

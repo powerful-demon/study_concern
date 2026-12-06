@@ -15,8 +15,8 @@ namespace HongJiInn.Desktop.Data;
 /// </summary>
 public static class SeedContent
 {
-    /// <summary>当前种子内容版本；Database 用它决定要不要给已有库做内容迁移（W14：v5 追加 JavaScript 章）。</summary>
-    public const int Version = 5;
+    /// <summary>当前种子内容版本；Database 用它决定要不要给已有库做内容迁移（v0.8：v6 三语言 20 章长课）。</summary>
+    public const int Version = 6;
 
     public sealed record Source(string Url, string Title, string UsedFor);
 

@@ -20,6 +20,9 @@ public sealed partial class LevelPage : Page
 
     public bool SmokeOk { get; private set; }
 
+    /// <summary>冒烟用：正文渲染统计（图片/表格/提示框是否真的渲染）。</summary>
+    public MarkdownStats Markdown { get; private set; } = new();
+
     private string _levelId = string.Empty;
     private string? _prevId;
     private string? _nextId;
@@ -80,11 +83,13 @@ public sealed partial class LevelPage : Page
 
             MetaText.Text = $"{level.ChapterTitle} · {level.Node.ToUpperInvariant()}";
             TitleText.Text = level.Title;
-            ArticleMeta.Text = $"正文 {level.BodyMd.Length} 字   /   预计 8 分钟";
+            var minutes = Math.Max(3, (int)Math.Ceiling(level.BodyMd.Length / 350.0));
+            ArticleMeta.Text = $"正文 {level.BodyMd.Length} 字   /   预计 {minutes} 分钟";
             PlaceholderBanner.Visibility = level.IsPlaceholder ? Visibility.Visible : Visibility.Collapsed;
 
             BodyHost.Children.Clear();
-            MarkdownLite.RenderInto(BodyHost, level.BodyMd);
+            Markdown = MarkdownLite.RenderInto(
+                BodyHost, level.BodyMd, System.IO.Path.Combine(AppContext.BaseDirectory, "wwwroot"));
 
             var runnable = Runnable.Parse(level.RunnableJson);
             CodeLang.Text = runnable.Lang;
@@ -113,7 +118,8 @@ public sealed partial class LevelPage : Page
             BuildAside(level, sources.Count, progress, runnable);
 
             SmokeOk = level.BodyMd.Trim().Length > 0 && runnable.Code.Trim().Length > 0;
-            SmokeSummary = $"id={_levelId} 正文={level.BodyMd.Length}字 代码={runnable.Code.Length}字 来源={sources.Count} 进度={progress}";
+            SmokeSummary = $"id={_levelId} 正文={level.BodyMd.Length}字 代码={runnable.Code.Length}字 来源={sources.Count} " +
+                           $"块={Markdown.Blocks} 图={Markdown.Images} 表={Markdown.Tables} 框={Markdown.Callouts} 进度={progress}";
             Logging.Write("run.log", $"LevelPage 加载完成: {SmokeSummary}");
         }
         catch (Exception ex)

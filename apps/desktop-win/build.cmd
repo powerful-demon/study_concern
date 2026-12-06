@@ -52,6 +52,20 @@ if exist "%~dp0installer\node-runtime\node.exe" (
     exit /b 1
   )
   echo [ok] bundled node runtime copied to publish\node
+
+  rem v0.8: third-party JavaScript libraries for the long course (express/lodash/zod/react/vue/typescript)
+  if exist "%~dp0installer\node-libs\node_modules" (
+    robocopy "%~dp0installer\node-libs\node_modules" "%~dp0bin\Release\net8.0-windows10.0.19041.0\win-x64\publish\node\node_modules" /E /NFL /NDL /NJH /NJS /NP >nul
+    if errorlevel 8 (
+      echo [x] node libs copy failed
+      pause
+      exit /b 1
+    )
+    echo [ok] bundled node libraries copied to publish\node\node_modules
+  ) else (
+    echo [!] installer\node-libs\node_modules missing - JavaScript third-party chapters will fail.
+    echo     Run installer\build-node-libs.cmd once to install them.
+  )
 ) else (
   echo [!] installer\node-runtime missing - JavaScript lessons will report a missing runtime.
   echo     Run installer\build-node-runtime.cmd once to assemble it.

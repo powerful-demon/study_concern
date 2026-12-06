@@ -91,6 +91,38 @@ foreach ($f in @('typing_extensions.py', 'six.py')) {
     if ($cand) { Copy-Item $cand (Join-Path $dst 'Lib\site-packages') -Force }
 }
 
+# 3b) v0.8 long-course third-party libraries (same CPython 3.12 ABI).
+#     Copied from local venvs so a clean Windows install needs no pip/network.
+$fstudy = 'D:\study_system\fstudy\.venv\Lib\site-packages'
+$libSources = @($fstudy, $fast, $pand)
+$libPackages = @(
+    'requests', 'urllib3', 'charset_normalizer', 'idna', 'certifi',
+    'sqlalchemy', 'typing_extensions.py',
+    'pytest', '_pytest', 'py.py', 'pluggy', 'iniconfig', 'packaging', 'colorama',
+    'rich', 'markdown_it', 'mdurl', 'pygments',
+    'flask', 'werkzeug', 'jinja2', 'itsdangerous', 'click', 'blinker', 'markupsafe',
+    'bs4', 'soupsieve'
+)
+foreach ($pkg in $libPackages) {
+    $srcPkg = $null
+    $srcRoot = $null
+    foreach ($src in $libSources) {
+        $candidate = Join-Path $src $pkg
+        if (Test-Path $candidate) { $srcPkg = $candidate; $srcRoot = $src; break }
+    }
+    if ($null -eq $srcPkg) { throw "missing required python library: $pkg" }
+    Copy-Item $srcPkg (Join-Path $dst 'Lib\site-packages') -Recurse -Force
+
+    # Copy importlib.metadata info (flask/pytest/rich inspect their own version at import time)
+    $baseName = $pkg -replace '\.py$', ''
+    if ($baseName -eq 'bs4') { $baseName = 'beautifulsoup4' }
+    foreach ($src in $libSources) {
+        Get-ChildItem $src -Directory -Filter "$baseName-*.dist-info" -ErrorAction SilentlyContinue | ForEach-Object {
+            Copy-Item $_.FullName (Join-Path $dst 'Lib\site-packages') -Recurse -Force
+        }
+    }
+}
+
 # Drop tests only; keep prebuilt __pycache__ so per-case imports stay fast
 foreach ($pkg in @('pandas', 'numpy', 'fastapi', 'starlette', 'pydantic', 'httpx', 'httpx2', 'httpcore', 'httpcore2', 'anyio', 'opentelemetry')) {
     $tests = Join-Path $dst "Lib\site-packages\$pkg\tests"
@@ -123,14 +155,14 @@ foreach ($pattern in $distNames) {
 # 5) Manifest + quick verification (imports, TestClient, pandas)
 $py = Join-Path $dst 'python.exe'
 $env:PYTHONWARNINGS = 'ignore'
-$versions = & $py -B -c "import sys, pandas, fastapi, pydantic, httpx, starlette; print(sys.version.split()[0], pandas.__version__, fastapi.__version__, pydantic.__version__, httpx.__version__, starlette.__version__)"
+$versions = & $py -B -c "import sys, importlib.metadata as m, pandas, fastapi, pydantic, httpx, starlette, requests, sqlalchemy, flask, pytest, bs4, rich; print(sys.version.split()[0], pandas.__version__, fastapi.__version__, pydantic.__version__, httpx.__version__, starlette.__version__, requests.__version__, sqlalchemy.__version__, flask.__version__, pytest.__version__, bs4.__version__, m.version('rich'))"
 if ($LASTEXITCODE -ne 0) { throw "bundled python cannot import its packages" }
 
 $manifest = @(
-    'HongJi Inn bundled Python runtime (W13)',
+    'HongJi Inn bundled Python runtime (W13; v0.8 long-course libraries)',
     "built: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')",
     "python: $versions",
-    'packages: pandas, numpy, fastapi, pydantic, starlette, httpx, httpx2, anyio, opentelemetry-api',
+    'packages: pandas, numpy, fastapi, pydantic, starlette, httpx, requests, sqlalchemy, flask, pytest, beautifulsoup4, rich',
     'sources: ' + $BasePython + ' | ' + $FastApiVenv + ' | ' + $PandasVenv,
     'licenses: see .\licenses (Python PSF, pandas/numpy BSD, FastAPI/starlette/httpx MIT/BSD)'
 )

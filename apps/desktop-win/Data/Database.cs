@@ -1011,11 +1011,75 @@ public static class Database
             jsInserted++;
         }
 
+        // v0.8：三语言 × 20 章长课。旧短关标记 retired（不删内容、保留做题进度），新关用 v8.* id 幂等插入。
+        var retired = 0;
+        using (var retire = conn.CreateCommand())
+        {
+            retire.Transaction = tx;
+            retire.CommandText = """
+                UPDATE level
+                SET status = 'retired', updated_at = $now
+                WHERE chapter_id IN ('c', 'algo', 'py', 'js')
+                  AND status IN ('approved', 'published')
+                  AND id NOT LIKE 'v8.%'
+                """;
+            retire.Parameters.AddWithValue("$now", now);
+            retired = retire.ExecuteNonQuery();
+        }
+
+        var courseInserted = 0;
+        foreach (var chapter in SeedCourseContent.Chapters)
+        {
+            var id = SeedCourseContent.LevelId(chapter);
+            var title = $"第{chapter.Index:00}章 {chapter.Title}";
+            Exec("""
+                INSERT INTO level (id, chapter_id, node, title, body_md, runnable_json, card_front, card_back,
+                                   status, safety, version, published_at, created_at, updated_at, sort_order)
+                VALUES ($id, $chapter, $node, $title, $body, $runnable, $front, $back,
+                        'approved', 0, 1, $now, $now, $now, $order)
+                ON CONFLICT(id) DO UPDATE SET
+                  chapter_id = excluded.chapter_id,
+                  node = excluded.node,
+                  title = excluded.title,
+                  body_md = excluded.body_md,
+                  runnable_json = excluded.runnable_json,
+                  card_front = excluded.card_front,
+                  card_back = excluded.card_back,
+                  status = 'approved',
+                  updated_at = excluded.updated_at,
+                  sort_order = excluded.sort_order
+                """,
+                ("$id", id),
+                ("$chapter", chapter.ChapterId),
+                ("$node", id),
+                ("$title", title),
+                ("$body", chapter.BodyMd),
+                ("$runnable", SeedCourseContent.RunnableJson(chapter)),
+                ("$front", chapter.Title),
+                ("$back", chapter.Summary),
+                ("$now", now),
+                ("$order", chapter.Index));
+
+            Exec("DELETE FROM level_source WHERE level_id = $id", ("$id", id));
+            for (var s = 0; s < chapter.Sources.Length; s++)
+            {
+                var source = chapter.Sources[s];
+                Exec("""
+                    INSERT INTO level_source (level_id, url, title, used_for, sort_order)
+                    VALUES ($id, $url, $title, $used, $order)
+                    """,
+                    ("$id", id), ("$url", source.Url), ("$title", source.Title),
+                    ("$used", source.UsedFor), ("$order", s + 1));
+            }
+            courseInserted++;
+        }
+
         SetSetting(conn, tx, "seed_content_version", SeedContent.Version.ToString());
         tx.Commit();
         Logging.Write("run.log",
             $"种子内容已升级到 v{SeedContent.Version}: 演示关 {demoCount} / 占位 {levels.Count - demoCount - approvedSkipped} / " +
-            $"跳过已终审 {approvedSkipped} / 新增 Python 关 {pythonInserted} / 新增 JavaScript 关 {jsInserted}");
+            $"跳过已终审 {approvedSkipped} / 新增 Python 关 {pythonInserted} / 新增 JavaScript 关 {jsInserted} / " +
+            $"归档旧短关 {retired} / 写入长课 {courseInserted}");
     }
 
     /// <summary>

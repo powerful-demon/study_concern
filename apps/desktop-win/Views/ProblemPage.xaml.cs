@@ -81,7 +81,7 @@ public sealed partial class ProblemPage : Page
             BuildMeta(_problem);
 
             StatementHost.Children.Clear();
-            MarkdownLite.RenderInto(StatementHost, _problem.StatementMd);
+            MarkdownLite.RenderInto(StatementHost, _problem.StatementMd, System.IO.Path.Combine(AppContext.BaseDirectory, "wwwroot"));
 
             BuildFormats(_problem);
             var tests = Database.GetProblemTests(_problem.Id);

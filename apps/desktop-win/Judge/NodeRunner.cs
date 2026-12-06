@@ -18,6 +18,8 @@ public static class NodeRunner
     {
         ["NODE_NO_WARNINGS"] = "1",
         ["NO_COLOR"] = "1",
+        // 第三方库装在 app\node\node_modules（build.cmd / 安装包复制），NODE_PATH 让判题目录里的 main.js 也能 require
+        ["NODE_PATH"] = Path.Combine(AppContext.BaseDirectory, "node", "node_modules"),
     };
 
     /// <summary>在 workDir 里写 main.js，先做语法检查，再跑一次（stdin 可选）。</summary>
