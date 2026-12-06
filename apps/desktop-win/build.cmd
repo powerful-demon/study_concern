@@ -43,6 +43,20 @@ if exist "%~dp0installer\python-runtime\python.exe" (
   echo     Run installer\build-python-runtime.cmd once to assemble it.
 )
 
+rem W14: copy the bundled Node.js runtime next to the app (assembled by installer\build-node-runtime.cmd).
+if exist "%~dp0installer\node-runtime\node.exe" (
+  robocopy "%~dp0installer\node-runtime" "%~dp0bin\Release\net8.0-windows10.0.19041.0\win-x64\publish\node" /E /NFL /NDL /NJH /NJS /NP >nul
+  if errorlevel 8 (
+    echo [x] node runtime copy failed
+    pause
+    exit /b 1
+  )
+  echo [ok] bundled node runtime copied to publish\node
+) else (
+  echo [!] installer\node-runtime missing - JavaScript lessons will report a missing runtime.
+  echo     Run installer\build-node-runtime.cmd once to assemble it.
+)
+
 echo.
 echo [ok] published to bin\Release\net8.0-windows10.0.19041.0\win-x64\publish
 pause

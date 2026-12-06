@@ -101,15 +101,19 @@ int main(void) {
   let currentLang = 'c';
 
   function editorLanguage(lang) {
-    return lang === 'python' ? 'python' : 'cpp';
+    if (lang === 'python') return 'python';
+    if (lang === 'javascript') return 'javascript';
+    return 'cpp';
   }
 
   function applyLangUi(lang) {
-    currentLang = lang === 'python' ? 'python' : 'c';
+    currentLang = lang === 'python' ? 'python' : lang === 'javascript' ? 'javascript' : 'c';
     const isPython = currentLang === 'python';
-    $('tab-main').textContent = isPython ? 'main.py' : 'main.c';
-    $('tab-extra').textContent = isPython ? 'solution.py' : 'solution.c';
-    $('editor-meta').textContent = (isPython ? 'Python' : 'C') + ' · UTF-8 · 4 spaces';
+    const isJavaScript = currentLang === 'javascript';
+    $('tab-main').textContent = isPython ? 'main.py' : isJavaScript ? 'main.js' : 'main.c';
+    $('tab-extra').textContent = isPython ? 'solution.py' : isJavaScript ? 'solution.js' : 'solution.c';
+    $('editor-meta').textContent =
+      (isPython ? 'Python' : isJavaScript ? 'JavaScript' : 'C') + ' · UTF-8 · 4 spaces';
     if (editor) monaco.editor.setModelLanguage(editor.getModel(), editorLanguage(currentLang));
   }
 
@@ -259,7 +263,11 @@ int main(void) {
     if (d.type !== 'output') return;
     running = false;
     const exit = d.exitCode === 0 ? '退出码 0' : '退出码 ' + d.exitCode;
-    const mode = d.mode === 'docker' ? 'Docker' : d.mode === 'local' ? '本机 gcc' : '未运行';
+    const mode = d.mode === 'docker' ? 'Docker'
+      : d.mode === 'local' ? '本机 gcc'
+      : d.mode === 'python' ? '内置 Python'
+      : d.mode === 'node' ? '内置 Node.js'
+      : '未运行';
     const parts = [{ text: exit, cls: d.exitCode === 0 ? 'ok' : 'warn' }, { text: (d.ms || 0) + ' ms' }, { text: mode }];
     if (d.matched) parts.push({ text: '输出与期望一致 · 本关完成', cls: 'ok' });
     else if (d.expected != null) parts.push({ text: '与期望输出不一致', cls: 'warn' });

@@ -139,9 +139,17 @@ public sealed partial class LabPage : Page
     }
 
     private static string NormalizeLang(string? lang) =>
-        string.Equals(lang, "python", StringComparison.OrdinalIgnoreCase) ? "python" : "c";
+        string.Equals(lang, "python", StringComparison.OrdinalIgnoreCase) ? "python"
+        : string.Equals(lang, "javascript", StringComparison.OrdinalIgnoreCase)
+          || string.Equals(lang, "js", StringComparison.OrdinalIgnoreCase) ? "javascript"
+        : "c";
 
-    private static string LangLabel(string lang) => lang == "python" ? "Python" : "C 语言";
+    private static string LangLabel(string lang) => lang switch
+    {
+        "python" => "Python",
+        "javascript" => "JavaScript",
+        _ => "C 语言",
+    };
 
     private void BuildBrief(string? id)
     {
@@ -179,7 +187,9 @@ public sealed partial class LabPage : Page
                 ? "用循环把 1 到 n 累加起来，输出最后的和。先让它跑通，再想有没有别的写法。"
                 : _lang == "python"
                     ? "运行示例，确认输出与期望一致后，本关记为已完成。Python 走安装包内置的解释器，结果会写明运行环境。"
-                    : "运行示例，确认输出与期望一致后，本关记为已完成。Docker 不可用时降级本机 gcc，会明确标注。",
+                    : _lang == "javascript"
+                        ? "运行示例，确认输出与期望一致后，本关记为已完成。JavaScript 走安装包内置的 Node.js，结果会写明运行环境。"
+                        : "运行示例，确认输出与期望一致后，本关记为已完成。Docker 不可用时降级本机 gcc，会明确标注。",
             13, "TextBrush", wrap: true));
 
         var cap = Text("期望输出", 11, "MutedBrush", mono: true);
@@ -203,7 +213,9 @@ public sealed partial class LabPage : Page
         BriefHost.Children.Add(Text(
             _lang == "python"
                 ? "Ctrl+Enter 在安装包内置的 Python 里跑当前代码（每用例 5 s 超时、输出截断 64 KB）；输出与期望一致会自动完成本关。"
-                : "Ctrl+Enter 在本地沙箱里跑当前代码；输出与期望一致会自动完成本关。完整用例判题在题集里（W5）。",
+                : _lang == "javascript"
+                    ? "Ctrl+Enter 在安装包内置的 Node.js 里跑当前代码（每用例 5 s 超时、输出截断 64 KB）；输出与期望一致会自动完成本关。"
+                    : "Ctrl+Enter 在本地沙箱里跑当前代码；输出与期望一致会自动完成本关。完整用例判题在题集里（W5）。",
             12, "MutedBrush", wrap: true));
 
         if (_level is not null)
@@ -277,8 +289,11 @@ public sealed partial class LabPage : Page
             _lang == "python"
                 ? "Ctrl+Enter 用安装包内置的 Python 跑全部用例（每个 5 s 超时，输出截断 64 KB）；" +
                   "通过/失败、首个失败用例与耗时在结果页显示。"
-                : "Ctrl+Enter 运行全部用例（每个 5 s 超时，输出截断 64 KB）。Docker 不可用时显式降级本机 gcc；" +
-                  "通过/失败、首个失败用例与耗时在结果页显示。",
+                : _lang == "javascript"
+                    ? "Ctrl+Enter 用安装包内置的 Node.js 跑全部用例（每个 5 s 超时，输出截断 64 KB）；" +
+                      "通过/失败、首个失败用例与耗时在结果页显示。"
+                    : "Ctrl+Enter 运行全部用例（每个 5 s 超时，输出截断 64 KB）。Docker 不可用时显式降级本机 gcc；" +
+                      "通过/失败、首个失败用例与耗时在结果页显示。",
             12, "MutedBrush", wrap: true));
 
         var back = new Button
@@ -457,7 +472,7 @@ public sealed partial class LabPage : Page
         NativeFallbackBanner.Text =
             "WebView2 不可用（当前受限环境）· 已降级本机编辑器；正常桌面环境会用 Monaco。";
         NativeOutputStatus.Text = "本机编辑器 · 未运行";
-        ToolbarStatus.Text = $"本机编辑器 · {(_lang == "python" ? "Python" : "gcc")}";
+        ToolbarStatus.Text = $"本机编辑器 · {RuntimeShortLabel(_lang)}";
         SmokeSummary = _problem is not null
             ? $"problem={_problem.Id} 模式=judge lang={_lang} 编辑器=native 代码={_code.Length}字"
             : $"level={_level?.Id ?? "(default)"} lang={_lang} 编辑器=native 代码={_code.Length}字";
@@ -557,6 +572,7 @@ public sealed partial class LabPage : Page
         {
             "docker" => "Docker",
             "python" => "内置 Python",
+            "node" => "内置 Node.js",
             _ => "本机 gcc",
         };
         ToolbarStatus.Text = $"{modeLabel} · {sw.ElapsedMilliseconds} ms";
@@ -569,7 +585,7 @@ public sealed partial class LabPage : Page
                                       + (matched ? " · 输出一致" : _expected.Length > 0 ? " · 与期望不一致" : string.Empty);
         }
 
-        if (result.Mode != "python")
+        if (IsCDockerMode(result.Mode))
         {
             MainWindow.Instance?.SetDockerStatus(
                 result.Mode == "docker",
@@ -641,7 +657,7 @@ public sealed partial class LabPage : Page
             Logging.Write("run.log", $"LabPage 提交记录失败: {ex.Message}");
         }
 
-        if (result.Mode != "python")
+        if (IsCDockerMode(result.Mode))
         {
             MainWindow.Instance?.SetDockerStatus(
                 result.Mode == "docker",
@@ -668,6 +684,12 @@ public sealed partial class LabPage : Page
         {
             var pythonDir = Path.Combine(_workDir, "run-python");
             return await PythonRunner.RunAsync(code, null, pythonDir, JudgeService.TimeoutMs);
+        }
+
+        if (_lang == "javascript")
+        {
+            var nodeDir = Path.Combine(_workDir, "run-node");
+            return await NodeRunner.RunAsync(code, null, nodeDir, JudgeService.TimeoutMs);
         }
 
         Directory.CreateDirectory(_workDir);
@@ -750,6 +772,16 @@ public sealed partial class LabPage : Page
     private static string Normalize(string text) =>
         text.Replace("\r\n", "\n").Replace('\r', '\n').TrimEnd();
 
+    /// <summary>只有 C 轨道用 Docker / 本机 gcc；Python 与 JavaScript 走安装包内置运行时。</summary>
+    private static bool IsCDockerMode(string mode) => mode is "docker" or "local";
+
+    private static string RuntimeShortLabel(string lang) => lang switch
+    {
+        "python" => "Python",
+        "javascript" => "Node.js",
+        _ => "gcc",
+    };
+
     private static string FirstLine(string s)
     {
         var line = s.Split('\n').FirstOrDefault(l => !string.IsNullOrWhiteSpace(l)) ?? s;
@@ -807,7 +839,7 @@ public sealed partial class LabPage : Page
             NativeEditor.Text = _code;
             NativeOutputText.Text = "已重置为初始代码。";
             NativeOutputStatus.Text = "本机编辑器 · 未运行";
-            ToolbarStatus.Text = $"本机编辑器 · {(_lang == "python" ? "Python" : "gcc")}";
+            ToolbarStatus.Text = $"本机编辑器 · {RuntimeShortLabel(_lang)}";
         }
     }
 

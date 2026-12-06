@@ -45,10 +45,10 @@ public sealed class JudgeResult
 
     public long DurationMs { get; init; }
 
-    /// <summary>docker / local / python / none。</summary>
+    /// <summary>docker / local / python / node / none。</summary>
     public required string Mode { get; init; }
 
-    /// <summary>提交语言：c / python（W13）。</summary>
+    /// <summary>提交语言：c / python（W13）/ javascript（W14）。</summary>
     public string Lang { get; init; } = "c";
 
     /// <summary>Docker 不可用的原因 + 已降级说明；不静默（LB-5）。</summary>
@@ -79,6 +79,7 @@ public sealed class JudgeResult
         "docker" => "Docker",
         "local" => "本机 gcc",
         "python" => "内置 Python",
+        "node" => "内置 Node.js",
         "none" => "无可用环境",
         _ => Mode,
     };

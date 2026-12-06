@@ -21,7 +21,7 @@ public sealed class JudgeSelfTestReport
 }
 
 /// <summary>
-/// 判题自检：C 覆盖 30 题、Python 覆盖 15 题（W13）。验证每道题的参考解全过、
+/// 判题自检：C 覆盖 30 题、Python 覆盖 15 题（W13）、JavaScript 覆盖 15 题（W14）。验证每道题的参考解全过、
 /// 每份错解都被拦下、0 误判，以及超时 / 截断 / 编译（语法）错误三条机制。
 /// 只用种子里的已知正解与已知错解，不引入外部依赖。
 /// </summary>
@@ -72,12 +72,32 @@ public static class JudgeSelfTest
             pass
         """;
 
+    private const string JavaScriptTimeoutCode = """
+        while (true) {
+          // 死循环，用来验证 5 s 超时
+        }
+        """;
+
+    private const string JavaScriptLargeOutputCode = """
+        console.log("x".repeat(200000));
+        """;
+
+    private const string JavaScriptCompileErrorCode = """
+        function broken( {
+          return 1;
+        }
+        """;
+
     public static async Task<JudgeSelfTestReport> RunAsync(string lang = "c")
     {
-        var isPython = string.Equals(lang, "python", StringComparison.OrdinalIgnoreCase);
-        var report = new JudgeSelfTestReport { Lang = isPython ? "python" : "c" };
+        var langKey = string.Equals(lang, "python", StringComparison.OrdinalIgnoreCase) ? "python"
+            : string.Equals(lang, "javascript", StringComparison.OrdinalIgnoreCase) ? "javascript"
+            : "c";
+        var isPython = langKey == "python";
+        var isJavaScript = langKey == "javascript";
+        var report = new JudgeSelfTestReport { Lang = langKey };
         var sw = Stopwatch.StartNew();
-        var samples = SeedProblems.Samples.Where(s => string.Equals(s.Lang, lang, StringComparison.OrdinalIgnoreCase)).ToArray();
+        var samples = SeedProblems.Samples.Where(s => string.Equals(s.Lang, langKey, StringComparison.OrdinalIgnoreCase)).ToArray();
         var referencePassed = 0;
         var wrongRejected = 0;
         var misjudged = 0;
@@ -136,9 +156,9 @@ public static class JudgeSelfTest
         }
 
         var probe = samples[0];
-        var timeoutCode = isPython ? PythonTimeoutCode : TimeoutCode;
-        var largeCode = isPython ? PythonLargeOutputCode : LargeOutputCode;
-        var compileCode = isPython ? PythonCompileErrorCode : CompileErrorCode;
+        var timeoutCode = isPython ? PythonTimeoutCode : isJavaScript ? JavaScriptTimeoutCode : TimeoutCode;
+        var largeCode = isPython ? PythonLargeOutputCode : isJavaScript ? JavaScriptLargeOutputCode : LargeOutputCode;
+        var compileCode = isPython ? PythonCompileErrorCode : isJavaScript ? JavaScriptCompileErrorCode : CompileErrorCode;
 
         // 超时：5 s 内必须被强杀并判 timeout
         var timeout = await JudgeService.JudgeAsync(probe.Id, timeoutCode, LoadTests(probe.Id), lang);
@@ -173,7 +193,7 @@ public static class JudgeSelfTest
 
         Logging.Write("run.log", $"smoke judge-selftest {report.Summary}");
         // 冒烟断言用的 ASCII 行（smoke.cmd 只认 ASCII）
-        var prefix = isPython ? "python-selftest" : "judge-selftest";
+        var prefix = isPython ? "python-selftest" : isJavaScript ? "js-selftest" : "judge-selftest";
         Logging.Write("run.log",
             $"{prefix} total={samples.Length} ref={referencePassed} wrong={wrongRejected} " +
             $"misjudged={misjudged} timeout={(timeoutOk ? 1 : 0)} truncate={(truncateOk ? 1 : 0)} " +

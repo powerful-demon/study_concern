@@ -11,7 +11,7 @@
 | Python 题目 | 15 | `published`，每题 5 个用例（含 ≥1 边界）、4 级提示、参考正解 + 错解 |
 | 判题自检 | 15 正解 + 15 错解 | 正解 15/15、错解拦下 15/15、0 误判 |
 | 关卡示例自检 | 15 | 15/15 与 `expected_output` 逐字一致 |
-| 学习路径 / 题集 | 3 章 / 45 关、45 题 | C 30 + Python 15；题集 16 个专题 |
+| 学习路径 / 题集 | 4 章 / 60 关、60 题 | C 30 + Python 15 + JavaScript 15（W14 追加）；题集 16 个专题 |
 
 内容不重复 C 章：C 章讲语法与指针，Python 章从动态类型讲到工程化，再进入 **pandas** 与 **FastAPI** 两条真实工作流。
 
@@ -101,10 +101,12 @@ apps\desktop-win\smoke.cmd
 冒烟必须看到：
 
 ```text
-problems-page count=45 original=33 adapted=12 ... groups=16 ... c=30 py=15
+problems-page count=60 original=48 adapted=12 ... groups=16 ... c=30 py=15 js=15
 judge-selftest total=30 ref=30 wrong=30 misjudged=0 ...
 python-selftest total=15 ref=15 wrong=15 misjudged=0 ... mode=python
 python-levels total=15 passed=15 failed=0 mode=python
+js-selftest total=15 ref=15 wrong=15 misjudged=0 ... mode=node
+node-levels total=15 passed=15 failed=0 mode=node
 SMOKE PASS
 ```
 
@@ -117,7 +119,8 @@ apps\desktop-win\bin\Release\net8.0-windows10.0.19041.0\win-x64\publish\python\p
 ## 7. 已知边界（如实记录）
 
 - **Python 在本机执行，不是容器隔离**：超时 5 s、输出截断 64 KB、语法检查都在，但没有 Docker 的 `--network none` / `--read-only`。适合单人自用；多用户场景需要换成带包预装的 Linux 镜像。
-- **安装包变大**：内置 Python 让安装包从 ~68 MB 增到 **117.0 MB**（解压后 333.6 MB / 5813 文件；详见 `installer/README.md` 的 SHA256 与大小）。
+- **安装包变大**：内置 Python 让安装包从 ~68 MB 增到 117.0 MB；W14 再加内置 Node.js 后最终包为 **154.7 MB**（解压后 434.1 MB / 5816 文件；详见 `installer/README.md` 的 SHA256 与大小）。
+- **W14 追加 JavaScript 轨道**：15 关 + 15 题，判题走内置 Node.js（`Mode=node`），见 [JavaScript 轨道](JavaScript-15关15题.md)。
 - **首次 import 预热**：判题前会预热 pandas/FastAPI；单个示例在实验室里的首次运行仍可能多花 1–2 s（预热已包含在运行前）。
 - **来源未联网核验**：官方文档链接按稳定 URL 录入；沙箱不能联网逐个 HEAD，正常桌面可点开确认。
 - **内容工作台未扩展 Python**：W6 工作台仍只产出 C 关；Python 内容按 W13 种子直接交付（和 W9 题库同一模式）。
@@ -132,6 +135,6 @@ apps\desktop-win\bin\Release\net8.0-windows10.0.19041.0\win-x64\publish\python\p
 | `apps\desktop-win\Judge\PythonRunner.cs` | 语法检查、预热、单次运行 |
 | `apps\desktop-win\Judge\JudgeService.cs` | Python 判题路径（`lang=python`） |
 | `apps\desktop-win\Judge\PythonLevelSelfTest.cs` | 15 关示例自检 |
-| `apps\desktop-win\Judge\JudgeSelfTest.cs` | C 30 题 / Python 15 题判题自检 |
+| `apps\desktop-win\Judge\JudgeSelfTest.cs` | C 30 题 / Python 15 题 / JavaScript 15 题判题自检 |
 | `apps\desktop-win\installer\build-python-runtime.ps1` | 内置运行时组装脚本 |
-| `apps\desktop-win\wwwroot\lab.html` | Monaco C/Python 双语言模式 |
+| `apps\desktop-win\wwwroot\lab.html` | Monaco C / Python / JavaScript 三语言模式 |

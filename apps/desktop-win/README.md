@@ -1,9 +1,9 @@
 # apps/desktop-win · 红极客栈 Windows 桌面端
 
-W13 进度：今日 / 学习 / 阅读器 / 实验室 / 题集 / 判题结果 / 我的七个页面可用；
+W14 进度：今日 / 学习 / 阅读器 / 实验室 / 题集 / 判题结果 / 我的七个页面可用；
 判题服务（W5）与内容工作台入口（W6）已接入；approved 关卡进入学习路径；
-**C 30 关 + 算法 15 关 + Python 15 关 = 45 关**，题集 **45 题（C 30 + Python 15）**，按 16 个专题分组，题目详情 4 级提示逐级解锁，今日页错题可点进题目详情；
-**安装包**（`installer/dist/HongJiInn-Setup-v0.7.0.exe`，117.0 MB）内置 **Python 3.12 + pandas + FastAPI**，可静默安装、写入首启内容库、卸载保留数据；
+**C 30 关 + 算法 15 关 + Python 15 关 + JavaScript 15 关 = 60 关**，题集 **60 题（C 30 + Python 15 + JavaScript 15）**，按 16 个专题分组，题目详情 4 级提示逐级解锁，今日页错题可点进题目详情；
+**安装包**（`installer/dist/HongJiInn-Setup-v0.7.0.exe`，154.7 MB）内置 **Python 3.12 + pandas/FastAPI 与 Node.js 26**，可静默安装、写入首启内容库、卸载保留数据；
 「我的」页接通 Markdown 导出、本地统计开关、清空学习进度（内容保留）与模型配置状态。
 Docker / WebView2 不可用时仍显式降级，界面写明原因。
 
@@ -18,10 +18,11 @@ Docker / WebView2 不可用时仍显式降级，界面写明原因。
 
 ## 构建
 
-首次构建前先组装内置 Python（约 144.5 MB，只做一次）：
+首次构建前先组装两个内置运行时（约 144.5 MB + 100.3 MB，只做一次）：
 
 ```cmd
 installer\build-python-runtime.cmd
+installer\build-node-runtime.cmd
 ```
 
 然后双击 `build.cmd`，或在命令行：
@@ -30,7 +31,7 @@ installer\build-python-runtime.cmd
 build.cmd
 ```
 
-`build.cmd` 会把 `installer\python-runtime` 复制到 `publish\python`；工具链在仓库根 `.tools\`（.NET SDK + 离线 NuGet 源），已 gitignore，不入库。
+`build.cmd` 会把 `installer\python-runtime` 复制到 `publish\python`、`installer\node-runtime` 复制到 `publish\node`；工具链在仓库根 `.tools\`（.NET SDK + 离线 NuGet 源），已 gitignore，不入库。
 
 ## 运行
 
@@ -180,30 +181,30 @@ build.cmd
 ## W11：安装包（单文件 self-contained）
 
 - 安装器源码在 `installer/`：`src/HongJiInn.Setup.cs` 用 **Windows 自带 .NET Framework 4.8 `csc.exe`** 编译成单文件 exe，把 `payload.zip`（桌面端发布产物 + 首启内容库）作为嵌入资源；目标机器不需要预装 .NET 8 / SDK / Node（Win10/11 自带 Framework 4.8）。
-- 构建：`installer\build-setup.cmd`（内部 `build-setup.ps1`，Windows PowerShell 5.1；`-SkipPublish` 可复用已有 publish）。产物 `installer\dist\HongJiInn-Setup-v0.7.0.exe` + `SHA256SUMS.txt`，`dist/`、`payload.zip`、`stage/` 已 gitignore。**W13 重打后为 117.0 MB（含内置 Python + 45 关/45 题），见 W13 段**。
+- 构建：`installer\build-setup.cmd`（内部 `build-setup.ps1`，Windows PowerShell 5.1；`-SkipPublish` 可复用已有 publish）。产物 `installer\dist\HongJiInn-Setup-v0.7.0.exe` + `SHA256SUMS.txt`，`dist/`、`payload.zip`、`stage/` 已 gitignore。**W14 重打后为 154.7 MB（含内置 Python + Node.js，60 关/60 题），见 W14 段**。
 - 安装行为：默认 `%LOCALAPPDATA%\HongJiInn\app`；首启库写到 `%LOCALAPPDATA%\HongJiInn\hongji.db`（已存在则保留）；开始菜单/桌面快捷方式；`docker-users` 步骤（可选，UAC）；可传 `--silent --force --no-shortcut --no-launch --no-docker-prompt --dir --data-dir` 自动化。
-- 首启内容库由 `make-seed-db.mjs` 从 W9 测试库生成：保留 chapter/level/source/quiz/problem/test/hint 与 setting，清掉 `content_draft`、`content_review`、`progress_*`、`submission`、`daily_usage`，`VACUUM` 后约 288 KB。
+- 首启内容库由 `make-seed-db.mjs` 从测试库生成：保留 chapter/level/source/quiz/problem/test/hint 与 setting，清掉 `content_draft`、`content_review`、`progress_*`、`submission`、`daily_usage`，`VACUUM` 后约 404 KB（W14 的 60 关/60 题）。
 - 卸载：程序目录里的 `uninstall.cmd` / `uninstall.ps1`，只删程序与快捷方式，`hongji.db` 保留；程序目录延迟 2 秒删除，避免删掉正在执行的批处理。
 - **本沙箱实测（最终包）**：
-  - 静默安装：577 个文件 + 首启库 `levels=30 / problems=30 / drafts=0 / progress=0`；
-  - 装后 exe 冒烟：`problems-page count=30 … groups=13`、`judge-selftest total=30 ref=30 wrong=30 misjudged=0`、`smoke content approved=30 draft=0 approvedDrafts=0`、`SMOKE PASS`；
-  - 卸载：退出码 0、程序目录删除、数据保留；
-  - SHA256 `7E0C0DD26E17840A13CD0884AB7AF7596F88DDABF6B4F48A7FD01E788EF2C034`（W11/W12 版；W13 重打后为 `5762C1CD…`，见 W13 段）。
+  - 静默安装：5816 个文件 / 434.1 MB + 首启库 `levels=60 / problems=60 / tests=300 / hints=240 / drafts=0 / progress=0`；
+  - 装后 exe 冒烟：`problems-page count=60 … groups=16 c=30 py=15 js=15`、`judge-selftest total=30 ref=30 wrong=30 misjudged=0`、`python-selftest total=15 … mode=python`、`js-selftest total=15 … mode=node`、`smoke content approved=60 draft=0 approvedDrafts=0`、`SMOKE PASS`；
+  - 卸载：退出码 0、程序文件删除、数据保留（413,696 字节）；
+  - SHA256 `95D9EABB9FBF991DD057AA53DA78EF8A3826F0300758653C031BFD7B14D13E3B`（W14 最终包；W11/W12 版为 `7E0C0DD2…`，W13 版为 `5762C1CD…`）。
 - **未验证**：干净 Windows 双击安装（无 .NET/Node/SDK）、SmartScreen（未签名）、WebView2 Evergreen 缺失、`docker-users` UAC 加组。按 `docs/验收清单-14天.md` 在正常桌面验证。
 - 沙箱限制：7z SFX 与 IExpress 生成的自解压包在 DSH 沙箱里一启动就挂起（同类 GUI 限制），所以安装器壳改用 .NET Framework 控制台 exe，才能端到端自动验收。
 
 ## W12：设置页（导出 / 统计开关 / 清空进度）
 
-- **数据导出（AC-6 收窄：只做 Markdown）**：`Database.ExportMarkdown()` 把概览、30 关进度、30 题进度、最近 20 条提交、最近 14 天使用写成 Markdown，文件在数据库同目录 `export\hongji-YYYYMMDD-HHmmss.md`（UTF-8，无 BOM）；「我的」页「导出」按钮 + 「打开目录」按钮（`explorer.exe`）。
+- **数据导出（AC-6 收窄：只做 Markdown）**：`Database.ExportMarkdown()` 把概览、60 关进度、60 题进度、最近 20 条提交、最近 14 天使用写成 Markdown，文件在数据库同目录 `export\hongji-YYYYMMDD-HHmmss.md`（UTF-8，无 BOM）；「我的」页「导出」按钮 + 「打开目录」按钮（`explorer.exe`）。
 - **本地统计开关（AC-11：只存本地、不上传）**：`setting.stats_enabled`，默认开。关闭后 `TouchDailyUsage` 不再建当天记录，`MarkLevelDone` / `RecordProblemAttempt` 不再累加 `daily_usage`；关卡进度与做题记录仍写入。开关变化即时生效并写日志。
-- **清空学习进度**：`Database.ClearLearningProgress()` 只删 `progress_level` / `progress_problem` / `submission` / `daily_usage`，30 关内容、题库、来源与 setting 全部保留；「我的」页用 ContentDialog 二次确认，完成后刷新状态栏与工作台统计。冒烟可用 `HONGJI_SMOKE_CLEAR=1` 验证清空后内容仍在。
+- **清空学习进度**：`Database.ClearLearningProgress()` 只删 `progress_level` / `progress_problem` / `submission` / `daily_usage`，60 关内容、题库、来源与 setting 全部保留；「我的」页用 ContentDialog 二次确认，完成后刷新状态栏与工作台统计。冒烟可用 `HONGJI_SMOKE_CLEAR=1` 验证清空后内容仍在。
 - **模型配置状态**：只读显示当前进程是否存在 `DEEPSEEK_API_KEY`（「环境变量已配置」/「未配置」），不回显、不保存、不落盘；内容生成仍由 `services\admin` 工作台完成。
 - **冒烟新增**：`profile-smoke export=ok chars=… stats-toggle=True file=…`；`smoke.cmd` 新增 `profile-smoke export=ok`、`stats-toggle=True` 两条 ASCII 断言。
 - **实测（本沙箱）**：
-  - 正常冒烟：`profile-smoke export=ok chars=4467 stats-toggle=True`、`SMOKE PASS`；
-  - 清空验证：`profile-smoke clear=ok levels=30 problems=1 submissions=1 days=1`（seed 库里的 30 条阅读进度、1 条错题提交被清掉），随后 `smoke content approved=30`、`SMOKE PASS`，确认内容未受影响；
+  - 正常冒烟：`profile-smoke export=ok chars=8127 stats-toggle=True`、`SMOKE PASS`；
+  - 清空验证（历史 W12 数据）：`profile-smoke clear=ok levels=30 problems=1 submissions=1 days=1`（seed 库里的 30 条阅读进度、1 条错题提交被清掉），随后 `smoke content approved=30`、`SMOKE PASS`，确认内容未受影响；
   - 清空后再跑正常冒烟：错题入口重新出现 1 条（`wrong-list nonempty=1 clickable=1`），`SMOKE PASS`，说明清空后系统可继续用。
-- 安装包已用 W12 桌面端 + 清空后的首启库重打：67.7 MB、SHA256 `7E0C0DD2…`；装后冒烟含 `profile-smoke export=ok`，卸载退出码 0 且数据保留（W13 最终包为 117.0 MB / `5762C1CD…`，见 W13 段）。
+- 安装包已用 W12 桌面端 + 清空后的首启库重打：67.7 MB、SHA256 `7E0C0DD2…`；装后冒烟含 `profile-smoke export=ok`，卸载退出码 0 且数据保留（W13 版为 117.0 MB / `5762C1CD…`，W14 最终版为 154.7 MB / `95D9EABB…`，见 W14 段）。
 - **仍未做（如实记录）**：i18n 资源化（v0.7 §7.9 要求「文案走资源文件、中文首发」）、独立的启动失败错误页、安装包代码签名/图标。这些不影响单人自用验收，列入后续打磨。
 
 ## W13：Python 轨道（内置运行时 + 15 关 + 15 题）
@@ -214,7 +215,7 @@ build.cmd
 - **为什么 Python 不进 Docker**：判题镜像是 Linux，pandas / numpy / pydantic-core 是 Windows cp312 二进制扩展，挂进容器无法加载；C 判题仍按 LB-4 优先 Docker，Python 走「内置解释器 + 超时 + 截断」并在结果页明确标注。
 - **首次 import 预热**：Windows 上第一次 `import pandas` 可能 2–4 s。判题在跑用例前按需 import pandas / fastapi 预热一次，避免把 import 时间算进首个用例的 5 s 超时（预热不计入用户代码耗时）；实验室单次运行同样先预热。
 - **内容**：`Data\SeedPythonContent.cs`（15 关：基础 10 + pandas 3 + FastAPI 2，每关 2–3 条官方来源）、`Data\SeedProblemsPy.cs`（15 题，每题 5 用例 / 4 级提示 / 正解 + 错解）。数据库迁移：`seed_content_version=4` 插入 `py` 章，`seed_problem_version=3` 写入 15 题并补 `problem.lang` 列（老库不丢进度）。
-- **界面**：学习页 3 章 45 关；题集 45 题 / 16 专题，行上标 C / Python；题目详情显示语言 chip；实验室按 level `runnable_json.lang` 或题目 `lang` 切换 Monaco 语言（C / Python）、标签与运行环境文案；「我的」页环境体检新增「内置 Python（pandas / FastAPI）」一行。
+- **界面**：学习页 3 章 45 关（W14 后为 4 章 60 关）；题集 45 题 / 16 专题（W14 后为 60 题），行上标 C / Python；题目详情显示语言 chip；实验室按 level `runnable_json.lang` 或题目 `lang` 切换 Monaco 语言（C / Python）、标签与运行环境文案；「我的」页环境体检新增「内置 Python（pandas / FastAPI）」一行。
 - **冒烟新增**（`smoke.cmd` 断言）：
   - `python-selftest total=15 ref=15 wrong=15 misjudged=0 ... mode=python`
   - `python-levels total=15 passed=15 failed=0 mode=python`
@@ -225,8 +226,28 @@ build.cmd
   - Python：`python-selftest total=15 ref=15 wrong=15 misjudged=0 mode=python ms=44795`
   - Python 关卡示例：`python-levels total=15 passed=15 failed=0 ms=6890`
   - 题集：`45题 16专题 原创=33 改编=12 C=30 Python=15 用例=225 边界=80`、`SMOKE PASS`
-- **安装包**：`installer\build-setup.cmd` 会把 `python-runtime` 复制进 `stage\python`；最终包 117.0 MB，首启库 45 关 / 45 题 / 225 用例 / 180 提示。
+- **安装包**：`installer\build-setup.cmd` 会把 `python-runtime` 复制进 `stage\python`；W13 版最终包 117.0 MB，首启库 45 关 / 45 题 / 225 用例 / 180 提示（W14 版 154.7 MB / 60 关 / 60 题，见 W14 段）。
 - **未验证**：干净 Windows 双击安装、SmartScreen、Monaco / Docker 路径照旧需要正常桌面验收；Python 判题在本机执行（无 Docker 的 `--network none` / `--read-only`），单人自用可接受，见 `docs\Python-15关15题.md` 的已知边界。
+
+## W14：JavaScript 轨道（内置 Node.js + 15 关 + 15 题）
+
+- **内置 Node.js 运行时**：`installer\node-runtime\` = Node.js v26.11.1 的 `node.exe`（Windows 自包含单文件）+ MIT 许可证 + 清单，约 **100.3 MB / 3 文件**（gitignored）。组装脚本 `installer\build-node-runtime.ps1`（默认从 `D:\study_system\nodejs\node.exe` 复制，可用 `HONGJI_NODE_EXE` / `HONGJI_NODE_LICENSE` 覆盖来源），脚本会验证 `fs/path/http/crypto/assert`、私有字段、BigInt 与 `node --check`。
+- **查找顺序**：`<app>\node\node.exe` → `HONGJI_NODE` → `PATH` 的 `node.exe`。缺解释器时判题显式 `error`，不假装通过。
+- **判题语言抽象**：`JudgeService.JudgeAsync(..., lang)` 增加 `javascript`（兼容 `js`）；走 `Judge\NodeRunner.cs`（写 `main.js` → `node --check` 语法检查 → 逐用例 `node main.js`，5 s 超时、64 KB 截断）。结果 `Mode=node`，结果页显示「内置 Node.js」。
+- **为什么 JavaScript 不进 Docker**：安装包已经内置 `node.exe`，本机执行比每次拉容器快一个量级（15 题自检约 18 s），与 Python 轨道一致；C 判题仍按 LB-4 优先 Docker。代价是没有容器隔离（见已知边界）。
+- **内容**：`Data\SeedJavaScriptContent.cs`（15 关：语言核心 8 + 异步 2 + JSON/Node 4 + assert 1，每关 2 条 MDN / Node 官方来源）、`Data\SeedProblemsJs.cs`（15 题，每题 5 用例 / 4 级提示 / 正解 + 错解）。数据库迁移：`seed_content_version=5` 插入 `js` 章 15 关，`seed_problem_version=4` 写入 15 题并刷新 `problem.lang='javascript'`（老库不丢进度）。
+- **界面**：学习页 4 章 60 关；题集 60 题 / 16 专题（C 30 + Python 15 + JavaScript 15，原创 48 + 改编 12），行上标 JavaScript；题目详情显示 JavaScript chip；实验室按 level `runnable_json.lang` 或题目 `lang` 切换 Monaco 语言（C / Python / JavaScript）、`main.js` 标签与运行环境文案；「我的」页环境体检新增「内置 Node.js」一行。
+- **冒烟新增**（`smoke.cmd` 断言）：
+  - `js-selftest total=15 ref=15 wrong=15 misjudged=0 ... mode=node`
+  - `node-levels total=15 passed=15 failed=0 mode=node`
+  - `problems-page count=60 original=48 adapted=12 ... groups=16 ... c=30 py=15 js=15`
+  - `smoke js-problem-page`、`smoke js-lab`（语言标签加载）
+- **实测（本沙箱）**：
+  - JavaScript：`js-selftest total=15 ref=15 wrong=15 misjudged=0 mode=node ms=18436`
+  - Node 关卡示例：`node-levels total=15 passed=15 failed=0 mode=node ms=3028`
+  - 题集：`60题 16专题 原创=48 改编=12 C=30 Python=15 JavaScript=15 用例=300 边界=107`、`SMOKE PASS`
+- **安装包**：`installer\build-setup.cmd` 会把 `node-runtime` 复制进 `stage\node`；最终包 **154.7 MB**（162,224,640 字节），首启库 60 关 / 60 题 / 300 用例 / 240 提示；装后冒烟 `js-selftest` 与 `node-levels` 全绿，卸载数据保留。
+- **未验证**：干净 Windows 双击安装、SmartScreen、Monaco 语言切换、Docker 路径照旧需要正常桌面验收；JavaScript 判题在本机执行（无 Docker 的 `--network none` / `--read-only`），单人自用可接受，见 `docs\JavaScript-15关15题.md` 的已知边界。
 
 ## 踩过的坑
 
@@ -259,3 +280,10 @@ build.cmd
 - **Python 不能用 Linux 判题镜像跑第三方包**：pandas / numpy / pydantic-core 的 Windows cp312 二进制扩展在 Linux 容器里加载不了；要么内置 Windows 解释器（当前方案），要么专门构建带包的 Linux 镜像。
 - **FastAPI 的 TestClient 会打 deprecation warning**：判题与实验室都设 `PYTHONWARNINGS=ignore`，示例代码开头也 `warnings.filterwarnings("ignore")`，避免 warning 混进结果页的 stderr。
 - **改 `installer\build-setup.ps1` 后必须补 UTF-8 BOM**：编辑工具存盘会去掉 BOM，Windows PowerShell 5.1 按 ANSI 读中文会报「字符串没有结束符」；可以先用 `UTF8Encoding($true)` 重写一次再构建。
+- **Windows 版 `node.exe` 是自包含的**：Node 官方 Windows 包里真正需要的运行时就是 `node.exe` 一个文件（npm/corepack 可不带）；复制后要真跑一遍 `--version`、`--check` 与核心模块自检，别只信文件存在。安装包因此增加约 37 MB（压缩后）。
+- **`node --check` 把 `main.js` 当 CommonJS**：顶层 `await` / `import` 会直接报语法错误；关卡示例与题目 starter 统一用 CommonJS，异步用 async 函数包裹。要支持 ESM 得另写 `main.mjs` 并改判题入口。
+- **JavaScript 判题模式是 `node` 不是 `python`/`local`**：结果页 `ModeLabel`、实验室状态栏、冒烟断言都按 `Mode=node` 判断；新增语言时不要把 Python 的 `!= "python"` 判断复制过去，W14 已改成 `IsCDockerMode(mode)` 只让 C 轨道改 Docker 状态。
+- **计数字符串有多处**：题集 banner、SmokeSummary、`smoke.cmd` 断言、学习页章数、清空进度文案都写死了数量；W14 全量改成 60 关 / 60 题 / 4 章 / c=30 py=15 js=15，改内容时一次 grep 干净。
+- **`path` 的分隔符跟平台走**：关卡示例用 `path.posix.join` 或 `path.basename` 输出稳定文本，不直接打印 `path.join` 的结果，否则 Windows（`\`）与 Linux/macOS（`/`）的期望输出不一致。
+- **Node 示例里临时文件用 `os.tmpdir()` + `mkdtempSync`**：不要写进程序目录（可能无权限）；`try/finally` 里 `rmSync(..., { recursive: true, force: true })` 清理。沙箱验证过 `fs` 与 `http` 监听 127.0.0.1 都可用。
+- **JavaScript 内容作者稿在 `.dsh\js-content\`（gitignored）**：`levels.py` / `problems.py` / `verify.py` / `gen_cs.py`；改内容先跑 `verify.py`（15 关示例 + 75 用例真跑），再 `gen_cs.py` 生成两个 C# 种子文件。直接手改生成的 C# 会在下次生成时被覆盖。

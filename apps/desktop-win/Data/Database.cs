@@ -961,17 +961,68 @@ public static class Database
             pythonInserted++;
         }
 
+        // W14：JavaScript 章（15 关）随内容版本 5 插入。已存在的关不覆盖（只看 id，幂等）。
+        Exec("INSERT OR IGNORE INTO chapter (id, title, sort_order) VALUES ($id, $title, $sort)",
+            ("$id", SeedJavaScriptContent.ChapterId),
+            ("$title", SeedJavaScriptContent.ChapterTitle),
+            ("$sort", SeedJavaScriptContent.ChapterSort));
+
+        var jsInserted = 0;
+        for (var i = 0; i < SeedJavaScriptContent.Levels.Length; i++)
+        {
+            var level = SeedJavaScriptContent.Levels[i];
+            var exists = false;
+            using (var check = conn.CreateCommand())
+            {
+                check.Transaction = tx;
+                check.CommandText = "SELECT COUNT(*) FROM level WHERE id = $id";
+                check.Parameters.AddWithValue("$id", level.Id);
+                exists = Convert.ToInt64(check.ExecuteScalar()) > 0;
+            }
+            if (exists) continue;
+
+            Exec("""
+                INSERT INTO level (id, chapter_id, node, title, body_md, runnable_json, card_front, card_back,
+                                   status, safety, version, published_at, created_at, updated_at, sort_order)
+                VALUES ($id, $chapter, $node, $title, $body, $runnable, $front, $back,
+                        'approved', 0, 1, $now, $now, $now, $order)
+                """,
+                ("$id", level.Id),
+                ("$chapter", SeedJavaScriptContent.ChapterId),
+                ("$node", level.Node),
+                ("$title", level.Title),
+                ("$body", level.BodyMd),
+                ("$runnable", SeedJavaScriptContent.RunnableJson(level.Code, level.ExpectedOutput)),
+                ("$front", level.Title),
+                ("$back", level.CardBack),
+                ("$now", now),
+                ("$order", i + 1));
+
+            for (var s = 0; s < level.Sources.Length; s++)
+            {
+                var source = level.Sources[s];
+                Exec("""
+                    INSERT INTO level_source (level_id, url, title, used_for, sort_order)
+                    VALUES ($id, $url, $title, $used, $order)
+                    """,
+                    ("$id", level.Id), ("$url", source.Url), ("$title", source.Title),
+                    ("$used", source.UsedFor), ("$order", s + 1));
+            }
+            jsInserted++;
+        }
+
         SetSetting(conn, tx, "seed_content_version", SeedContent.Version.ToString());
         tx.Commit();
         Logging.Write("run.log",
             $"种子内容已升级到 v{SeedContent.Version}: 演示关 {demoCount} / 占位 {levels.Count - demoCount - approvedSkipped} / " +
-            $"跳过已终审 {approvedSkipped} / 新增 Python 关 {pythonInserted}");
+            $"跳过已终审 {approvedSkipped} / 新增 Python 关 {pythonInserted} / 新增 JavaScript 关 {jsInserted}");
     }
 
     /// <summary>
     /// 题库迁移（W5 起）：按 setting.seed_problem_version 判断是否需要写入/刷新。
     /// 只刷新题目、用例、提示；submission 与 progress_problem 不动（做题记录不能丢）。
-    /// W9 起一次写入 30 题（原创 18 + 改编 12），并补 source_type/origin_url/origin_note。
+    /// W9 起一次写入 30 题（原创 18 + 改编 12），并补 source_type/origin_url/origin_note；
+    /// W13 追加 Python 15 题、W14 追加 JavaScript 15 题，现共 60 题。
     /// </summary>
     private static void MigrateProblems(SqliteConnection conn)
     {

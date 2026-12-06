@@ -2,7 +2,7 @@
 #
 # 产物：installer\dist\HongJiInn-Setup-v0.7.0.exe
 #   - 单文件 exe（.NET Framework 4.8 csc 编译，Win10/11 自带 Framework，不需要预装 .NET 8）
-#   - 内嵌桌面端发布产物 + 首启内容库（30 关 approved + 30 题）
+#   - 内嵌桌面端发布产物 + 首启内容库（60 关 approved + 60 题）+ 内置 Python / Node.js
 #
 # 依赖：仓库根 .tools 下的 .NET SDK、Node.js 22.5+（node:sqlite）、Windows PowerShell。
 # 用法：双击 build-setup.cmd，或
@@ -46,14 +46,15 @@ else {
 $desktopExe = Join-Path $publish 'HongJiInn.Desktop.exe'
 if (-not (Test-Path $desktopExe)) { throw "publish output missing: $desktopExe" }
 
-Write-Host '[2/5] 准备安装载荷（程序文件 + 内置 Python + 首启内容库 + 卸载脚本）…'
+Write-Host '[2/5] 准备安装载荷（程序文件 + 内置 Python / Node.js + 首启内容库 + 卸载脚本）…'
 $stage = Join-Path $PSScriptRootPath 'stage'
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 New-Item -ItemType Directory $stage | Out-Null
 
-# 排除测试库 / 冒烟日志 / WebView2 用户数据；安装器会单独放 seed\hongji.db。
+# 排除测试库 / 冒烟日志 / WebView2 用户数据 / 两个内置运行时；安装器会单独放 seed\hongji.db 与运行时目录。
 & robocopy $publish $stage /E `
-    /XD (Join-Path $publish 'data') (Join-Path $publish 'out') (Join-Path $publish 'webview2') (Join-Path $publish 'python') `
+    /XD (Join-Path $publish 'data') (Join-Path $publish 'out') (Join-Path $publish 'webview2') `
+        (Join-Path $publish 'python') (Join-Path $publish 'node') `
     /NFL /NDL /NJH /NJS /NP | Out-Null
 if ($LASTEXITCODE -ge 8) { throw "robocopy failed: $LASTEXITCODE" }
 $global:LASTEXITCODE = 0
@@ -65,6 +66,15 @@ if (-not (Test-Path (Join-Path $pythonRuntime 'python.exe'))) {
 }
 & robocopy $pythonRuntime (Join-Path $stage 'python') /E /NFL /NDL /NJH /NJS /NP | Out-Null
 if ($LASTEXITCODE -ge 8) { throw "robocopy python runtime failed: $LASTEXITCODE" }
+$global:LASTEXITCODE = 0
+
+# W14：内置 Node.js（JavaScript 学习轨道），由 build-node-runtime.cmd 组装
+$nodeRuntime = Join-Path $PSScriptRootPath 'node-runtime'
+if (-not (Test-Path (Join-Path $nodeRuntime 'node.exe'))) {
+    throw "missing bundled Node.js runtime: $nodeRuntime（先跑 apps\desktop-win\installer\build-node-runtime.cmd）"
+}
+& robocopy $nodeRuntime (Join-Path $stage 'node') /E /NFL /NDL /NJH /NJS /NP | Out-Null
+if ($LASTEXITCODE -ge 8) { throw "robocopy node runtime failed: $LASTEXITCODE" }
 $global:LASTEXITCODE = 0
 
 $seedDir = Join-Path $stage 'seed'

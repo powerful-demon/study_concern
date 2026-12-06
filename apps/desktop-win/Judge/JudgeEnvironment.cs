@@ -30,6 +30,11 @@ public sealed class JudgeEnvironmentReport
     public bool PythonPackages { get; init; }
     public string PythonDetail { get; init; } = string.Empty;
 
+    /// <summary>W14：内置 Node.js 运行时（JavaScript 学习轨道）。</summary>
+    public bool NodeFound { get; init; }
+    public string NodeVersion { get; init; } = string.Empty;
+    public string NodeDetail { get; init; } = string.Empty;
+
     /// <summary>docker / local / none。</summary>
     public required string Mode { get; init; }
 
@@ -186,6 +191,9 @@ public static class JudgeEnvironment
         // 6) W13 内置 Python（pandas / FastAPI 学习轨道）
         var py = await PythonRuntime.GetAsync();
 
+        // 7) W14 内置 Node.js（JavaScript 学习轨道）
+        var node = await NodeRuntime.GetAsync();
+
         var mode = dockerDaemon && imageReady ? "docker" : gccOk ? "local" : "none";
         var reason = !dockerCli
             ? "Docker 未安装"
@@ -204,6 +212,7 @@ public static class JudgeEnvironment
             _ => $"{reason} · 无本机 gcc",
         };
         summary += py.Found && py.PackagesReady ? " · Python 就绪" : " · Python 缺失";
+        summary += node.Found ? " · Node 就绪" : " · Node 缺失";
 
         return new JudgeEnvironmentReport
         {
@@ -221,6 +230,9 @@ public static class JudgeEnvironment
             PythonVersion = py.Version,
             PythonPackages = py.PackagesReady,
             PythonDetail = py.Detail,
+            NodeFound = node.Found,
+            NodeVersion = node.Version,
+            NodeDetail = node.Detail,
             Mode = mode,
             Summary = summary,
             DockerStatus = reason,
@@ -233,6 +245,8 @@ public static class JudgeEnvironment
                 new("本机 gcc（降级链路）", gccOk, gccDetail),
                 new("内置 Python（pandas / FastAPI）", py.Found && py.PackagesReady,
                     py.Found ? $"{py.Detail} · {py.Path}" : py.Detail),
+                new("内置 Node.js", node.Found,
+                    node.Found ? $"{node.Detail} · {node.Path}" : node.Detail),
             ],
         };
     }

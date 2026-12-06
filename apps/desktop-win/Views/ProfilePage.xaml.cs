@@ -136,6 +136,9 @@ public sealed partial class ProfilePage : Page
         } + (report.PythonFound && report.PythonPackages
             ? "  Python 走安装包内置解释器（pandas / FastAPI 已就绪）。"
             : "  Python 运行时未就绪：Python 关卡与题目会显式报错。")
+          + (report.NodeFound
+            ? "  JavaScript 走安装包内置 Node.js。"
+            : "  Node.js 运行时未就绪：JavaScript 关卡与题目会显式报错。")
           + $"  检测时间 {report.CheckedAt:HH:mm:ss}。";
     }
 
@@ -220,7 +223,7 @@ public sealed partial class ProfilePage : Page
         var dialog = new ContentDialog
         {
             Title = "清空学习进度？",
-            Content = "会删除关卡进度、做题记录、提交历史与本地统计；45 关内容与 45 题题库保留。此操作不可撤销。",
+            Content = "会删除关卡进度、做题记录、提交历史与本地统计；60 关内容与 60 题题库保留。此操作不可撤销。",
             PrimaryButtonText = "清空",
             CloseButtonText = "取消",
             DefaultButton = ContentDialogButton.Close,

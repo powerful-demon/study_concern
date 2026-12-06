@@ -11,8 +11,8 @@ using Windows.UI;
 namespace HongJiInn.Desktop.Views;
 
 /// <summary>
-/// 题集列表（W9 起为正式 30 题）：从 SQLite 读已发布题目，显示难度/专题/进度/用例数，点击进题目详情。
-/// 冒烟断言 30 题、原创 18 / 改编 12、每题 ≥5 用例、4 级提示齐全、改编题有原题链接。
+/// 题集列表（W14 起为正式 60 题）：从 SQLite 读已发布题目，显示难度/专题/进度/用例数，点击进题目详情。
+/// 冒烟断言 60 题、原创 48 / 改编 12、每题 ≥5 用例、4 级提示齐全、改编题有原题链接。
 /// </summary>
 public sealed partial class ProblemsPage : Page
 {
@@ -63,10 +63,11 @@ public sealed partial class ProblemsPage : Page
             StatsHost.Children.Add(Stat("原创 / 改编", $"{stats.Original} / {stats.Adapted}", "题"));
             StatsHost.Children.Add(Stat("用例", stats.CaseCount.ToString(), $"含边界 {stats.EdgeCaseCount}"));
 
-            BannerTitle.Text = "题库 · 45 题（C 30 + Python 15；原创 33 + 改编 12）";
+            BannerTitle.Text = "题库 · 60 题（C 30 + Python 15 + JavaScript 15；原创 48 + 改编 12）";
             BannerText.Text =
                 "C 判题走 LB-4 固定容器参数（--network none / --user / --read-only / --memory 256m / --cpus 1 / --pids-limit 64），" +
-                "Docker 不可用时明确提示并降级本机 gcc；Python 判题走安装包内置解释器（pandas / FastAPI 已就绪）。" +
+                "Docker 不可用时明确提示并降级本机 gcc；Python 判题走安装包内置解释器（pandas / FastAPI 已就绪），" +
+                "JavaScript 判题走安装包内置 Node.js。" +
                 "单用例 5 s 超时、输出截断 64 KB，不静默。";
 
             ListHost.Children.Clear();
@@ -105,21 +106,22 @@ public sealed partial class ProblemsPage : Page
                           && p.OriginUrl.StartsWith("https://", StringComparison.Ordinal)
                           && Uri.TryCreate(p.OriginUrl, UriKind.Absolute, out _));
             var pythonCount = problems.Count(p => p.Lang == "python");
-            var cCount = problems.Count(p => p.Lang != "python");
+            var jsCount = problems.Count(p => p.Lang == "javascript");
+            var cCount = problems.Count(p => p.Lang != "python" && p.Lang != "javascript");
             ListMeta.Text = $"{problems.Count} 题 · {grouped.Count} 个专题 · 共 {stats.CaseCount} 个用例";
-            SmokeOk = problems.Count >= 45 && allHaveCases && hintsOk && adaptedOk
-                      && stats.Original == 33 && stats.Adapted == 12 && grouped.Count >= 13
-                      && pythonCount == 15 && cCount == 30;
+            SmokeOk = problems.Count >= 60 && allHaveCases && hintsOk && adaptedOk
+                      && stats.Original == 48 && stats.Adapted == 12 && grouped.Count >= 13
+                      && pythonCount == 15 && jsCount == 15 && cCount == 30;
             SmokeSummary =
                 $"{problems.Count}题 {grouped.Count}专题 已解={stats.Solved}/{stats.Total} 原创={stats.Original} 改编={stats.Adapted} " +
-                $"C={cCount} Python={pythonCount} 用例={stats.CaseCount} 边界={stats.EdgeCaseCount} 每题用例>=5={allHaveCases} " +
+                $"C={cCount} Python={pythonCount} JavaScript={jsCount} 用例={stats.CaseCount} 边界={stats.EdgeCaseCount} 每题用例>=5={allHaveCases} " +
                 $"提示4级={hintsOk} 改编标注={adaptedOk}";
             Logging.Write("run.log", $"ProblemsPage 加载完成: {SmokeSummary}");
-            // W13 冒烟断言用的 ASCII 行（smoke.cmd 只认 ASCII）
+            // W14 冒烟断言用的 ASCII 行（smoke.cmd 只认 ASCII）
             Logging.Write("run.log",
                 $"problems-page count={problems.Count} original={stats.Original} adapted={stats.Adapted} " +
                 $"cases={stats.CaseCount} edges={stats.EdgeCaseCount} hints4={hintsOk} origin={adaptedOk} " +
-                $"groups={grouped.Count} grouped=True c={cCount} py={pythonCount}");
+                $"groups={grouped.Count} grouped=True c={cCount} py={pythonCount} js={jsCount}");
         }
         catch (Exception ex)
         {
@@ -171,7 +173,7 @@ public sealed partial class ProblemsPage : Page
         var grid = new Grid { Padding = new Thickness(0, 0, 12, 0) };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(40) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(64) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(76) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(150) });
@@ -193,8 +195,13 @@ public sealed partial class ProblemsPage : Page
         Grid.SetColumn(indexText, 1);
         grid.Children.Add(indexText);
 
-        var langText = Text(problem.Lang == "python" ? "Python" : "C", 10,
-            problem.Lang == "python" ? "AccentTextBrush" : "FaintBrush", mono: true);
+        var (langLabel, langBrush) = problem.Lang switch
+        {
+            "python" => ("Python", "AccentTextBrush"),
+            "javascript" => ("JavaScript", "OkBrush"),
+            _ => ("C", "FaintBrush"),
+        };
+        var langText = Text(langLabel, 10, langBrush, mono: true);
         langText.VerticalAlignment = VerticalAlignment.Center;
         Grid.SetColumn(langText, 2);
         grid.Children.Add(langText);

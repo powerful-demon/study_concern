@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace HongJiInn.Desktop.Data;
 
 /// <summary>
-/// 题库种子：W9 起为正式 30 题（原创 18 + 改编 12，PB-1）。
+/// 题库种子：W9 起为正式 30 题（原创 18 + 改编 12，PB-1）；W13 追加 Python 15 题、W14 追加 JavaScript 15 题，现共 60 题。
 ///
 /// - 原创 18：<see cref="NewCProblems"/>（8 道 C 语法/数组/字符串/指针）
 ///   + <see cref="NewAlgoProblems"/>（5 道算法）+ 本文件原有的 5 道基础题；
@@ -15,8 +15,8 @@ namespace HongJiInn.Desktop.Data;
 /// </summary>
 public static partial class SeedProblems
 {
-    /// <summary>题库内容版本；Database 用它决定是否给已有库刷新题目、用例与提示（W13：30 题 + Python 15 题）。</summary>
-    public const int Version = 3;
+    /// <summary>题库内容版本；Database 用它决定是否给已有库刷新题目、用例与提示（W14：60 题，含 JavaScript 15 题）。</summary>
+    public const int Version = 4;
 
     public sealed record Sample(
         string Id,
@@ -444,12 +444,20 @@ public static partial class SeedProblems
                 """),
     ];
 
-    /// <summary>正式题库：原创 C 基础 5 + 原创 C 进阶 8 + 原创算法 5 + 改编 12 + W13 Python 15。</summary>
+    /// <summary>正式题库：原创 C 基础 5 + 原创 C 进阶 8 + 原创算法 5 + 改编 12 + W13 Python 15 + W14 JavaScript 15。</summary>
     public static Sample[] Samples { get; }
 
     static SeedProblems()
     {
-        Samples = [.. BasicSamples, .. NewCProblems, .. NewAlgoProblems, .. AdaptedProblems, .. NewPythonProblems];
+        Samples =
+        [
+            .. BasicSamples,
+            .. NewCProblems,
+            .. NewAlgoProblems,
+            .. AdaptedProblems,
+            .. NewPythonProblems,
+            .. NewJavaScriptProblems,
+        ];
     }
 
     public static Sample? Find(string id) =>

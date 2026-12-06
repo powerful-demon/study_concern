@@ -72,10 +72,10 @@ if errorlevel 1 (
   exit /b 1
 )
 
-rem W9/W13: 45 problems (C 30 + Python 15; original 33 + adapted 12), 5 cases and 4 hints each.
-findstr /c:"problems-page count=45 original=33 adapted=12" "%RUNLOG%" >nul 2>&1
+rem W9/W13/W14: 60 problems (C 30 + Python 15 + JavaScript 15; original 48 + adapted 12), 5 cases and 4 hints each.
+findstr /c:"problems-page count=60 original=48 adapted=12" "%RUNLOG%" >nul 2>&1
 if errorlevel 1 (
-  echo [x] 45-problem library log missing
+  echo [x] 60-problem library log missing
   if not defined HONGJI_NOPAUSE pause
   exit /b 1
 )
@@ -105,9 +105,22 @@ if errorlevel 1 (
   if not defined HONGJI_NOPAUSE pause
   exit /b 1
 )
-findstr /c:"c=30 py=15" "%RUNLOG%" >nul 2>&1
+rem W14: JavaScript judge self-test (15 ref + 15 wrong, 0 misjudged) and 15 runnable level examples.
+findstr /c:"js-selftest total=15 ref=15 wrong=15 misjudged=0" "%RUNLOG%" >nul 2>&1
 if errorlevel 1 (
-  echo [x] python problem count log missing
+  echo [x] javascript judge self-test log missing
+  if not defined HONGJI_NOPAUSE pause
+  exit /b 1
+)
+findstr /c:"node-levels total=15 passed=15" "%RUNLOG%" >nul 2>&1
+if errorlevel 1 (
+  echo [x] javascript level examples log missing
+  if not defined HONGJI_NOPAUSE pause
+  exit /b 1
+)
+findstr /c:"c=30 py=15 js=15" "%RUNLOG%" >nul 2>&1
+if errorlevel 1 (
+  echo [x] javascript problem count log missing
   if not defined HONGJI_NOPAUSE pause
   exit /b 1
 )
@@ -154,3 +167,4 @@ if errorlevel 1 (
 
 echo [ok] SMOKE PASS
 if not defined HONGJI_NOPAUSE pause
+exit /b 0

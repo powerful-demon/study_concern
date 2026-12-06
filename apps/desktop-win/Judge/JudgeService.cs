@@ -18,7 +18,10 @@ public static class JudgeService
     public const int CompileTimeoutMs = 10000;
     public const string DockerUser = "65534:65534";
 
-    /// <summary>判题入口；lang = c（默认，Docker 优先）或 python（W13，内置解释器）。tests 来自 problem_test，按 sort_order。</summary>
+    /// <summary>
+    /// 判题入口；lang = c（默认，Docker 优先）、python（W13，内置解释器）或 javascript（W14，内置 Node.js）。
+    /// tests 来自 problem_test，按 sort_order。
+    /// </summary>
     public static async Task<JudgeResult> JudgeAsync(
         string problemId,
         string code,
@@ -28,6 +31,9 @@ public static class JudgeService
     {
         if (string.Equals(lang, "python", StringComparison.OrdinalIgnoreCase))
             return await JudgePythonAsync(problemId, code, tests, ct);
+        if (string.Equals(lang, "javascript", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(lang, "js", StringComparison.OrdinalIgnoreCase))
+            return await JudgeJavaScriptAsync(problemId, code, tests, ct);
 
         var sw = Stopwatch.StartNew();
         if (tests.Count == 0)
@@ -303,6 +309,112 @@ public static class JudgeService
                 Lang = "python",
                 DurationMs = sw.ElapsedMilliseconds,
                 Note = PythonRunner.RuntimeNote,
+            };
+        }
+        finally
+        {
+            try { Directory.Delete(workDir, true); } catch { /* 清理失败不影响判题结果 */ }
+        }
+    }
+
+    /// <summary>
+    /// W14 JavaScript 判题：内置 Node.js 逐用例执行，语法错误单独算 error（CompileOutput 带 node --check 输出）。
+    /// 不走 Docker（安装包已内置 node.exe；与 Python 轨道一致，本机执行更快），结果 Note 里明确写清。
+    /// </summary>
+    private static async Task<JudgeResult> JudgeJavaScriptAsync(
+        string problemId,
+        string code,
+        IReadOnlyList<JudgeTest> tests,
+        CancellationToken ct)
+    {
+        var sw = Stopwatch.StartNew();
+        if (tests.Count == 0)
+            return Error(problemId, "题目没有判题用例", sw.ElapsedMilliseconds, "none", NodeRunner.RuntimeNote, "javascript");
+
+        var node = NodeRuntime.FindNode();
+        if (node is null)
+        {
+            return Error(problemId,
+                "找不到 Node.js 运行时：安装目录 node\\node.exe 不存在，也没有 HONGJI_NODE / PATH 可用解释器。",
+                sw.ElapsedMilliseconds, "none", NodeRunner.RuntimeNote, "javascript");
+        }
+
+        var workDir = Path.Combine(
+            AppContext.BaseDirectory, "work", "judge",
+            $"js-{Sanitize(problemId)}-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(workDir);
+        await File.WriteAllTextAsync(Path.Combine(workDir, "main.js"), code, new UTF8Encoding(false), ct);
+
+        try
+        {
+            var compile = await NodeRunner.CompileAsync(node, workDir, CompileTimeoutMs);
+            if (compile is not null)
+            {
+                if (compile.TimedOut)
+                {
+                    return new JudgeResult
+                    {
+                        ProblemId = problemId,
+                        Status = "error",
+                        Cases = [],
+                        TotalCases = tests.Count,
+                        Mode = "node",
+                        Lang = "javascript",
+                        DurationMs = sw.ElapsedMilliseconds,
+                        CompileOutput = string.IsNullOrWhiteSpace(compile.Text) ? compile.Stderr : compile.Text,
+                        Note = NodeRunner.RuntimeNote + "\n语法检查超过 10 s 被终止：检查是否在顶层执行了极慢的代码。",
+                    };
+                }
+
+                return new JudgeResult
+                {
+                    ProblemId = problemId,
+                    Status = "error",
+                    Cases = [],
+                    TotalCases = tests.Count,
+                    Mode = "node",
+                    Lang = "javascript",
+                    DurationMs = sw.ElapsedMilliseconds,
+                    CompileOutput = string.IsNullOrWhiteSpace(compile.Stderr) ? compile.Text : compile.Stderr,
+                    Note = NodeRunner.RuntimeNote + "\n语法检查失败：先修好错误，再看用例。",
+                };
+            }
+
+            var cases = new List<JudgeCaseResult>();
+            int? failedCase = null;
+            var failureStatus = "failed";
+            foreach (var test in tests)
+            {
+                var caseSw = Stopwatch.StartNew();
+                var run = await NodeRunner.RunCaseAsync(node, workDir, test.Input);
+                caseSw.Stop();
+
+                var passed = !run.TimedOut && run.ExitCode == 0
+                             && Normalize(run.Stdout) == Normalize(test.Expected);
+                cases.Add(new JudgeCaseResult(
+                    test.Order, test.IsEdge, test.Input, test.Expected,
+                    run.Stdout, run.Stderr, run.TimedOut ? 124 : run.ExitCode,
+                    caseSw.ElapsedMilliseconds, run.TimedOut, passed));
+
+                if (!passed)
+                {
+                    failedCase = test.Order;
+                    failureStatus = run.TimedOut ? "timeout" : run.ExitCode != 0 ? "error" : "failed";
+                    break;
+                }
+            }
+
+            return new JudgeResult
+            {
+                ProblemId = problemId,
+                Status = cases.All(c => c.Passed) ? "passed" : failureStatus,
+                Cases = cases,
+                TotalCases = tests.Count,
+                FailedCase = failedCase,
+                Mode = "node",
+                Lang = "javascript",
+                DurationMs = sw.ElapsedMilliseconds,
+                Note = NodeRunner.RuntimeNote,
             };
         }
         finally

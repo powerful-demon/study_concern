@@ -111,7 +111,13 @@ public sealed partial class ProblemPage : Page
         MetaHost.Children.Add(Chip(DifficultyLabel(problem.Difficulty), "AccentTextBrush", "AccentBrush"));
         foreach (var topic in Topics(problem.TopicsJson)) MetaHost.Children.Add(Chip(topic, "MutedBrush", "LineStrongBrush"));
         MetaHost.Children.Add(Chip(problem.SourceType == "original" ? "原创" : "改编", "MutedBrush", "LineStrongBrush"));
-        MetaHost.Children.Add(Chip(problem.Lang == "python" ? "Python" : "C", "MutedBrush", "LineStrongBrush"));
+        var (langLabel, langBorder) = problem.Lang switch
+        {
+            "python" => ("Python", "AccentBrush"),
+            "javascript" => ("JavaScript", "OkBrush"),
+            _ => ("C", "LineStrongBrush"),
+        };
+        MetaHost.Children.Add(Chip(langLabel, "MutedBrush", langBorder));
     }
 
     private UIElement Chip(string text, string foreground, string border)
