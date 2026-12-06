@@ -1,0 +1,29 @@
+/* APK WebView 壳样式：状态栏 / 导航栏由 Activity 占位，页面不再预留 iPhone 的 54/34px。
+   由 tools/sync-assets.mjs 注入到 APK 内 index.html，不影响 Web / PWA 版本。 */
+:root {
+  --safe-top: 0px;
+  --safe-bottom: 0px;
+  --topbar-h: 56px;
+  --tabbar-h: 58px;
+}
+
+html, body, .app, .view {
+  min-height: 100vh;
+}
+
+/* WebView 上毛玻璃代价高且旧版本不稳，固定栏改用实色 */
+.topbar,
+.tabbar {
+  background: var(--bg);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* 页面从系统状态栏下方开始；万一 Activity 进入 edge-to-edge，用 24px 兜底 */
+body[data-chrome="tabs"] .topbar { padding-top: 0; }
+
+/* APK 里不需要长按选择网页 UI 的蓝色高亮 */
+* { -webkit-tap-highlight-color: transparent; }
+
+/* 固定操作条在 WebView 里多留一点，避免系统手势条贴太近 */
+.actions-bar { padding-bottom: calc(12px + 4px); }

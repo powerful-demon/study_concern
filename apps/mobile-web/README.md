@@ -83,7 +83,7 @@ node server.mjs --port 4173
 ## 离线与 PWA
 
 - `manifest.webmanifest`：名称、主题色、192/512/180 图标、`standalone`、竖屏；全部相对路径。
-- `sw.js`（当前 `VERSION = hongji-mobile-v1.2.0`）：
+- `sw.js`（当前 `VERSION = hongji-mobile-v1.3.0`）：
   - 安装时预缓存外壳 + 4 个索引 + 离线清单；
   - 关卡正文、知识库 Markdown、课程图在**第一次访问时**缓存，之后缓存优先、断网可读；
   - 页面导航网络优先、断网回退入口页；
@@ -146,6 +146,14 @@ apps/mobile-web/
 └─ page-settings.json       设计工作台设备设置（390×844）
 ```
 
+## APK（可选）
+
+同一套资源可由 [`apps/mobile-android-apk`](../mobile-android-apk/README.md) 打包成离线 APK：
+
+- **WebView 壳 + 全部资源内置**，不需要电脑服务器 / HTTPS，飞机模式可读；约 7.1 MB，debug 签名可侧载。
+- 壳模式注入 `window.__HJ_SHELL__`：关闭 Service Worker 注册、PWA 安装和「下载离线内容」入口，「我的」页显示「APK 内置离线」；`shell.css` 把 iPhone 的 54/34px 安全区改为 0，状态栏由 Activity 处理。
+- 构建（需要 JDK 17 + Android SDK 34）：`cd apps\mobile-android-apk && build.cmd`，产物在 `dist\HongJiInn-Mobile-v0.10.0.apk`。
+
 ## 验证记录
 
 - `node --check`：`app.js` / `markdown.js` / `sw.js` / `server.mjs` 全部通过。
@@ -172,3 +180,4 @@ apps/mobile-web/
 - 进度不跨设备同步；桌面端与手机端进度各自独立。
 - 知识库首章的 H2 目录来自 Markdown 的 `##` 标题；正文中的 `###` 不进入目录。
 - 表格在小屏横向滚动查看（长单元格不换行），这是技术手册表格在手机上的折中。
+- APK 壳没有在真机上点开验证（本机无 Android 设备/模拟器），只做了签名、badging、dex、assets 与 zip 路径静态校验；详见 APK README。

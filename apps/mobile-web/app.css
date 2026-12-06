@@ -13,6 +13,7 @@ html {
 
 body {
   margin: 0;
+  min-height: 100vh;
   min-height: 100dvh;
   background: var(--bg);
   color: var(--text);
@@ -57,7 +58,7 @@ img { max-width: 100%; }
 
 /* ---------- 外壳 ---------- */
 
-.app { min-height: 100dvh; }
+.app { min-height: 100vh; min-height: 100dvh; }
 
 .topbar {
   position: fixed;
@@ -125,6 +126,7 @@ img { max-width: 100%; }
 .view {
   max-width: 720px;
   margin: 0 auto;
+  min-height: 100vh;
   min-height: 100dvh;
   padding: calc(var(--topbar-h) + var(--safe-top) + var(--sp-4)) var(--page-x)
     calc(var(--tabbar-h) + var(--safe-bottom) + var(--sp-8));

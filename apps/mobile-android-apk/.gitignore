@@ -1,0 +1,9 @@
+# APK 构建产物与临时文件（不入库）
+build/
+dist/
+app/src/main/assets/
+*.apk
+*.keystore
+
+# 工具链（仓库根 .tools 已 gitignore，这里再兜底）
+.tools/

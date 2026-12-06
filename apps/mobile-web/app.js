@@ -5,6 +5,7 @@
   'use strict';
 
   var MD = window.HJMarkdown;
+  var SHELL = !!window.__HJ_SHELL__; // APK WebView 壳：资源已内置，关闭 SW / 安装 / 离线下载
 
   /* ---------- 小工具 ---------- */
 
@@ -47,7 +48,7 @@
   /* ---------- 本地进度 ---------- */
 
   var STORE_KEY = 'hongji.mobile.v1';
-  var OFFLINE_CACHE = 'hongji-mobile-v1.2.0'; // 与 sw.js 的 VERSION 保持一致
+  var OFFLINE_CACHE = 'hongji-mobile-v1.3.0'; // 与 sw.js 的 VERSION 保持一致
   var OFFLINE = { manifest: null, total: 0, cached: 0, busy: false };
   var memoryStore = null;
   var storageOk = true;
@@ -997,6 +998,7 @@
   /* ---------- 我的 ---------- */
 
   function swStatusText() {
+    if (SHELL) return 'APK 内置离线';
     if (location.protocol === 'file:') return '不可用（本地文件打开）';
     if (!('serviceWorker' in navigator)) return '浏览器不支持';
     if (swState === 'ready') return '已启用 · 可离线';
@@ -1005,7 +1007,7 @@
   }
 
   function cacheSupported() {
-    return typeof window.caches !== 'undefined' && !!window.isSecureContext;
+    return !SHELL && typeof window.caches !== 'undefined' && !!window.isSecureContext;
   }
 
   function loadOfflineManifest() {
@@ -1027,6 +1029,7 @@
   }
 
   function offlineCountText() {
+    if (SHELL) return '已内置';
     if (!OFFLINE.total) return '查看';
     if (OFFLINE.cached >= OFFLINE.total) return '已缓存';
     return OFFLINE.cached + ' / ' + OFFLINE.total;
@@ -1038,6 +1041,7 @@
   }
 
   function refreshOfflineStatus() {
+    if (SHELL) return Promise.resolve();
     return loadOfflineManifest().then(function (manifest) {
       if (!manifest || !cacheSupported()) return null;
       return window.caches.open(OFFLINE_CACHE).then(function (cache) {
@@ -1065,6 +1069,15 @@
   }
 
   function openOfflineSheet() {
+    if (SHELL) {
+      openSheet({
+        title: '离线内容',
+        html: '<p>全部内容已经随 APK 打包：236 关正文、244 章知识库、77 幅课程图和 60 道题，断网也能读，不需要再下载。</p>' +
+          '<p style="margin-top:8px">阅读进度仍只保存在这台设备的应用数据里，不会上传。</p>',
+        actions: [{ label: '知道了', cls: 'btn-ghost', action: 'close-sheet' }]
+      });
+      return;
+    }
     loadOfflineManifest().then(function (manifest) {
       if (!manifest) {
         toast('离线清单没有载入');
@@ -1229,12 +1242,12 @@
       '<section class="list-group"><div class="list-group-title">应用</div>' +
         '<button class="list-item" type="button" data-action="install-help">' + icon('download') +
           '<span class="list-item-main">离线与安装<span class="list-item-sub">' + esc(swStatusText()) +
-            '</span></span><span class="list-item-value">' + (deferredPrompt ? '可安装' : '说明') + '</span></button>' +
+            '</span></span><span class="list-item-value">' + (SHELL ? '说明' : (deferredPrompt ? '可安装' : '说明')) + '</span></button>' +
         '<button class="list-item" type="button" data-action="offline-content">' + icon('offline') +
           '<span class="list-item-main">离线内容<span class="list-item-sub">' +
-            (cacheSupported() ? '缓存读过的内容，或一次下载全部' : '需 localhost 或 HTTPS') +
+            (SHELL ? '全部内容随 APK 打包，无需下载' : (cacheSupported() ? '缓存读过的内容，或一次下载全部' : '需 localhost 或 HTTPS')) +
           '</span></span><span class="list-item-value" id="offline-cached">' + offlineCountText() + '</span></button>' +
-        (deferredPrompt ? '<button class="list-item" type="button" data-action="install-app">' + icon('seal') +
+        (deferredPrompt && !SHELL ? '<button class="list-item" type="button" data-action="install-app">' + icon('seal') +
           '<span class="list-item-main">添加到主屏<span class="list-item-sub">像 App 一样打开，离线可用</span></span>' +
           '<span class="list-item-value">安装</span></button>' : '') +
         '<a class="list-item" href="#/about">' + icon('info') +
@@ -1277,7 +1290,8 @@
       '<div class="list-group"><div class="list-group-title">说明</div>' +
         '<div class="about-row"><span>手机端定位</span><span class="v">只读 · 阅读与进度</span></div>' +
         '<div class="about-row"><span>不支持</span><span class="v">运行代码 / 判题</span></div>' +
-        '<div class="about-row"><span>服务水平</span><span class="v">本机静态服务器</span></div>' +
+        '<div class="about-row"><span>运行形态</span><span class="v">' +
+          (SHELL ? 'APK · 资源内置' : '本机静态服务器') + '</span></div>' +
         '<div class="about-row"><span>网络</span><span class="v">' + (navigator.onLine ? '在线' : '离线') + '</span></div>' +
       '</div>' +
       '<p class="note">内容来自桌面端发布包：学习路径、知识库与题集均为只读导出；桌面端课程内容没有被修改。' +
@@ -1529,12 +1543,15 @@
     if (action === 'install-help') {
       openSheet({
         title: '离线与安装',
-        html: '<p>手机版是离线优先的网页应用，不需要服务器后台：</p>' +
-          '<p style="margin-top:8px">1. 在电脑上双击 <strong>start.cmd</strong> 启动本机静态服务器；<br>' +
-          '2. 手机连同一个 Wi-Fi，打开命令行里显示的局域网地址；<br>' +
-          '3. 用浏览器菜单里的「添加到主屏幕」，之后可以像 App 一样离线打开。</p>' +
-          '<p style="margin-top:8px">当前缓存状态：<strong>' + esc(swStatusText()) +
-          '</strong>。直接双击 index.html 也能打开界面，但浏览器会禁止读取离线数据。</p>',
+        html: SHELL
+          ? '<p>当前是 <strong>APK 离线版</strong>：内容随安装包内置，不需要电脑服务器，也不需要浏览器安装。</p>' +
+            '<p style="margin-top:8px">更新内容需要安装新版本 APK；只要使用同一个签名，可直接覆盖安装并保留阅读进度。</p>'
+          : '<p>手机版是离线优先的网页应用，不需要服务器后台：</p>' +
+            '<p style="margin-top:8px">1. 在电脑上双击 <strong>start.cmd</strong> 启动本机静态服务器；<br>' +
+            '2. 手机连同一个 Wi-Fi，打开命令行里显示的局域网地址；<br>' +
+            '3. 用浏览器菜单里的「添加到主屏幕」，之后可以像 App 一样离线打开。</p>' +
+            '<p style="margin-top:8px">当前缓存状态：<strong>' + esc(swStatusText()) +
+            '</strong>。直接双击 index.html 也能打开界面，但浏览器会禁止读取离线数据。</p>',
         actions: [{ label: '知道了', cls: 'btn-ghost', action: 'close-sheet' }]
       });
       return;
@@ -1576,7 +1593,7 @@
   var swState = 'idle';
   var deferredPrompt = null;
 
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  if (!SHELL && 'serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', function () {
       navigator.serviceWorker.register('./sw.js', { scope: './' }).then(function (reg) {
         swState = 'ready';
@@ -1598,7 +1615,7 @@
       });
     });
   } else {
-    swState = location.protocol === 'file:' ? 'file' : 'unsupported';
+    swState = SHELL ? 'shell' : (location.protocol === 'file:' ? 'file' : 'unsupported');
   }
 
   window.addEventListener('beforeinstallprompt', function (event) {
