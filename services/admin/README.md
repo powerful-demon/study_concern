@@ -151,6 +151,9 @@ apps\desktop-win\smoke.cmd
 | POST | `/api/drafts/:id/later` | 稍后（不改状态） |
 | POST | `/api/publish` 等 | **固定 403**（无后门） |
 
-## 下一步（W7–W8）
+## 下一步（W7–W12）
 
-按 30 关排布逐关生成、终审、发布，每关留来源与 `verified_by`；W6 只要求「能产 1 关并终审」，当前自检已用 fixture 走通全链路，真实 AI 生成请在配好 key 的正常桌面执行。
+W7 已按 30 关排布全部生成并终审（30/30 `approved`），自检 41/41 保持通过。
+W9 的 30 题题库是独立数据源（`apps/desktop-win/Data/SeedProblems*.cs`），不走本工作台；
+下一步 W10 做 4 级提示逐级解锁与错题入口验收，W11–W12 做安装包与 14 天验收。
+真实 AI 生成仍需在有 key 的正常桌面执行（key 只放进程环境变量，不写入任何文件/日志）。

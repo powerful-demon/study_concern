@@ -11,8 +11,8 @@ using Windows.UI;
 namespace HongJiInn.Desktop.Views;
 
 /// <summary>
-/// 题集列表（W5）：从 SQLite 读已发布题目，显示难度/专题/进度/用例数，点击进题目详情。
-/// 5 道样例题用于验判决；正式 30 题在 W9–W11 补齐。
+/// 题集列表（W9 起为正式 30 题）：从 SQLite 读已发布题目，显示难度/专题/进度/用例数，点击进题目详情。
+/// 冒烟断言 30 题、原创 18 / 改编 12、每题 ≥5 用例、4 级提示齐全、改编题有原题链接。
 /// </summary>
 public sealed partial class ProblemsPage : Page
 {
@@ -63,7 +63,7 @@ public sealed partial class ProblemsPage : Page
             StatsHost.Children.Add(Stat("原创 / 改编", $"{stats.Original} / {stats.Adapted}", "题"));
             StatsHost.Children.Add(Stat("用例", stats.CaseCount.ToString(), $"含边界 {stats.EdgeCaseCount}"));
 
-            BannerTitle.Text = $"W5 判题已接入 · 先跑 5 道样例题";
+            BannerTitle.Text = $"W9 题库 · 30 题（原创 18 + 改编 12）";
             BannerText.Text =
                 "判题走 LB-4 固定容器参数（--network none / --user / --read-only / --memory 256m / --cpus 1 / --pids-limit 64），" +
                 "单用例 5 s 超时、输出截断 64 KB。Docker 权限/镜像/守护进程不可用时明确提示并降级本机 gcc，不静默。";
@@ -89,12 +89,24 @@ public sealed partial class ProblemsPage : Page
             }
 
             var allHaveCases = problems.All(p => p.CaseCount >= 5);
+            var hintsOk = problems.All(p => Database.GetProblemHints(p.Id).Count >= 4);
+            var adaptedOk = problems
+                .Where(p => p.SourceType == "adapted")
+                .All(p => !string.IsNullOrWhiteSpace(p.OriginUrl)
+                          && p.OriginUrl.StartsWith("https://", StringComparison.Ordinal)
+                          && Uri.TryCreate(p.OriginUrl, UriKind.Absolute, out _));
             ListMeta.Text = $"{problems.Count} 题 · 共 {stats.CaseCount} 个用例";
-            SmokeOk = problems.Count >= 5 && allHaveCases;
+            SmokeOk = problems.Count >= 30 && allHaveCases && hintsOk && adaptedOk
+                      && stats.Original == 18 && stats.Adapted == 12;
             SmokeSummary =
                 $"{problems.Count}题 已解={stats.Solved}/{stats.Total} 原创={stats.Original} 改编={stats.Adapted} " +
-                $"用例={stats.CaseCount} 边界={stats.EdgeCaseCount} 每题用例>=5={allHaveCases}";
+                $"用例={stats.CaseCount} 边界={stats.EdgeCaseCount} 每题用例>=5={allHaveCases} " +
+                $"提示4级={hintsOk} 改编标注={adaptedOk}";
             Logging.Write("run.log", $"ProblemsPage 加载完成: {SmokeSummary}");
+            // W9 冒烟断言用的 ASCII 行（smoke.cmd 只认 ASCII）
+            Logging.Write("run.log",
+                $"problems-page count={problems.Count} original={stats.Original} adapted={stats.Adapted} " +
+                $"cases={stats.CaseCount} edges={stats.EdgeCaseCount} hints4={hintsOk} origin={adaptedOk}");
         }
         catch (Exception ex)
         {

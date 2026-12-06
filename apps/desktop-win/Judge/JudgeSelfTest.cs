@@ -20,7 +20,8 @@ public sealed class JudgeSelfTestReport
 }
 
 /// <summary>
-/// W5 冒烟用的判题自检：验证「5 道样例题跑通、0 误判」以及超时 / 截断 / 编译错误三条机制。
+/// 判题自检（W9 起覆盖正式 30 题）：验证每道题的参考解全过、每份错解都被拦下、0 误判，
+/// 以及超时 / 截断 / 编译错误三条机制。
 /// 只用种子里的已知正解与已知错解，不引入外部依赖；正常桌面会自动走 Docker（若环境就绪）。
 /// </summary>
 public static class JudgeSelfTest
@@ -151,6 +152,11 @@ public static class JudgeSelfTest
             report.Summary += $" · 失败: {string.Join("; ", report.Failures)}";
 
         Logging.Write("run.log", $"smoke judge-selftest {report.Summary}");
+        // W9 冒烟断言用的 ASCII 行（smoke.cmd 只认 ASCII）
+        Logging.Write("run.log",
+            $"judge-selftest total={samples.Length} ref={referencePassed} wrong={wrongRejected} " +
+            $"misjudged={misjudged} timeout={(timeoutOk ? 1 : 0)} truncate={(truncateOk ? 1 : 0)} " +
+            $"compile={(compileOk ? 1 : 0)} mode={report.SampleResult?.Mode ?? "?"} ms={sw.ElapsedMilliseconds}");
         return report;
     }
 

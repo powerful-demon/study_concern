@@ -1,7 +1,8 @@
 # apps/desktop-win · 红极客栈 Windows 桌面端
 
-W6 进度：今日 / 学习 / 阅读器 / 实验室 / 题集 / 判题结果 / 我的七个页面可用；
-判题服务（W5）与内容工作台入口（W6）已接入；approved 关卡现在会进入学习路径。
+W9 进度：今日 / 学习 / 阅读器 / 实验室 / 题集 / 判题结果 / 我的七个页面可用；
+判题服务（W5）与内容工作台入口（W6）已接入；approved 关卡进入学习路径；
+题库已从 5 道样例题扩到正式 **30 题（原创 18 + 改编 12）**，判题自检覆盖全部 30 题。
 Docker / WebView2 不可用时仍显式降级，界面写明原因。
 
 ## 技术栈（依据 v0.7 与 M0 实测）
@@ -104,7 +105,7 @@ build.cmd
 - Docker 不可用（守护进程 / docker-users 权限 / 镜像未拉 / 容器内写挂载失败 / 缺 timeout）→ 结果 `Note` 明说原因，再降级本机 gcc（LB-5，不静默）。
 - 本机降级与实验室共用 `Judge/ProcessRunner.cs`（同一 `RunResult`、同一 5 s / 64 KB 规则），不会出现「实验室能跑、判题另有一套」。
 - 环境体检 `Judge/JudgeEnvironment.cs`：Docker CLI、`docker info` 守护进程、`whoami /groups` 里的 `docker-users`、`gcc:13` 镜像、本机 gcc 逐项检查；启动后异步写状态栏，「我的」页有卡片和「重新检测」。
-- 5 道样例题 `Data/SeedProblems.cs`：自写题面、每题 5 个用例（含至少 1 个边界）、4 级提示、参考正解/错解。随库迁移写入 `problem` / `problem_test` / `problem_hint`（`setting.seed_problem_version=1`），已有库不删，Submission/Progress 不受影响。
+- 5 道样例题 `Data/SeedProblems.cs`（W9 起为 30 题题库的数据源）：自写题面、每题 5 个用例（含至少 1 个边界）、4 级提示、参考正解/错解。随库迁移写入 `problem` / `problem_test` / `problem_hint`（`setting.seed_problem_version`），已有库不删，Submission/Progress 不受影响。
 - 页面链路：题集列表（真实数据）→ 题目详情（题面 / 输入输出格式 / 样例 / 来源）→ 实验室题目模式（复用 `LabPage` 消息桥，按钮变「判题」）→ 判题结果页（通过/失败、首个失败用例、期望 vs 实际、耗时、运行环境、用例明细；「再试一次」带原代码回实验室）。
 - 判题后写 `submission` + `progress_problem`，首次通过 `daily_usage.problems_done+1`；今日页「最近错题」从 W5 起会有数据。
 - 自检 `Judge/JudgeSelfTest.cs`（冒烟自动跑）：5 道题的正解全过、5 份错解全拦下、编译错误识别、5 s 超时、64 KB 截断，最后汇总「误判 0」。
@@ -139,6 +140,20 @@ build.cmd
   ```
   实测日志：`smoke level-reader id=algo.complexity-01 正文=435字 代码=740字 来源=2 进度=reading`、`SMOKE PASS`。
 - 沙箱限制照旧：WebView2 `0x8000FFFF` 降级本机编辑器、Docker 命名管道 permission denied 降级本机 gcc，均非回归；正常桌面仍需验证 Monaco / Docker 路径。
+
+## W9：题库 30 题（原创 18 + 改编 12）
+
+- 数据拆成 4 个文件（同一 `partial` 类）：
+  - `Data/SeedProblems.cs`：记录类型、`Version = 2`、原有 5 道基础题、`Samples` 汇总与 `Find/TopicsJson/StarterJson` 帮助方法；
+  - `Data/SeedProblemsC.cs`：C 进阶 8 题（闰年、字符统计、指针交换、严格第二大、数组循环右移、回文串、GCD/LCM、斐波那契取模）；
+  - `Data/SeedProblemsAlgo.cs`：算法原创 5 题（哈希计数、约瑟夫环、后缀表达式、合并区间、链表中间节点）；
+  - `Data/SeedProblemsAdapted.cs`：改编 12 题（v0.6 6.3 清单前 12 题），题面/用例全部自写，`source_type='adapted'` 且带 `origin_url/origin_note`。
+- 每题 5 个用例（至少 1 个边界）、4 级提示、参考正解与至少 1 份错解；错解都能编译，但至少会被一个用例拦下（快速校验器 `.dsh/w9-verify` 先跑，冒烟里再走真判题链路）。
+- 迁移：`seed_problem_version` 从 1 升到 2，`MigrateProblems` 只刷新题目/用例/提示与 source 字段，`submission`、`progress_problem` 原样保留（已做题记录不丢）。
+- 题集页冒烟断言：30 题、原创 18 / 改编 12、每题 ≥5 用例、4 级提示齐全、改编题都有 https 原题链接；日志输出 ASCII 行 `problems-page count=30 original=18 adapted=12 cases=150 edges=52 hints4=True origin=True`。
+- 判题自检（`JudgeSelfTest`）覆盖全部 30 题：正解 30/30、错解拦下 30/30、误判 0；另有编译错误 / 超时 / 截断三项机制检查。`smoke.cmd` 新增 3 条 ASCII 断言（30 题、提示/改编标注、30/30 自检），只认 `SMOKE PASS`。
+- 实测（本沙箱，本机 gcc 降级）：`smoke judge-selftest 正解 30/30 · 错解拦下 30/30 · 误判 0 · mode=local ms=48044`；`smoke problems-page 30题 已解=0/30 原创=18 改编=12 用例=150 边界=52 每题用例>=5=True 提示4级=True 改编标注=True`；`SMOKE PASS`。
+- 12 个改编题原题链接（leetcode.cn）已抽查可达（HTTP 200）；若以后原题下线，按 PB-3 在题目页标「原题已下线」。
 
 ## 踩过的坑
 

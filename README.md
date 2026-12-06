@@ -18,6 +18,7 @@
 | W5 判题服务 | ✅ 完成：LB-4 固定容器参数 + 5 s 超时 + 64 KB 截断 + 环境体检；5 道样例题正解 5/5、错解 5/5、0 误判（沙箱 Docker 权限不足，走本机 gcc 显式降级） |
 | W6 内容管线 v1 | ✅ 完成：本机工作台（`127.0.0.1:8080/admin`）+ 粘贴抓取 + DeepSeek 生成 + 闸 1 真编译 + 三动作终审；自检 41/41；真实生成 `c.var-02`（4 s、16/16）已终审并进入学习路径 |
 | W7–W8 产出 30 关 | ✅ 内容完成：**30/30 关全部 `approved`**（闸 1 16/16 + 人工终审），`smoke approved=30`；下一步 W9–W12（30 题、判题、提示、安装包） |
+| W9 题库 30 题 | ✅ 完成：**原创 18 + 改编 12**，150 个用例（52 个边界）、每题 4 级提示、改编题标注原题链接；判题自检 **正解 30/30 · 错解 30/30 · 误判 0**，`smoke problems-page count=30`、`SMOKE PASS`（下一步 W10：4 级提示解锁与错题入口验收） |
 
 ## 文档
 
@@ -97,15 +98,16 @@ m0\a1-juejin-collector\README.md   :: 掘金可得性结论与脚本
 4. **代码必须真跑**：AI 生成的示例代码要 gcc 编译 + 运行 + 输出比对（A3 实测字段检查会漏编译错误）；
 5. **不删内容**：过期关卡/题目加 `retired` 与横幅，不物理删除。
 
-## 下一步（W7–W8）
+## 下一步（W10–W12）
 
-- 用 W6 工作台按 30 关排布逐关生成：C 15（变量/类型/运算符/分支/循环/数组/函数/指针）+ 算法 15（复杂度/数组/链表/队列/哈希）
-- 每关都要过闸 1（真编译 + 真运行）与人工终审（来源 + claims + 8 条清单），状态 `approved`
-- W6 已用真实 `DEEPSEEK_API_KEY` 产出并终审 `c.var-02`（GNU C 手册来源，生成约 4 s，闸 1 16/16）
-- W7 已批量完成 C 章 `c.type-01`…`c.pointer-01` 共 13 关真实生成并终审（每关闸 1 16/16、正文 339–465 字、来源 2–4 条、相似度 0–1.4%）；加上 W6 的 `c.var-02` 与补终审的 `c.var-01`，C 章 15 关全部 `approved`
-- W7 已完成算法章 `algo.complexity-02`…`algo.hash-04` 共 14 关：全部闸 1 16/16、终审 approved；正文 290–561 字、来源各 2 条（man7、kernel 环形缓冲区、cppreference 容器页）
-- W7 共返工 13 份草稿（C 章 6 + 算法章 7）：反例不会死循环、示例依赖 stdin、来源重复/链接拼错、正文超长、相遇点/计数手算错、越界注释错等，均按 6 标签退回后重新生成
-- 提示词已加固：正文不得重复完整可运行程序，反例代码片段 ≤4 行（600 字上限含代码）
-- 收尾：`c.var-01`（cppreference Declarations/Initialization，正文 272 字）与 `algo.complexity-01`（cppreference std::sort/std::vector，正文 435 字）已补终审为 `approved`，30/30 关闭环
-- 下一步 W9–W12：30 题（原创 18 + 改编 12）、判题、4 级提示、错题入口、安装包、14 天验收
-- 无 key 时只能跑 fixture 自检，不伪造内容
+- W10：4 级提示逐级解锁（题目详情页）与错题入口验收（今日页最近 5 道错题 → 题目详情）；题集列表按专题分组
+- W11–W12：self-contained 安装包、14 天验收清单、性能与文案打磨；普通桌面验证 Monaco（编辑器=web）与 Docker（运行环境=Docker）路径
+- 普通桌面数据验收：在正常桌面启动一次桌面端，让数据库落到 `%LOCALAPPDATA%\HongJiInn\hongji.db`，或 `set HONGJI_DB_PATH=...\publish\data\hongji.db` 复用沙箱测试库
+- W9 题库数据：`apps/desktop-win/Data/SeedProblems*.cs`（原创 C 13 + 算法 5、改编 12），`seed_problem_version=2` 只刷新题目/用例/提示，不动 `submission` 与 `progress_problem`
+
+## W9 题库（30 题）明细
+
+- **原创 18**：基础 5（`sum-1-to-n`、`max-of-three`、`count-vowels`、`reverse-array`、`is-prime`）+ C 进阶 8（闰年、字符统计、指针交换、严格第二大、数组右移、回文串、GCD/LCM、斐波那契取模）+ 算法 5（哈希计数、约瑟夫环、后缀表达式、合并区间、链表中间节点）
+- **改编 12**（v0.6 6.3 前 12 题，题面/用例全部自写，PB-2）：两数之和、盛最多水的容器、移动零、三数之和计数、反转链表、合并两个有序链表、环形链表、删除倒数第 N 个节点、有效括号、最长公共前缀、快速排序、二分查找；每题标注「改编自 LeetCode #n」+ 原题外链（PB-3）
+- 每题 5 个用例（至少 1 个边界）、4 级提示、参考正解与至少 1 份错解；错解都能编译，但会被至少一个用例拦下
+- 校验：`node services/admin/selftest.mjs` 仍 41/41；桌面冒烟 `judge-selftest total=30 ref=30 wrong=30 misjudged=0`、`problems-page count=30 original=18 adapted=12`、`SMOKE PASS`

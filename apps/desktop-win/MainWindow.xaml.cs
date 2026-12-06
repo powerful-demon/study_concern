@@ -186,7 +186,7 @@ public sealed partial class MainWindow : Window
                     if (!learn.SmokeOk) failed++;
                 }
 
-                // 题集页：W5 验证 5 道样例题 + 每题 ≥5 用例真的从 SQLite 读出来了
+                // 题集页：W9 验证 30 题 + 每题 ≥5 用例 + 4 级提示 + 改编标注真的从 SQLite 读出来了
                 if (page is ProblemsPage problems)
                 {
                     Logging.Write("run.log", $"smoke problems-page {problems.SmokeSummary}");
@@ -290,7 +290,7 @@ public sealed partial class MainWindow : Window
             Logging.Write("run.log", $"smoke judge-env FAILED: {ex.GetType().Name}: {ex.Message}");
         }
 
-        // W5 判题自检：5 正解全过、5 错解全拦下、超时 / 截断 / 编译错误机制可用
+        // W9 判题自检：30 题正解全过、30 份错解全拦下、超时 / 截断 / 编译错误机制可用
         JudgeSelfTestReport? judge = null;
         try
         {
