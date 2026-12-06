@@ -14,6 +14,10 @@ W7（进行中）：`c.type-01`「整型的取值范围」已按同一流程终�
 （GNU `Signed-Overflow` 明确说有符号溢出是未定义行为）；第 5 号通过。提示词已加固：
 正文不要重复 `runnable` 的完整程序，反例代码片段 ≤4 行，600 字上限包含代码块。
 
+`c.type-02`「字符与字符串的区别」：来源 GNU 手册 Character Constants + String Constants，
+生成 3.0 s、闸 1 16/16（真编译输出逐字一致）、正文 465 字、2 来源 2 claims、相似度 0.4%，
+一次通过；桌面 smoke `approved=3`、`level-reader id=c.type-02 正文=465字 代码=421字 来源=2`。
+
 ## 启动
 
 需要 **Node.js 22.5+**（用内置 `node:sqlite`，不需要 `npm install`；本机实测 Node 26）。
