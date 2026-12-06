@@ -1,5 +1,5 @@
 @echo off
-rem Headless smoke test: five nav pages + learn list + level reader, then exit.
+rem Headless smoke test: five nav pages + learn list + level reader + lab + W5 judge selftest, then exit.
 rem Expect "SMOKE PASS" in run.log. Set HONGJI_NOPAUSE=1 to skip the final pause (scripts).
 setlocal
 cd /d "%~dp0"
@@ -42,6 +42,32 @@ echo.
 
 if "%PASS%"=="0" (
   echo [x] smoke test did not pass
+  if not defined HONGJI_NOPAUSE pause
+  exit /b 1
+)
+
+rem W5: judge checks must have written their log lines (SMOKE PASS already implies zero failed checks).
+findstr /c:"smoke judge-env" "%RUNLOG%" >nul 2>&1
+if errorlevel 1 (
+  echo [x] judge environment log missing
+  if not defined HONGJI_NOPAUSE pause
+  exit /b 1
+)
+findstr /c:"smoke judge-selftest" "%RUNLOG%" >nul 2>&1
+if errorlevel 1 (
+  echo [x] judge selftest log missing
+  if not defined HONGJI_NOPAUSE pause
+  exit /b 1
+)
+findstr /c:"smoke judge-result passed" "%RUNLOG%" >nul 2>&1
+if errorlevel 1 (
+  echo [x] judge result page log missing
+  if not defined HONGJI_NOPAUSE pause
+  exit /b 1
+)
+findstr /c:"smoke judge-result failed" "%RUNLOG%" >nul 2>&1
+if errorlevel 1 (
+  echo [x] failed judge result page log missing
   if not defined HONGJI_NOPAUSE pause
   exit /b 1
 )

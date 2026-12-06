@@ -10,108 +10,44 @@
             <StackPanel Spacing="6">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <Rectangle Width="6" Height="6" Fill="{StaticResource AccentBrush}" VerticalAlignment="Center" />
-                    <TextBlock Text="PROBLEMS · W9–W11" Style="{StaticResource EyebrowTextStyle}" />
+                    <TextBlock Text="PROBLEMS · W5" Style="{StaticResource EyebrowTextStyle}" />
                 </StackPanel>
                 <TextBlock Text="题集" Style="{StaticResource PageTitleTextStyle}" Margin="0,4,0,0" />
-                <TextBlock Text="30 题，覆盖 9 个专题。题面全部重写，改编题标注原题链接。" Style="{StaticResource PageSubTextStyle}" />
+                <TextBlock Text="判题服务已接入：Docker 参数固定，Docker 不可用时显式降级本机 gcc。"
+                           Style="{StaticResource PageSubTextStyle}" />
             </StackPanel>
 
-            <!-- 题库构成 -->
+            <!-- 题库统计（从 SQLite 实际数据算，不写死） -->
             <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,1" Padding="0,20,0,20">
-                <Grid ColumnSpacing="48">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-
-                    <StackPanel Spacing="4">
-                        <TextBlock Text="题量" FontSize="11" Foreground="{StaticResource MutedBrush}" />
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                            <TextBlock Text="30" FontFamily="{StaticResource MonoFont}" FontSize="26" Foreground="{StaticResource TextStrongBrush}" />
-                            <TextBlock Text="题" FontSize="12" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Bottom" Margin="0,0,0,3" />
-                        </StackPanel>
-                    </StackPanel>
-
-                    <StackPanel Grid.Column="1" Spacing="4">
-                        <TextBlock Text="原创" FontSize="11" Foreground="{StaticResource MutedBrush}" />
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                            <TextBlock Text="18" FontFamily="{StaticResource MonoFont}" FontSize="26" Foreground="{StaticResource TextStrongBrush}" />
-                            <TextBlock Text="60%" FontSize="12" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Bottom" Margin="0,0,0,3" />
-                        </StackPanel>
-                    </StackPanel>
-
-                    <StackPanel Grid.Column="2" Spacing="4">
-                        <TextBlock Text="改编" FontSize="11" Foreground="{StaticResource MutedBrush}" />
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                            <TextBlock Text="12" FontFamily="{StaticResource MonoFont}" FontSize="26" Foreground="{StaticResource TextStrongBrush}" />
-                            <TextBlock Text="40%" FontSize="12" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Bottom" Margin="0,0,0,3" />
-                        </StackPanel>
-                    </StackPanel>
-
-                    <StackPanel Grid.Column="3" Spacing="4">
-                        <TextBlock Text="难度" FontSize="11" Foreground="{StaticResource MutedBrush}" />
-                        <StackPanel Orientation="Horizontal" Spacing="12">
-                            <TextBlock Text="易 12" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{StaticResource TextBrush}" VerticalAlignment="Bottom" />
-                            <TextBlock Text="中 14" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{StaticResource TextBrush}" VerticalAlignment="Bottom" />
-                            <TextBlock Text="难 4" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{StaticResource TextBrush}" VerticalAlignment="Bottom" />
-                        </StackPanel>
-                    </StackPanel>
-                </Grid>
+                <StackPanel x:Name="StatsHost" Orientation="Horizontal" Spacing="48" />
             </Border>
 
-            <!-- 专题 -->
-            <StackPanel Spacing="12">
-                <TextBlock Text="专题分布" Style="{StaticResource SectionTitleTextStyle}" />
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                    <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="2" Padding="8,3">
-                        <TextBlock Text="数组 6" FontSize="11" FontFamily="{StaticResource MonoFont}" Foreground="{StaticResource MutedBrush}" />
-                    </Border>
-                    <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="2" Padding="8,3">
-                        <TextBlock Text="链表 5" FontSize="11" FontFamily="{StaticResource MonoFont}" Foreground="{StaticResource MutedBrush}" />
-                    </Border>
-                    <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="2" Padding="8,3">
-                        <TextBlock Text="栈与队列 3" FontSize="11" FontFamily="{StaticResource MonoFont}" Foreground="{StaticResource MutedBrush}" />
-                    </Border>
-                    <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="2" Padding="8,3">
-                        <TextBlock Text="哈希 4" FontSize="11" FontFamily="{StaticResource MonoFont}" Foreground="{StaticResource MutedBrush}" />
-                    </Border>
-                    <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="2" Padding="8,3">
-                        <TextBlock Text="字符串 3" FontSize="11" FontFamily="{StaticResource MonoFont}" Foreground="{StaticResource MutedBrush}" />
-                    </Border>
-                    <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="2" Padding="8,3">
-                        <TextBlock Text="递归 2" FontSize="11" FontFamily="{StaticResource MonoFont}" Foreground="{StaticResource MutedBrush}" />
-                    </Border>
-                    <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="2" Padding="8,3">
-                        <TextBlock Text="排序 2" FontSize="11" FontFamily="{StaticResource MonoFont}" Foreground="{StaticResource MutedBrush}" />
-                    </Border>
-                    <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="2" Padding="8,3">
-                        <TextBlock Text="二分 2" FontSize="11" FontFamily="{StaticResource MonoFont}" Foreground="{StaticResource MutedBrush}" />
-                    </Border>
-                    <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="2" Padding="8,3">
-                        <TextBlock Text="双指针 3" FontSize="11" FontFamily="{StaticResource MonoFont}" Foreground="{StaticResource MutedBrush}" />
-                    </Border>
-                </StackPanel>
-            </StackPanel>
-
-            <!-- 状态说明 -->
             <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource LineBrush}"
                     BorderThickness="1" CornerRadius="3" Padding="16">
                 <StackPanel Spacing="8">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon Glyph="&#xE946;" FontSize="15" Foreground="{StaticResource AccentTextBrush}" />
-                        <TextBlock Text="题库与判题在 W9–W11 上线" FontSize="13" Foreground="{StaticResource TextBrush}" />
+                        <TextBlock x:Name="BannerTitle" FontSize="13" Foreground="{StaticResource TextBrush}" />
                     </StackPanel>
-                    <TextBlock TextWrapping="Wrap" FontSize="12" LineHeight="22" Foreground="{StaticResource MutedBrush}"
-                               Text="首版 30 题（原创 18 + 改编 12），判题走本机 Docker 沙箱，结果页显示首个失败用例与耗时，4 级提示逐级解锁。题面与用例全部重写，不复制原题文字。" />
-                    <TextBlock Text="现在这里显示计划，不放假题。" FontSize="11" FontFamily="{StaticResource MonoFont}"
+                    <TextBlock x:Name="BannerText" TextWrapping="Wrap" FontSize="12" LineHeight="22"
+                               Foreground="{StaticResource MutedBrush}" />
+                    <TextBlock Text="现在显示的是 5 道样例题，不冒充 30 题；正式题库按 v0.7 在 W9–W11 产出并人工终审。"
+                               FontSize="11" FontFamily="{StaticResource MonoFont}"
                                Foreground="{StaticResource FaintBrush}" />
                 </StackPanel>
             </Border>
 
-            <TextBlock Text="题库详情与判题结果页会在 W9/W11 的 commit 里补齐，视觉沿用本页的表格与状态样式。"
-                       Style="{StaticResource SmallMutedTextStyle}" />
+            <StackPanel Spacing="12">
+                <Grid>
+                    <TextBlock Text="全部题目" Style="{StaticResource SectionTitleTextStyle}" />
+                    <TextBlock x:Name="ListMeta" Style="{StaticResource MonoMetaTextStyle}"
+                               HorizontalAlignment="Right" VerticalAlignment="Center" />
+                </Grid>
+                <StackPanel x:Name="ListHost" Spacing="0" />
+            </StackPanel>
+
+            <TextBlock x:Name="FooterNote" Style="{StaticResource SmallMutedTextStyle}"
+                       Text="点击题目查看题面与样例，在实验室里写代码并判题；结果页显示首个失败用例、期望 vs 实际与耗时。" />
         </StackPanel>
     </ScrollViewer>
 </Page>

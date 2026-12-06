@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using HongJiInn.Desktop.Data;
+using HongJiInn.Desktop.Judge;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -9,6 +10,9 @@ using Microsoft.UI.Xaml.Navigation;
 using Microsoft.Web.WebView2.Core;
 
 namespace HongJiInn.Desktop.Views;
+
+/// <summary>实验室导航参数：关卡 / 题目 / 可选初始代码（判题结果页「再试一次」用）。</summary>
+public sealed record LabRequest(string? LevelId = null, string? ProblemId = null, string? Code = null);
 
 /// <summary>
 /// 实验室（W4）：WebView2 + 本地 Monaco + 运行。
@@ -37,10 +41,12 @@ public sealed partial class LabPage : Page
     private readonly string _wwwRoot = Path.Combine(AppContext.BaseDirectory, "wwwroot");
 
     private Database.LevelDetail? _level;
+    private Database.ProblemDetail? _problem;
     private string _code = DefaultCode;
     private string _expected = DefaultExpected;
     private bool _webReady;
     private bool _webInitStarted;
+    private bool _webInitFailed;
     private bool _nativeFallback;
     private bool _running;
     private string? _lastDockerNote;
@@ -81,8 +87,38 @@ public sealed partial class LabPage : Page
     {
         base.OnNavigatedTo(e);
 
-        var levelId = e.Parameter as string;
-        if (!string.IsNullOrWhiteSpace(levelId))
+        string? levelId = null;
+        string? problemId = null;
+        string? presetCode = null;
+        if (e.Parameter is LabRequest request)
+        {
+            levelId = request.LevelId;
+            problemId = request.ProblemId;
+            presetCode = request.Code;
+        }
+        else
+        {
+            levelId = e.Parameter as string;
+        }
+
+        if (!string.IsNullOrWhiteSpace(problemId))
+        {
+            _problem = Database.GetProblemDetail(problemId);
+            if (_problem is not null)
+            {
+                var starter = ParseStarter(_problem.StarterJson);
+                _code = string.IsNullOrWhiteSpace(presetCode) ? starter : presetCode!;
+                var tests = Database.GetProblemTests(_problem.Id);
+                _expected = tests.FirstOrDefault()?.Expected ?? string.Empty;
+                Logging.Write("run.log",
+                    $"LabPage 题目判题模式: problem={_problem.Id} 用例={tests.Count} 代码={_code.Length}字");
+            }
+            else
+            {
+                Logging.Write("run.log", $"LabPage 找不到题目: {problemId}");
+            }
+        }
+        else if (!string.IsNullOrWhiteSpace(levelId))
         {
             _level = Database.GetLevelDetail(levelId);
             if (_level is not null)
@@ -93,15 +129,23 @@ public sealed partial class LabPage : Page
             }
         }
 
-        BuildBrief(levelId);
-        Logging.Write("run.log", $"LabPage 加载: level={levelId ?? "(default)"} 代码={_code.Length} 字");
+        BuildBrief(levelId ?? problemId);
+        Logging.Write("run.log",
+            $"LabPage 加载: level={levelId ?? "(default)"} problem={problemId ?? "-"} 代码={_code.Length} 字");
         if (_webReady) _ = ApplyLevelAsync();
     }
 
-    private void BuildBrief(string? levelId)
+    private void BuildBrief(string? id)
     {
         BriefHost.Children.Clear();
+        if (_problem is not null)
+        {
+            RunLabel.Text = "判题";
+            BuildProblemBrief();
+            return;
+        }
 
+        RunLabel.Text = "运行";
         var eyebrow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         eyebrow.Children.Add(new Microsoft.UI.Xaml.Shapes.Rectangle
         {
@@ -147,7 +191,7 @@ public sealed partial class LabPage : Page
         hintCap.Margin = new Thickness(0, 8, 0, 0);
         BriefHost.Children.Add(hintCap);
         BriefHost.Children.Add(Text(
-            "Ctrl+Enter 在本地沙箱里跑当前代码；输出与期望一致会自动完成本关。完整用例判题在 W5 接入。",
+            "Ctrl+Enter 在本地沙箱里跑当前代码；输出与期望一致会自动完成本关。完整用例判题在题集里（W5）。",
             12, "MutedBrush", wrap: true));
 
         if (_level is not null)
@@ -167,6 +211,154 @@ public sealed partial class LabPage : Page
         SmokeSummary = $"level={_level?.Id ?? "(default)"} 代码={_code.Length}字 期望={_expected.Length}字";
     }
 
+    /// <summary>题集题目模式：左边显示题面摘要与示例，运行按钮变成「跑全部用例判题」。</summary>
+    private void BuildProblemBrief()
+    {
+        var problem = _problem!;
+        var tests = Database.GetProblemTests(problem.Id);
+
+        var eyebrow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        eyebrow.Children.Add(new Microsoft.UI.Xaml.Shapes.Rectangle
+        {
+            Width = 6,
+            Height = 6,
+            Fill = R("AccentBrush"),
+            VerticalAlignment = VerticalAlignment.Center,
+        });
+        eyebrow.Children.Add(Text("题集 · 判题", 11, "MutedBrush", mono: true));
+        BriefHost.Children.Add(eyebrow);
+
+        var title = Text(problem.Title, 20, "TextStrongBrush", wrap: true);
+        title.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
+        title.LineHeight = 26;
+        BriefHost.Children.Add(title);
+
+        BriefHost.Children.Add(Text(
+            $"{DifficultyLabel(problem.Difficulty)} · {TopicsLabel(problem.TopicsJson)} · {tests.Count} 个用例",
+            11, "MutedBrush", mono: true, wrap: true));
+
+        BriefHost.Children.Add(Text(PlainExcerpt(problem.StatementMd, 260), 13, "TextBrush", wrap: true));
+
+        var inputCap = Text("输入格式", 11, "MutedBrush", mono: true);
+        inputCap.Margin = new Thickness(0, 6, 0, 0);
+        BriefHost.Children.Add(inputCap);
+        BriefHost.Children.Add(Text(problem.InputFormat, 12.5, "TextBrush", wrap: true));
+
+        var outputCap = Text("输出格式", 11, "MutedBrush", mono: true);
+        outputCap.Margin = new Thickness(0, 6, 0, 0);
+        BriefHost.Children.Add(outputCap);
+        BriefHost.Children.Add(Text(problem.OutputFormat, 12.5, "TextBrush", wrap: true));
+
+        if (tests.Count > 0)
+        {
+            var exampleCap = Text("样例 1", 11, "MutedBrush", mono: true);
+            exampleCap.Margin = new Thickness(0, 10, 0, 0);
+            BriefHost.Children.Add(exampleCap);
+            BriefHost.Children.Add(ExampleBlock("输入", string.IsNullOrEmpty(tests[0].Input) ? "（空行）" : tests[0].Input));
+            BriefHost.Children.Add(ExampleBlock("输出", tests[0].Expected));
+        }
+
+        var ruleCap = Text("判题规则", 11, "MutedBrush", mono: true);
+        ruleCap.Margin = new Thickness(0, 10, 0, 0);
+        BriefHost.Children.Add(ruleCap);
+        BriefHost.Children.Add(Text(
+            "Ctrl+Enter 运行全部用例（每个 5 s 超时，输出截断 64 KB）。Docker 不可用时显式降级本机 gcc；" +
+            "通过/失败、首个失败用例与耗时在结果页显示。",
+            12, "MutedBrush", wrap: true));
+
+        var back = new Button
+        {
+            Content = "← 回到题目",
+            Style = (Style)Application.Current.Resources["QuietButtonStyle"],
+            Padding = new Thickness(0),
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Margin = new Thickness(0, 4, 0, 0),
+        };
+        back.Click += (_, _) => Frame?.Navigate(typeof(ProblemPage), problem.Id);
+        BriefHost.Children.Add(back);
+
+        SmokeSummary =
+            $"problem={problem.Id} 模式=judge 用例={tests.Count} 代码={_code.Length}字";
+    }
+
+    private Border ExampleBlock(string label, string value) => new()
+    {
+        Background = R("SurfaceBrush"),
+        BorderBrush = R("LineBrush"),
+        BorderThickness = new Thickness(1),
+        CornerRadius = new CornerRadius(3),
+        Padding = new Thickness(10, 6, 10, 6),
+        Child = new StackPanel
+        {
+            Spacing = 2,
+            Children =
+            {
+                new TextBlock
+                {
+                    Text = label,
+                    FontSize = 10,
+                    FontFamily = Mono,
+                    Foreground = R("FaintBrush"),
+                },
+                new TextBlock
+                {
+                    Text = value,
+                    FontSize = 12,
+                    FontFamily = Mono,
+                    Foreground = R("TextBrush"),
+                    TextWrapping = TextWrapping.Wrap,
+                    IsTextSelectionEnabled = true,
+                },
+            },
+        },
+    };
+
+    private static string DifficultyLabel(string difficulty) => difficulty switch
+    {
+        "easy" => "简单",
+        "medium" => "中等",
+        "hard" => "困难",
+        _ => difficulty,
+    };
+
+    private static string TopicsLabel(string topicsJson)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(topicsJson);
+            if (doc.RootElement.ValueKind == JsonValueKind.Array)
+                return string.Join(" / ", doc.RootElement.EnumerateArray()
+                    .Where(e => e.ValueKind == JsonValueKind.String)
+                    .Select(e => e.GetString()));
+        }
+        catch { /* 不是合法 JSON 就原样显示 */ }
+        return topicsJson;
+    }
+
+    /// <summary>题面摘要：去掉 Markdown 标记、压成一段，避免 300px 侧栏出现一堆 ##。</summary>
+    private static string PlainExcerpt(string markdown, int max)
+    {
+        var text = System.Text.RegularExpressions.Regex.Replace(
+            markdown.Replace("\r\n", "\n"), "[#>*`]", string.Empty);
+        text = string.Join(" ", text.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0));
+        return text.Length <= max ? text : text[..max] + "…";
+    }
+
+    private static string ParseStarter(string json)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.TryGetProperty("code", out var code) && code.ValueKind == JsonValueKind.String)
+            {
+                var text = code.GetString();
+                if (!string.IsNullOrWhiteSpace(text)) return text;
+            }
+        }
+        catch { /* 契约异常时退回默认示例 */ }
+        return DefaultCode;
+    }
+
     private async Task InitWebAsync()
     {
         if (_webInitStarted) return;
@@ -178,6 +370,7 @@ public sealed partial class LabPage : Page
             Web.CoreWebView2Initialized += (_, e) =>
             {
                 var ex = e.Exception;
+                if (ex is not null) _webInitFailed = true;
                 Logging.Write("run.log", ex is null
                     ? "LabPage CoreWebView2Initialized ok"
                     : $"LabPage CoreWebView2Initialized FAILED type={ex.GetType().FullName} hresult=0x{ex.HResult:X8} msg={ex.Message}");
@@ -187,7 +380,9 @@ public sealed partial class LabPage : Page
             Environment.SetEnvironmentVariable("WEBVIEW2_USER_DATA_FOLDER", userData);
             Logging.Write("run.log", $"LabPage WebView2 user data: {userData}");
             await Web.EnsureCoreWebView2Async();
-            for (var i = 0; i < 40 && Web.CoreWebView2 is null; i++) await Task.Delay(50);
+            // 初始化失败时不要再白等 2 秒：CoreWebView2Initialized 已经把异常记下来了
+            for (var i = 0; i < 40 && Web.CoreWebView2 is null && !_webInitFailed; i++) await Task.Delay(50);
+            if (_webInitFailed) throw new InvalidOperationException("WebView2 初始化失败（CoreWebView2Initialized 报错）");
             if (Web.CoreWebView2 is null) throw new InvalidOperationException("CoreWebView2 初始化后仍为 null");
 
             Web.CoreWebView2.WebMessageReceived += OnWebMessage;
@@ -248,7 +443,9 @@ public sealed partial class LabPage : Page
             "WebView2 不可用（当前受限环境）· 已降级本机编辑器；正常桌面环境会用 Monaco。";
         NativeOutputStatus.Text = "本机编辑器 · 未运行";
         ToolbarStatus.Text = "本机编辑器 · gcc";
-        SmokeSummary = $"level={_level?.Id ?? "(default)"} 编辑器=native 代码={_code.Length}字";
+        SmokeSummary = _problem is not null
+            ? $"problem={_problem.Id} 模式=judge 编辑器=native 代码={_code.Length}字"
+            : $"level={_level?.Id ?? "(default)"} 编辑器=native 代码={_code.Length}字";
         Logging.Write("run.log", $"LabPage 降级本机编辑器: {FirstLine(message)}");
     }
 
@@ -259,10 +456,13 @@ public sealed partial class LabPage : Page
         {
             var codeJson = JsonSerializer.Serialize(_code);
             var expectedJson = JsonSerializer.Serialize(_expected);
-            await Web.ExecuteScriptAsync($"window.setLevel({codeJson}, {expectedJson});");
-            ToolbarStatus.Text = _level is null
-                ? "示例代码 · 运行试试"
-                : $"{_level.Node} · 运行后核对输出";
+            var titleJson = JsonSerializer.Serialize(_problem?.Title ?? _level?.Title ?? "红极客栈 · 实验室");
+            await Web.ExecuteScriptAsync($"window.setLevel({codeJson}, {expectedJson}, {titleJson});");
+            ToolbarStatus.Text = _problem is not null
+                ? "判题 · 每用例 5 s · 64 KB 截断"
+                : _level is null
+                    ? "示例代码 · 运行试试"
+                    : $"{_level.Node} · 运行后核对输出";
         }
         catch (Exception ex)
         {
@@ -306,6 +506,12 @@ public sealed partial class LabPage : Page
 
     private async Task RunAsync(string code)
     {
+        if (_problem is not null)
+        {
+            await JudgeProblemAsync(code);
+            return;
+        }
+
         var sw = Stopwatch.StartNew();
         var result = await ExecuteAsync(code);
         sw.Stop();
@@ -359,6 +565,75 @@ public sealed partial class LabPage : Page
             $"输出首行={FirstLine(result.Text)}");
     }
 
+    /// <summary>
+    /// 题集模式：把代码交给 W5 判题服务跑全部用例，记录 submission / progress，再进结果页。
+    /// 这里不把结果塞回 WebView，而是直接导航到判题结果页（PB-5）。
+    /// </summary>
+    private async Task JudgeProblemAsync(string code)
+    {
+        var problem = _problem!;
+        var tests = Database.GetProblemTests(problem.Id);
+        if (tests.Count == 0)
+        {
+            ToolbarStatus.Text = "题目没有判题用例";
+            Logging.Write("run.log", $"LabPage 判题失败: problem={problem.Id} 没有用例");
+            return;
+        }
+
+        ToolbarStatus.Text = $"判题中 · {tests.Count} 个用例…";
+        if (_nativeFallback) NativeOutputStatus.Text = "判题中…";
+
+        JudgeResult result;
+        try
+        {
+            result = await JudgeService.JudgeAsync(
+                problem.Id, code, tests.Select(t => new JudgeTest(t.Order, t.Input, t.Expected, t.IsEdge)).ToList());
+        }
+        catch (Exception ex)
+        {
+            Logging.Write("run.log", $"LabPage 判题异常: {ex}");
+            ToolbarStatus.Text = $"判题异常：{ex.Message}";
+            if (_nativeFallback)
+            {
+                NativeOutputText.Text = $"判题异常：{ex.Message}";
+                NativeOutputStatus.Text = "判题失败";
+            }
+            return;
+        }
+
+        Logging.Write("run.log", $"LabPage 判题: {result.LogLine} 代码={code.Length}字");
+        try
+        {
+            var submissionId = Database.SaveSubmission(
+                problem.Id, "c", code, result.Status, result.FailedCase, result.DurationMs);
+            Database.RecordProblemAttempt(problem.Id, result.Status);
+            Logging.Write("run.log",
+                $"LabPage 提交已记录: id={submissionId} problem={problem.Id} status={result.Status} " +
+                $"failedCase={result.FailedCase?.ToString() ?? "-"} ms={result.DurationMs}");
+        }
+        catch (Exception ex)
+        {
+            Logging.Write("run.log", $"LabPage 提交记录失败: {ex.Message}");
+        }
+
+        MainWindow.Instance?.SetDockerStatus(
+            result.Mode == "docker",
+            result.Mode == "docker" ? "Docker 就绪" : "Docker 不可用 · 本机 gcc");
+        MainWindow.Instance?.RefreshStatusCounts();
+
+        if (_nativeFallback)
+        {
+            NativeOutputText.Text =
+                $"{result.StatusLabel} · 通过 {result.PassedCount}/{result.TotalCases}\n" +
+                $"模式 {result.ModeLabel} · 耗时 {result.DurationMs} ms\n" +
+                (result.FailedCase is int n ? $"首个失败用例 #{n}\n" : string.Empty) +
+                (result.Note ?? string.Empty);
+            NativeOutputStatus.Text = $"{result.StatusLabel} · {result.DurationMs} ms";
+        }
+
+        Frame?.Navigate(typeof(JudgeResultPage), new JudgeResultRequest(result, code));
+    }
+
     private async Task<RunResult> ExecuteAsync(string code)
     {
         Directory.CreateDirectory(_workDir);
@@ -376,155 +651,66 @@ public sealed partial class LabPage : Page
         return local;
     }
 
-    /// <summary>Docker 可用时返回结果；Docker 本身不可用（权限/镜像/守护进程）返回 null 交给本机降级。</summary>
+    /// <summary>单次运行（实验室）：Docker 可用时返回结果；Docker 本身不可用返回 null 交给本机降级。</summary>
     private async Task<RunResult?> TryDockerAsync()
     {
-        var psi = new ProcessStartInfo("docker")
+        var dockerExe = JudgeEnvironment.FindDocker();
+        if (dockerExe is null)
         {
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            StandardOutputEncoding = Encoding.UTF8,
-            StandardErrorEncoding = Encoding.UTF8,
-        };
-        foreach (var arg in new[]
-                 {
-                     "run", "--rm", "--network", "none",
-                     "--user", "65534:65534", "--read-only",
-                     "--memory", "256m", "--cpus", "1", "--pids-limit", "64",
-                     "-v", $"{_workDir}:/work",
-                     "gcc:13", "sh", "-c",
-                     "gcc -std=c11 -O2 /work/main.c -o /work/main && /work/main",
-                 })
-        {
-            psi.ArgumentList.Add(arg);
-        }
-
-        try
-        {
-            using var process = Process.Start(psi);
-            if (process is null) return null;
-
-            var stdoutTask = process.StandardOutput.ReadToEndAsync();
-            var stderrTask = process.StandardError.ReadToEndAsync();
-
-            using var cts = new CancellationTokenSource(10000);
-            try
-            {
-                await process.WaitForExitAsync(cts.Token);
-            }
-            catch (OperationCanceledException)
-            {
-                try { process.Kill(entireProcessTree: true); } catch { }
-                _lastDockerNote = "Docker 运行超时 10 s";
-                return null;
-            }
-
-            var text = $"{await stdoutTask}\n{await stderrTask}".Trim();
-            if (text.Length > 64 * 1024) text = text[..(64 * 1024)] + "\n[输出已截断 64KB]";
-
-            var infraFailure = process.ExitCode is 125 or 126 or 127
-                               || text.Contains("permission denied", StringComparison.OrdinalIgnoreCase)
-                               || text.Contains("cannot connect", StringComparison.OrdinalIgnoreCase)
-                               || text.Contains("error during connect", StringComparison.OrdinalIgnoreCase)
-                               || text.Contains("pull access denied", StringComparison.OrdinalIgnoreCase)
-                               || text.Contains("No such image", StringComparison.OrdinalIgnoreCase)
-                               || text.Contains("is not recognized", StringComparison.OrdinalIgnoreCase);
-            if (infraFailure)
-            {
-                _lastDockerNote = FirstLine(text);
-                return null;
-            }
-
-            return new RunResult(process.ExitCode, text, "docker");
-        }
-        catch (Exception ex)
-        {
-            _lastDockerNote = ex.Message;
+            _lastDockerNote = "找不到 docker 命令";
             return null;
         }
+
+        var args = new[]
+        {
+            "run", "--rm", "--network", "none",
+            "--user", "65534:65534", "--read-only",
+            "--memory", "256m", "--cpus", "1", "--pids-limit", "64",
+            "-v", $"{_workDir}:/work",
+            JudgeEnvironment.DockerImage, "sh", "-c",
+            "mkdir -p /work/tmp && export TMPDIR=/work/tmp && " +
+            "gcc -std=c11 -O2 /work/main.c -o /work/main && /work/main",
+        };
+
+        var run = await ProcessRunner.RunAsync(dockerExe, args, null, null, 10000, "docker");
+        if (run.TimedOut)
+        {
+            _lastDockerNote = "Docker 运行超时 10 s";
+            return null;
+        }
+
+        var text = run.Text;
+        var infraFailure = run.ExitCode is 125 or 126 or 127
+                           || text.Contains("permission denied", StringComparison.OrdinalIgnoreCase)
+                           || text.Contains("cannot connect", StringComparison.OrdinalIgnoreCase)
+                           || text.Contains("error during connect", StringComparison.OrdinalIgnoreCase)
+                           || text.Contains("pull access denied", StringComparison.OrdinalIgnoreCase)
+                           || text.Contains("No such image", StringComparison.OrdinalIgnoreCase)
+                           || text.Contains("is not recognized", StringComparison.OrdinalIgnoreCase);
+        if (infraFailure)
+        {
+            _lastDockerNote = FirstLine(text);
+            return null;
+        }
+
+        return run;
     }
 
     private static async Task<RunResult> TryLocalAsync(string sourceFile)
     {
-        var gcc = FindGcc();
+        var gcc = ProcessRunner.FindGcc() ?? "gcc";
         var workDir = Path.GetDirectoryName(sourceFile)!;
         var exe = Path.Combine(workDir, "main.exe");
 
-        var compile = await RunProcessAsync(gcc, new[] { "-std=c11", "-O2", "-Wall", "main.c", "-o", "main.exe" }, workDir, 10000);
+        var compile = await ProcessRunner.RunAsync(
+            gcc, new[] { "-std=c11", "-O2", "-Wall", "main.c", "-o", "main.exe" },
+            workDir, null, 10000);
         compile.Mode = "local";
         if (compile.ExitCode != 0) return compile;
 
-        var run = await RunProcessAsync(exe, Array.Empty<string>(), workDir, 5000);
+        var run = await ProcessRunner.RunAsync(exe, Array.Empty<string>(), workDir, null, 5000);
         run.Mode = "local";
         return run;
-    }
-
-    private static string FindGcc()
-    {
-        var path = Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
-        foreach (var dir in path.Split(';', StringSplitOptions.RemoveEmptyEntries))
-        {
-            try
-            {
-                var candidate = Path.Combine(dir.Trim('"'), "gcc.exe");
-                if (File.Exists(candidate)) return candidate;
-            }
-            catch { /* 非法 PATH 项，跳过 */ }
-        }
-
-        foreach (var candidate in new[]
-                 {
-                     @"C:\msys64\ucrt64\bin\gcc.exe",
-                     @"C:\msys64\mingw64\bin\gcc.exe",
-                     @"C:\mingw64\bin\gcc.exe",
-                 })
-        {
-            if (File.Exists(candidate)) return candidate;
-        }
-        return "gcc";
-    }
-
-    private static async Task<RunResult> RunProcessAsync(string exe, string[] args, string workDir, int timeoutMs)
-    {
-        var psi = new ProcessStartInfo(exe)
-        {
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            WorkingDirectory = workDir,
-            StandardOutputEncoding = Encoding.UTF8,
-            StandardErrorEncoding = Encoding.UTF8,
-        };
-        foreach (var arg in args) psi.ArgumentList.Add(arg);
-
-        try
-        {
-            using var process = Process.Start(psi)!;
-            var stdoutTask = process.StandardOutput.ReadToEndAsync();
-            var stderrTask = process.StandardError.ReadToEndAsync();
-
-            using var cts = new CancellationTokenSource(timeoutMs);
-            try
-            {
-                await process.WaitForExitAsync(cts.Token);
-            }
-            catch (OperationCanceledException)
-            {
-                try { process.Kill(entireProcessTree: true); } catch { }
-                return new RunResult(124, $"[超时 {timeoutMs} ms]\n", "local") { TimedOut = true };
-            }
-
-            var text = $"{await stdoutTask}\n{await stderrTask}".Trim();
-            if (text.Length > 64 * 1024) text = text[..(64 * 1024)] + "\n[输出已截断 64KB]";
-            return new RunResult(process.ExitCode, text, "local");
-        }
-        catch (Exception ex)
-        {
-            return new RunResult(-1, $"进程启动失败：{ex.Message}", "local");
-        }
     }
 
     private static string Normalize(string text) =>
@@ -589,15 +775,6 @@ public sealed partial class LabPage : Page
             NativeOutputStatus.Text = "本机编辑器 · 未运行";
             ToolbarStatus.Text = "本机编辑器 · gcc";
         }
-    }
-
-    private sealed class RunResult(int exitCode, string text, string mode)
-    {
-        public int ExitCode { get; } = exitCode;
-        public string Text { get; } = text;
-        public string Mode { get; set; } = mode;
-        public bool TimedOut { get; init; }
-        public string? Note { get; set; }
     }
 
     private sealed record Runnable(string Lang, string Code, string ExpectedOutput)

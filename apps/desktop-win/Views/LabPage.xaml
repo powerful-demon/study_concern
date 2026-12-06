@@ -42,7 +42,7 @@
                         </Button.KeyboardAccelerators>
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <FontIcon Glyph="&#xE768;" FontSize="10" Foreground="{StaticResource WhiteBrush}" />
-                            <TextBlock Text="运行" FontSize="12" />
+                            <TextBlock x:Name="RunLabel" Text="运行" FontSize="12" />
                         </StackPanel>
                     </Button>
                     <TextBlock Text="Ctrl+Enter" FontFamily="{StaticResource MonoFont}" FontSize="11"
@@ -53,7 +53,7 @@
                     </Button>
                 </StackPanel>
 
-                <TextBlock x:Name="ToolbarStatus" Text="本地 Docker · 5 s 超时 · 256 MB"
+                <TextBlock x:Name="ToolbarStatus" Text="Docker / 本机 gcc · 5 s 超时 · 64 KB 截断"
                            Style="{StaticResource MonoMetaTextStyle}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                 <Rectangle Height="1" Fill="{StaticResource LineBrush}" VerticalAlignment="Bottom" />
             </Grid>

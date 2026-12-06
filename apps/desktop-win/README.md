@@ -1,7 +1,8 @@
 # apps/desktop-win · 红极客栈 Windows 桌面端
 
-W3 进度：可编译、可启动，左侧导航 5 个入口（今日 / 学习 / 实验室 / 题集 / 我的）；
-今日页读 SQLite 真实数据，学习页按章列 30 关，点进去是关卡阅读器。
+W5 进度：今日 / 学习 / 阅读器 / 实验室 / 题集 / 判题结果 / 我的七个页面可用；
+判题服务（LB-4 固定参数 + 环境体检）已接入，5 道样例题正解全过、错解全拦下（0 误判）。
+Docker 不可用时显式降级本机 gcc，界面写明原因。
 
 ## 技术栈（依据 v0.7 与 M0 实测）
 
@@ -42,6 +43,7 @@ build.cmd
 - [x] W3：30 关学习路径 + 关卡阅读器（正文 / 可运行示例 / 来源折叠区）
 - [x] W3.5：深夜终端界面（自定义标题栏 + 窄导航 + 5 页重排）
 - [x] W4：实验室（Monaco 本地打包 + 运行 + 本机降级）、阅读器→完成闭环
+- [x] W5：判题服务（容器参数 / 超时 / 截断 / 环境体检）、题集与结果页、5 道样例题 0 误判
 
 ## W2：SQLite 与今日页
 
@@ -92,6 +94,24 @@ build.cmd
 
 **冒烟测试新增**：`smoke lab-web level=… 编辑器=web|native …`。WebView2 或本机编辑器任一可用即通过；日志会写清用的是哪条链路。
 
+## W5：判题服务（题集 / 结果页 / 环境体检）
+
+- 判题核心 `Judge/JudgeService.cs`，参数按 LB-4 固定：
+  `--network none --user 65534:65534 --read-only --memory 256m --cpus 1 --pids-limit 64`；
+  单用例 5 s 超时、stdout / stderr 各截断 64 KB。
+- Docker 路径：**一个容器**里编译一次，再按用例顺序 `timeout 5s` 跑（避免每个用例重启容器），宿主读回 `compile.code`、每个用例的 `out/err/code/ms`；`--read-only` 下把 `TMPDIR` 指到可写的 `/work`。
+- Docker 不可用（守护进程 / docker-users 权限 / 镜像未拉 / 容器内写挂载失败 / 缺 timeout）→ 结果 `Note` 明说原因，再降级本机 gcc（LB-5，不静默）。
+- 本机降级与实验室共用 `Judge/ProcessRunner.cs`（同一 `RunResult`、同一 5 s / 64 KB 规则），不会出现「实验室能跑、判题另有一套」。
+- 环境体检 `Judge/JudgeEnvironment.cs`：Docker CLI、`docker info` 守护进程、`whoami /groups` 里的 `docker-users`、`gcc:13` 镜像、本机 gcc 逐项检查；启动后异步写状态栏，「我的」页有卡片和「重新检测」。
+- 5 道样例题 `Data/SeedProblems.cs`：自写题面、每题 5 个用例（含至少 1 个边界）、4 级提示、参考正解/错解。随库迁移写入 `problem` / `problem_test` / `problem_hint`（`setting.seed_problem_version=1`），已有库不删，Submission/Progress 不受影响。
+- 页面链路：题集列表（真实数据）→ 题目详情（题面 / 输入输出格式 / 样例 / 来源）→ 实验室题目模式（复用 `LabPage` 消息桥，按钮变「判题」）→ 判题结果页（通过/失败、首个失败用例、期望 vs 实际、耗时、运行环境、用例明细；「再试一次」带原代码回实验室）。
+- 判题后写 `submission` + `progress_problem`，首次通过 `daily_usage.problems_done+1`；今日页「最近错题」从 W5 起会有数据。
+- 自检 `Judge/JudgeSelfTest.cs`（冒烟自动跑）：5 道题的正解全过、5 份错解全拦下、编译错误识别、5 s 超时、64 KB 截断，最后汇总「误判 0」。
+- 实测（本沙箱）：单次判题 5 个用例约 0.5–0.7 s；自检 12 s（含 5 s 超时用例）；Docker 命名管道 `permission denied`，环境体检显示「Docker 权限不足 · 本机 gcc」。
+- **Docker 路径未在本沙箱验证**：正常桌面需 Docker Desktop 运行、已 `docker pull gcc:13`、账户在 `docker-users` 组（改组后重新登录）。判题结果页「运行环境」应显示 `Docker`；若仍是本机 gcc，看「我的」页哪一项未通过。
+
+**冒烟新增**：`smoke problems-page`、`smoke judge-env`、`smoke judge-selftest`、`smoke problem-page`、`smoke lab-judge`、`smoke judge-result passed/failed`；`smoke.cmd` 除 `SMOKE PASS` 外还会 `findstr` 断言这些判题日志存在。
+
 ## 踩过的坑
 
 - **NavigationViewItem 的 `Icon` 只接受 `Symbol` 枚举里的名字**：`Book`、`Code` 都不存在，XAML 会在运行时抛 `XamlParseException`，编译期不报错。合法例子：`Home`、`Library`、`Keyboard`、`List`、`Contact`。
@@ -103,4 +123,8 @@ build.cmd
 - **`TextBox` 没有 `LineHeight` 属性**：写了 XAML 编译会静默失败（只报 MSB3073，没有行号），删掉就好。
 - **`CoreWebView2Environment.CreateAsync` 在 WinUI 投影里没有 2/3 参重载**：别照 Win32 SDK 的写法抄；用控件默认初始化或环境变量。
 - **含 `wwwroot` 的 Content 会让 PRI 生成器报 qualifier/neutral resource 警告**：不影响运行，WebView2 是从磁盘读文件，不是走 PRI。
-- **受限环境里 Docker 命名管道也会拒绝**：`docker` 命令直接 `permission denied`；实验室会明确显示「Docker 不可用 · 本机 gcc」，这是预期降级，不是 bug。
+- **受限环境里 Docker 命名管道也会拒绝**：`docker` 命令直接 `permission denied`；实验室会明确显示「Docker 不可用 · 本机 gcc」，这是预期降级，不是 bug。W5 的「我的」页同样会显示「权限不足」而不是假装 Docker 就绪。
+- **MSYS2 gcc 冷启动一次编译约 0.5 s**：判题 5 个用例 0.5–0.7 s 正常；冒烟自检要编译 11 次 + 一个 5 s 超时用例，约 12 s，属预期。
+- **Docker 判题脚本依赖镜像里的 coreutils `timeout`**：`gcc:13` 是 Debian 基础镜像，自带；如果换了精简镜像导致 `timeout: not found`，服务会显式降级本机 gcc，不会把 shell 报错当成用户代码错误。
+- **WebView2 初始化失败现在立即降级**：`CoreWebView2Initialized` 报错后不再空等 2 s 轮询；沙箱冒烟从 ~3 s 降到 ~0.4 s。
+- **判题样例题迁移不会动做题记录**：`seed_problem_version` 只刷新题目/用例/提示；换题面版本时 `submission`、`progress_problem` 原样保留。

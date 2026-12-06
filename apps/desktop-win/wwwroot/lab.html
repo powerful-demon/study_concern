@@ -222,7 +222,7 @@ int main(void) {
 
   window.hongjiRun = hongjiRun;
   window.hongjiReset = () => {
-    setCode(DEFAULT_CODE);
+    setCode(initialCode);
     setOutput('已重置为初始代码。', false);
     setStatus([{ text: '就绪' }]);
   };

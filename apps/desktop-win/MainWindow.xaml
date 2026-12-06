@@ -106,7 +106,7 @@
                                Foreground="{StaticResource MutedBrush}" />
                     <Rectangle Width="1" Height="10" Fill="{StaticResource LineStrongBrush}" />
                     <Ellipse x:Name="DockerDot" Width="6" Height="6" Fill="{StaticResource WarnBrush}" />
-                    <TextBlock x:Name="DockerText" Text="Docker 未检测" FontSize="11"
+                    <TextBlock x:Name="DockerText" Text="Docker 检测中…" FontSize="11"
                                Foreground="{StaticResource MutedBrush}" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Center">

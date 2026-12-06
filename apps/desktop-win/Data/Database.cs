@@ -28,6 +28,7 @@ public static class Database
         }
         Seed(conn);
         MigrateContent(conn);
+        MigrateProblems(conn);
         TouchDailyUsage(conn);
     }
 
@@ -316,6 +317,247 @@ public static class Database
         return list;
     }
 
+    // ===== 题集（W5 判题） =====
+
+    public sealed record ProblemListItem(
+        string Id, string Title, string Difficulty, string TopicsJson, string Progress, int CaseCount);
+
+    public sealed record ProblemDetail(
+        string Id, string Title, string Difficulty, string TopicsJson, string StatementMd,
+        string InputFormat, string OutputFormat, string StarterJson, string SourceType,
+        string? OriginUrl, string? OriginNote, string Progress);
+
+    public sealed record ProblemTestInfo(int Order, string Input, string Expected, bool IsEdge);
+
+    public sealed record ProblemHintInfo(int Level, string Text);
+
+    public sealed record ProblemStats(
+        int Total, int Solved, int Original, int Adapted, int Easy, int Medium, int Hard,
+        int CaseCount, int EdgeCaseCount);
+
+    /// <summary>题集列表：只读已发布题目，附当前进度与用例数。</summary>
+    public static List<ProblemListItem> GetProblems()
+    {
+        var list = new List<ProblemListItem>();
+        using var conn = Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            SELECT p.id, p.title, p.difficulty, p.topics_json,
+                   COALESCE(pp.status, 'new') AS progress,
+                   (SELECT COUNT(*) FROM problem_test t WHERE t.problem_id = p.id) AS cases
+            FROM problem p
+            LEFT JOIN progress_problem pp ON pp.problem_id = p.id AND pp.user_id = $u
+            WHERE p.status = 'published'
+            ORDER BY p.rowid
+            """;
+        cmd.Parameters.AddWithValue("$u", DefaultUserId);
+        using var r = cmd.ExecuteReader();
+        while (r.Read())
+        {
+            list.Add(new ProblemListItem(
+                r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetString(4), r.GetInt32(5)));
+        }
+        return list;
+    }
+
+    public static ProblemDetail? GetProblemDetail(string problemId)
+    {
+        using var conn = Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            SELECT p.id, p.title, p.difficulty, p.topics_json, p.statement_md,
+                   p.input_format, p.output_format, p.starter_json, p.source_type,
+                   p.origin_url, p.origin_note, COALESCE(pp.status, 'new') AS progress
+            FROM problem p
+            LEFT JOIN progress_problem pp ON pp.problem_id = p.id AND pp.user_id = $u
+            WHERE p.id = $id AND p.status = 'published'
+            """;
+        cmd.Parameters.AddWithValue("$u", DefaultUserId);
+        cmd.Parameters.AddWithValue("$id", problemId);
+        using var r = cmd.ExecuteReader();
+        if (!r.Read()) return null;
+        return new ProblemDetail(
+            r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetString(4),
+            r.GetString(5), r.GetString(6), r.GetString(7), r.GetString(8),
+            r.IsDBNull(9) ? null : r.GetString(9),
+            r.IsDBNull(10) ? null : r.GetString(10),
+            r.GetString(11));
+    }
+
+    public static List<ProblemTestInfo> GetProblemTests(string problemId)
+    {
+        var list = new List<ProblemTestInfo>();
+        using var conn = Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            SELECT sort_order, input, expected, is_edge
+            FROM problem_test
+            WHERE problem_id = $id
+            ORDER BY sort_order, id
+            """;
+        cmd.Parameters.AddWithValue("$id", problemId);
+        using var r = cmd.ExecuteReader();
+        while (r.Read())
+        {
+            list.Add(new ProblemTestInfo(r.GetInt32(0), r.GetString(1), r.GetString(2), r.GetInt32(3) != 0));
+        }
+        return list;
+    }
+
+    public static List<ProblemHintInfo> GetProblemHints(string problemId)
+    {
+        var list = new List<ProblemHintInfo>();
+        using var conn = Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT level, text FROM problem_hint WHERE problem_id = $id ORDER BY level";
+        cmd.Parameters.AddWithValue("$id", problemId);
+        using var r = cmd.ExecuteReader();
+        while (r.Read()) list.Add(new ProblemHintInfo(r.GetInt32(0), r.GetString(1)));
+        return list;
+    }
+
+    public static ProblemStats GetProblemStats()
+    {
+        using var conn = Open();
+
+        int Scalar(string sql)
+        {
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = sql;
+            cmd.Parameters.AddWithValue("$u", DefaultUserId);
+            return Convert.ToInt32(cmd.ExecuteScalar());
+        }
+
+        int ScalarNoUser(string sql)
+        {
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = sql;
+            return Convert.ToInt32(cmd.ExecuteScalar());
+        }
+
+        return new ProblemStats(
+            Total: ScalarNoUser("SELECT COUNT(*) FROM problem WHERE status = 'published'"),
+            Solved: Scalar("""
+                SELECT COUNT(*) FROM progress_problem pp
+                JOIN problem p ON p.id = pp.problem_id
+                WHERE pp.user_id = $u AND pp.status = 'solved' AND p.status = 'published'
+                """),
+            Original: ScalarNoUser("SELECT COUNT(*) FROM problem WHERE status = 'published' AND source_type = 'original'"),
+            Adapted: ScalarNoUser("SELECT COUNT(*) FROM problem WHERE status = 'published' AND source_type = 'adapted'"),
+            Easy: ScalarNoUser("SELECT COUNT(*) FROM problem WHERE status = 'published' AND difficulty = 'easy'"),
+            Medium: ScalarNoUser("SELECT COUNT(*) FROM problem WHERE status = 'published' AND difficulty = 'medium'"),
+            Hard: ScalarNoUser("SELECT COUNT(*) FROM problem WHERE status = 'published' AND difficulty = 'hard'"),
+            CaseCount: ScalarNoUser("""
+                SELECT COUNT(*) FROM problem_test t
+                JOIN problem p ON p.id = t.problem_id WHERE p.status = 'published'
+                """),
+            EdgeCaseCount: ScalarNoUser("""
+                SELECT COUNT(*) FROM problem_test t
+                JOIN problem p ON p.id = t.problem_id
+                WHERE p.status = 'published' AND t.is_edge = 1
+                """));
+    }
+
+    public static string GetProblemProgress(string problemId)
+    {
+        using var conn = Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT status FROM progress_problem WHERE user_id = $u AND problem_id = $id";
+        cmd.Parameters.AddWithValue("$u", DefaultUserId);
+        cmd.Parameters.AddWithValue("$id", problemId);
+        return cmd.ExecuteScalar()?.ToString() ?? "new";
+    }
+
+    /// <summary>写一次提交记录（结果页关掉后，「最近错题」还查得到）。</summary>
+    public static long SaveSubmission(
+        string problemId, string lang, string code, string status, int? failedCase, long durationMs)
+    {
+        using var conn = Open();
+        using (var cmd = conn.CreateCommand())
+        {
+            cmd.CommandText = """
+                INSERT INTO submission (user_id, problem_id, lang, code, status, failed_case, duration_ms, created_at)
+                VALUES ($u, $p, $l, $c, $s, $f, $d, $now)
+                """;
+            cmd.Parameters.AddWithValue("$u", DefaultUserId);
+            cmd.Parameters.AddWithValue("$p", problemId);
+            cmd.Parameters.AddWithValue("$l", lang);
+            cmd.Parameters.AddWithValue("$c", code);
+            cmd.Parameters.AddWithValue("$s", status);
+            cmd.Parameters.AddWithValue("$f", (object?)failedCase ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("$d", durationMs);
+            cmd.Parameters.AddWithValue("$now", DateTime.UtcNow.ToString("O"));
+            cmd.ExecuteNonQuery();
+        }
+
+        using var idCmd = conn.CreateCommand();
+        idCmd.CommandText = "SELECT last_insert_rowid()";
+        return Convert.ToInt64(idCmd.ExecuteScalar());
+    }
+
+    /// <summary>记录一次做题尝试；首次通过时 daily_usage.problems_done +1（PB-7）。</summary>
+    public static void RecordProblemAttempt(string problemId, string resultStatus)
+    {
+        var wasSolved = GetProblemProgress(problemId) == "solved";
+        var passed = resultStatus == "passed";
+        var status = passed ? "solved" : "attempted";
+        var now = DateTime.UtcNow.ToString("O");
+
+        using var conn = Open();
+        using (var cmd = conn.CreateCommand())
+        {
+            cmd.CommandText = """
+                INSERT INTO progress_problem (user_id, problem_id, status, attempts, last_result, last_at)
+                VALUES ($u, $p, $status, 1, $res, $now)
+                ON CONFLICT(user_id, problem_id) DO UPDATE SET
+                  attempts = progress_problem.attempts + 1,
+                  last_result = $res,
+                  last_at = $now,
+                  status = CASE WHEN progress_problem.status = 'solved' THEN 'solved' ELSE $status END
+                """;
+            cmd.Parameters.AddWithValue("$u", DefaultUserId);
+            cmd.Parameters.AddWithValue("$p", problemId);
+            cmd.Parameters.AddWithValue("$status", status);
+            cmd.Parameters.AddWithValue("$res", resultStatus);
+            cmd.Parameters.AddWithValue("$now", now);
+            cmd.ExecuteNonQuery();
+        }
+
+        if (passed && !wasSolved)
+        {
+            using var bump = conn.CreateCommand();
+            bump.CommandText = """
+                UPDATE daily_usage SET problems_done = problems_done + 1
+                WHERE user_id = $u AND day = $day
+                """;
+            bump.Parameters.AddWithValue("$u", DefaultUserId);
+            bump.Parameters.AddWithValue("$day", DateTime.Now.ToString("yyyy-MM-dd"));
+            bump.ExecuteNonQuery();
+        }
+    }
+
+    /// <summary>已解决题目数（状态栏 / 题集统计）。</summary>
+    public static int GetSolvedProblemCount()
+    {
+        using var conn = Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            SELECT COUNT(*) FROM progress_problem pp
+            JOIN problem p ON p.id = pp.problem_id
+            WHERE pp.user_id = $u AND pp.status = 'solved' AND p.status = 'published'
+            """;
+        cmd.Parameters.AddWithValue("$u", DefaultUserId);
+        return Convert.ToInt32(cmd.ExecuteScalar());
+    }
+
+    public static int GetProblemCount()
+    {
+        using var conn = Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT COUNT(*) FROM problem WHERE status = 'published'";
+        return Convert.ToInt32(cmd.ExecuteScalar());
+    }
+
     private static void TouchDailyUsage(SqliteConnection conn)
     {
         var day = DateTime.Now.ToString("yyyy-MM-dd");
@@ -408,6 +650,82 @@ public static class Database
         SetSetting(conn, tx, "seed_content_version", SeedContent.Version.ToString());
         tx.Commit();
         Logging.Write("run.log", $"种子内容已升级到 v{SeedContent.Version}: 演示关 {demoCount} / 占位 {levels.Count - demoCount}");
+    }
+
+    /// <summary>
+    /// W5 样例题迁移：按 setting.seed_problem_version 判断是否需要写入/刷新。
+    /// 只刷新题目、用例、提示；submission 与 progress_problem 不动（做题记录不能丢）。
+    /// </summary>
+    private static void MigrateProblems(SqliteConnection conn)
+    {
+        var current = GetSettingInt(conn, "seed_problem_version");
+        if (current >= SeedProblems.Version) return;
+
+        var now = DateTime.UtcNow.ToString("O");
+        using var tx = conn.BeginTransaction();
+
+        void Exec(string sql, params (string Key, object Value)[] ps)
+        {
+            using var cmd = conn.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = sql;
+            foreach (var (k, v) in ps) cmd.Parameters.AddWithValue(k, v);
+            cmd.ExecuteNonQuery();
+        }
+
+        var testCount = 0;
+        foreach (var sample in SeedProblems.Samples)
+        {
+            Exec("""
+                INSERT INTO problem (id, title, difficulty, topics_json, statement_md, input_format, output_format,
+                                     starter_json, source_type, origin_url, origin_note, status, created_at, updated_at)
+                VALUES ($id, $title, $difficulty, $topics, $statement, $input, $output,
+                        $starter, 'original', NULL, NULL, 'published', $now, $now)
+                ON CONFLICT(id) DO UPDATE SET
+                  title = excluded.title,
+                  difficulty = excluded.difficulty,
+                  topics_json = excluded.topics_json,
+                  statement_md = excluded.statement_md,
+                  input_format = excluded.input_format,
+                  output_format = excluded.output_format,
+                  starter_json = excluded.starter_json,
+                  source_type = excluded.source_type,
+                  status = 'published',
+                  updated_at = excluded.updated_at
+                """,
+                ("$id", sample.Id), ("$title", sample.Title), ("$difficulty", sample.Difficulty),
+                ("$topics", SeedProblems.TopicsJson(sample)), ("$statement", sample.StatementMd),
+                ("$input", sample.InputFormat), ("$output", sample.OutputFormat),
+                ("$starter", SeedProblems.StarterJson(sample)), ("$now", now));
+
+            Exec("DELETE FROM problem_test WHERE problem_id = $id", ("$id", sample.Id));
+            for (var i = 0; i < sample.Tests.Length; i++)
+            {
+                var test = sample.Tests[i];
+                Exec("""
+                    INSERT INTO problem_test (problem_id, input, expected, is_edge, sort_order)
+                    VALUES ($id, $input, $expected, $edge, $order)
+                    """,
+                    ("$id", sample.Id), ("$input", test.Input), ("$expected", test.Expected),
+                    ("$edge", test.IsEdge ? 1 : 0), ("$order", i + 1));
+                testCount++;
+            }
+
+            Exec("DELETE FROM problem_hint WHERE problem_id = $id", ("$id", sample.Id));
+            for (var i = 0; i < sample.Hints.Length && i < 4; i++)
+            {
+                Exec("""
+                    INSERT INTO problem_hint (problem_id, level, text)
+                    VALUES ($id, $level, $text)
+                    """,
+                    ("$id", sample.Id), ("$level", i + 1), ("$text", sample.Hints[i]));
+            }
+        }
+
+        SetSetting(conn, tx, "seed_problem_version", SeedProblems.Version.ToString());
+        tx.Commit();
+        Logging.Write("run.log",
+            $"判题样例题已写入 v{SeedProblems.Version}: {SeedProblems.Samples.Length} 题 / {testCount} 用例");
     }
 
     private static int GetSettingInt(SqliteConnection conn, string key)

@@ -51,10 +51,24 @@
 
                 <Grid Padding="0,14">
                     <TextBlock Text="Docker 环境体检" FontSize="13" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" />
-                    <TextBlock Text="W5 接入" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                    <TextBlock x:Name="EnvSummary" Text="检测中…" FontFamily="{StaticResource MonoFont}" FontSize="11"
                                Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                 </Grid>
-                <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" />
+                <StackPanel x:Name="EnvChecksHost" Spacing="0" />
+                <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="0,12,0,12">
+                    <StackPanel Spacing="8">
+                        <TextBlock x:Name="EnvNote" TextWrapping="Wrap" FontSize="11" LineHeight="19"
+                                   Foreground="{StaticResource MutedBrush}"
+                                   Text="判题优先 Docker（LB-4 固定参数）；不可用时显式提示并降级本机 gcc（LB-5）。这里只报告实际情况，不改参数。" />
+                        <Button x:Name="RefreshEnvButton" Style="{StaticResource GhostButtonStyle}" Height="28" Padding="12,0"
+                                HorizontalAlignment="Left" Click="RefreshEnvButton_Click">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE72C;" FontSize="11" Foreground="{StaticResource MutedBrush}" />
+                                <TextBlock Text="重新检测" FontSize="11" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
 
                 <Grid Padding="0,14">
                     <TextBlock Text="模型配置（内容管线）" FontSize="13" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" />
