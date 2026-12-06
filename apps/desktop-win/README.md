@@ -262,7 +262,7 @@ build.cmd
 - **内置 Node 库**：`installer\node-libs\`（package.json + lock，`npm ci`）安装 express 5.3.0 / lodash 4.18.1 / zod 4.6.7 / react 19.3.1 / react-dom 19.3.1 / vue 3.5.47 / @vue/server-renderer 3.5.47 / typescript 5.9.3，**56.6 MB / 3,284 文件**（gitignored），构建时复制到 `app\node\node_modules`；`Judge/NodeRunner.cs` 设 `NODE_PATH` 指向它。TypeScript 固定 5.9.3（TS 7 的 npm 包没有 `transpileModule`）。
 - **冒烟新增**：`course-levels total=60 passed=60 failed=0 c=20 py=20 js=20`、`learn-page 3章/60关`、`course-page blocks=73 tables=3 callouts=3 images=2/2 failed=0`；`smoke.cmd` 增加对应 findstr 断言；lab 等待从 48 次提到 96 次，避免长文渲染后导航超时。
 - **本沙箱实测**：
-  - 开发冒烟：`course-levels … ms=17740`、`course-page blocks=73 tables=3 callouts=3 images=2/2 failed=0`、`SMOKE PASS`（21:58:31）；
+  - 开发冒烟：`course-levels … ms=20331`、`course-page blocks=73 tables=3 callouts=3 images=2/2 failed=0`、`SMOKE PASS`（22:03:53）；
   - 安装包：`HongJiInn-Setup-v0.8.0.exe` **186.5 MB（195,597,824 字节）**，SHA256 `F5D5750CFFE6617CE9B2A5B3D5DC87A18A346B6096F73E1937687711784AA417`；payload 11,632 文件；干净静默安装 11,632 文件 / 534 MB；首启库 1,253,376 字节（60 长课 + 60 题 + 300 用例 + 240 提示，drafts/progress 0）；
   - 安装后冒烟：`course-levels … ms=24423`、`course-page images=2/2`、`python-selftest 15/15 ms=119389`（冷缓存）、`js-selftest 15/15`、`python-levels` / `node-levels` 15/15、`SMOKE PASS`（21:59:43）；
   - 卸载：`uninstall.cmd` 退出码 0，程序目录删除，`hongji.db` 保留。
