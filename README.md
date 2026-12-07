@@ -106,7 +106,7 @@ start.cmd        :: 本机 http://localhost:4173，同时打印手机可用的�
 
 ```cmd
 cd apps\mobile-android-apk
-build.cmd        :: 产物 dist\HongJiInn-Mobile-v0.10.1.apk，随安装包离线读取
+build.cmd        :: 产物 dist\HongJiInn-Mobile-v0.10.2.apk，随安装包离线读取
 ```
 
 内容工作台（W6，开发用，需要 Node.js 22.5+）：
@@ -156,7 +156,7 @@ m0\a1-juejin-collector\README.md   :: 掘金可得性结论与脚本
 - v0.8 课程：[docs/v0.8-课程重建.md](docs/v0.8-课程重建.md)；3 章 60 关长课（`v8.c.01`–`v8.js.20`）、正文 53.4 万字、77 幅原创 PNG、旧 60 短关退役保留；内置库与迁移细节见该文档
 - W13 / W14 的 [Python 15 关](docs/Python-15关15题.md) / [JavaScript 15 关](docs/JavaScript-15关15题.md) 文档为**历史**：对应关卡已 `retired`，当前学习路径以 v0.8 长课为准
 - W12 设置页：导出写到 `%LOCALAPPDATA%\HongJiInn\export\hongji-*.md`；清空进度只删 `progress_*` / `submission` / `daily_usage`，60 关长课与 60 题内容保留；统计开关存 `setting.stats_enabled`
-- 手机端（v0.10 阶段）：`apps/mobile-web/`，`start.cmd` 起本机静态服务器；12 章 236 关 + 13 本 244 章 + 60 题只读，进度存 localStorage；PWA 安装与离线缓存在 `localhost` / HTTPS 生效，局域网 HTTP 下可阅读但浏览器不注册 SW；另可 `apps/mobile-android-apk/build.cmd` 打包成 7.1 MB 的 WebView APK（v0.10.1，debug 签名，侧载即用，无需服务器/HTTPS；同一签名 + versionCode 递增可覆盖升级并保留进度；已为旧版 System WebView 做 JS/CSS/原生三层兼容硬化，页面仍要求 Chrome 49+）；详见 [手机客户端](docs/手机客户端.md)
+- 手机端（v0.10 阶段）：`apps/mobile-web/`，`start.cmd` 起本机静态服务器；12 章 236 关 + 13 本 244 章 + 60 题只读，进度存 localStorage；PWA 安装与离线缓存在 `localhost` / HTTPS 生效，局域网 HTTP 下可阅读但浏览器不注册 SW；另可 `apps/mobile-android-apk/build.cmd` 打包成 7.4 MB 的 WebView APK（v0.10.2，debug 签名，侧载即用，无需服务器/HTTPS；同一签名 + versionCode 递增可覆盖升级并保留进度；已修复 Android 11+ 的 `resources.arsc` -124 安装失败，并为旧版 System WebView 做 JS/CSS/原生三层兼容硬化，页面仍要求 Chrome 49+）；详见 [手机客户端](docs/手机客户端.md)
 - v0.9.1 安装包产物：`apps\desktop-win\installer\dist\HongJiInn-Setup-v0.9.1.exe`（189.4 MB / 198,642,176 字节，SHA256 `9F7E481E…`，gitignored，`installer\build-setup.cmd` 可复现；首启库 12 章 236 关 / 60 题 / 300 用例 / 240 提示 / 0 进度 + 知识库 13 本 / 244 章；装后冒烟 `SMOKE PASS`）
 
 ## W9 题库（30 题）明细
