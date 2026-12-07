@@ -15,7 +15,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="红极客栈">
   <link rel="stylesheet" href="tokens.css?v=2">
-  <link rel="stylesheet" href="app.css?v=4">
+  <link rel="stylesheet" href="app.css?v=5">
 </head>
 <body>
   <svg class="sprite" aria-hidden="true" focusable="false">
@@ -100,7 +100,7 @@
     <header class="topbar" id="topbar">
       <div class="topbar-main">
         <button class="iconbtn topbar-back" id="back-btn" type="button" aria-label="返回" hidden>
-          <svg class="i" aria-hidden="true"><use href="#i-arrow-left"></use></svg>
+          <svg class="i" aria-hidden="true"><use href="#i-arrow-left" xlink:href="#i-arrow-left"></use></svg>
         </button>
         <div class="topbar-titles">
           <p class="eyebrow" id="eyebrow">红极客栈 · 手机版</p>
@@ -130,19 +130,19 @@
 
     <nav class="tabbar" id="tabbar" aria-label="主导航">
       <a class="tab" href="#/today" data-tab="today">
-        <svg class="i" aria-hidden="true"><use href="#i-sun"></use></svg>
+        <svg class="i" aria-hidden="true"><use href="#i-sun" xlink:href="#i-sun"></use></svg>
         <span>今日</span>
       </a>
       <a class="tab" href="#/learn" data-tab="learn">
-        <svg class="i" aria-hidden="true"><use href="#i-book"></use></svg>
+        <svg class="i" aria-hidden="true"><use href="#i-book" xlink:href="#i-book"></use></svg>
         <span>学习</span>
       </a>
       <a class="tab" href="#/kb" data-tab="kb">
-        <svg class="i" aria-hidden="true"><use href="#i-library"></use></svg>
+        <svg class="i" aria-hidden="true"><use href="#i-library" xlink:href="#i-library"></use></svg>
         <span>知识库</span>
       </a>
       <a class="tab" href="#/me" data-tab="me">
-        <svg class="i" aria-hidden="true"><use href="#i-user"></use></svg>
+        <svg class="i" aria-hidden="true"><use href="#i-user" xlink:href="#i-user"></use></svg>
         <span>我的</span>
       </a>
     </nav>
@@ -156,7 +156,7 @@
       <div class="sheet-head">
         <h2 id="sheet-title">确认</h2>
         <button class="iconbtn" type="button" data-sheet-close aria-label="关闭">
-          <svg class="i" aria-hidden="true"><use href="#i-close"></use></svg>
+          <svg class="i" aria-hidden="true"><use href="#i-close" xlink:href="#i-close"></use></svg>
         </button>
       </div>
       <p class="sheet-text" id="sheet-text"></p>
@@ -165,6 +165,6 @@
   </div>
 
   <script src="markdown.js?v=2" defer></script>
-  <script src="app.js?v=10" defer></script>
+  <script src="app.js?v=11" defer></script>
 </body>
 </html>

@@ -83,7 +83,7 @@ node server.mjs --port 4173
 ## 离线与 PWA
 
 - `manifest.webmanifest`：名称、主题色、192/512/180 图标、`standalone`、竖屏；全部相对路径。
-- `sw.js`（当前 `VERSION = hongji-mobile-v1.3.0`）：
+- `sw.js`（当前 `VERSION = hongji-mobile-v1.4.0`）：
   - 安装时预缓存外壳 + 4 个索引 + 离线清单；
   - 关卡正文、知识库 Markdown、课程图在**第一次访问时**缓存，之后缓存优先、断网可读；
   - 页面导航网络优先、断网回退入口页；
@@ -152,7 +152,8 @@ apps/mobile-web/
 
 - **WebView 壳 + 全部资源内置**，不需要电脑服务器 / HTTPS，飞机模式可读；约 7.1 MB，debug 签名可侧载。
 - 壳模式注入 `window.__HJ_SHELL__`：关闭 Service Worker 注册、PWA 安装和「下载离线内容」入口，「我的」页显示「APK 内置离线」；`shell.css` 把 iPhone 的 54/34px 安全区改为 0，状态栏由 Activity 处理。
-- 构建（需要 JDK 17 + Android SDK 34）：`cd apps\mobile-android-apk && build.cmd`，产物在 `dist\HongJiInn-Mobile-v0.10.0.apk`。
+- 旧版 System WebView：JS 补 `Array#find/findIndex/includes` 与手写 query parser，CSS 为 Grid / flex gap / inset 加 `@supports` 降级；Chrome < 49（不支持 CSS 变量）由 APK 原生层提示更新。
+- 构建（需要 JDK 17 + Android SDK 34）：`cd apps\mobile-android-apk && build.cmd`，产物在 `dist\HongJiInn-Mobile-v0.10.1.apk`。
 
 ## 验证记录
 

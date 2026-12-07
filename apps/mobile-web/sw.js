@@ -3,7 +3,7 @@
    更新方式：改 VERSION 后重新访问，新 SW 会接管。 */
 'use strict';
 
-var VERSION = 'hongji-mobile-v1.3.0';
+var VERSION = 'hongji-mobile-v1.4.0';
 var CORE = [
   './',
   './index.html',

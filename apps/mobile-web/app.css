@@ -62,7 +62,10 @@ img { max-width: 100%; }
 
 .topbar {
   position: fixed;
-  inset: 0 0 auto 0;
+  top: 0;
+  right: 0;
+  bottom: auto;
+  left: 0;
   z-index: 20;
   padding-top: var(--safe-top);
   background: var(--bg-bar);
@@ -445,7 +448,10 @@ body[data-chrome="reader"] .tabbar { display: none; }
 .hero::before {
   content: "";
   position: absolute;
-  inset: 14px auto 14px 0;
+  top: 14px;
+  right: auto;
+  bottom: 14px;
+  left: 0;
   width: 2px;
   background: linear-gradient(var(--accent), transparent);
 }
@@ -1446,13 +1452,23 @@ body[data-chrome="reader"] .toast { bottom: calc(88px + var(--safe-bottom) + 12p
 
 .sheet {
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   z-index: 60;
   display: grid;
   align-items: end;
 }
 .sheet[hidden] { display: none; }
-.sheet-backdrop { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.62); }
+.sheet-backdrop {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: rgba(0, 0, 0, 0.62);
+}
 .sheet-panel {
   position: relative;
   margin: 0 var(--sp-2) calc(var(--sp-2) + var(--safe-bottom));
@@ -1490,4 +1506,97 @@ details:not([open]) > *:not(summary) { display: none; }
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* ---------- 旧版 WebView 降级 ----------
+   Android 6/7 上未更新的 System WebView 常见 Chrome 49–86：没有 CSS Grid
+   （<57）、flex gap（<84）和 inset 简写（<87）。这里用 @supports 按能力退回
+   flex 与外边距，保证底栏不竖排、弹层不跑到页面外。Chrome < 49 连 CSS 变量
+   都不支持，由 APK 原生层提示更新 Android System WebView，不在 CSS 里硬撑。 */
+
+@supports not (display: grid) {
+  .tabbar { display: flex; }
+  .tabbar .tab { flex: 1 1 0; }
+
+  .iconbtn,
+  .boot-seal,
+  .wrong-mark,
+  .book-mark,
+  .seal {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .stats { display: flex; }
+  .stats .stat { flex: 1 1 0; }
+
+  .stat-grid { display: flex; flex-wrap: wrap; }
+  .stat-grid .stat-cell { flex: 0 0 50%; }
+
+  .navpair { display: flex; align-items: stretch; }
+  .navpair > a,
+  .navpair > .empty-slot { flex: 1 1 0; min-width: 0; }
+
+  .sheet {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-end;
+  }
+  .sheet-panel { width: auto; }
+}
+
+/* 注意：Chrome 66–83 的 @supports (gap: 1px) 会因 grid 支持 gap 而为真，
+   但 flex gap 仍不支持。这里的降级主要覆盖 Chrome 49–65；66–83 只少一点
+   行内间距，不影响布局与操作。 */
+@supports not (gap: 1px) {
+  .topbar-main > * + * { margin-left: var(--sp-2); }
+
+  .btn .i { margin-right: var(--sp-2); }
+  .btn-text .i { margin-left: var(--sp-1); }
+  .section-link .i { margin-left: var(--sp-1); }
+
+  .row > * + * { margin-left: var(--sp-3); }
+  .row-sub > * { margin: 0 var(--sp-2) var(--sp-1) 0; }
+
+  .hero-label > * + * { margin-left: var(--sp-2); }
+  .hero-meta > * { margin: 0 10px 6px 0; }
+  .hero-actions > * + * { margin-left: var(--sp-3); }
+
+  .summary-chips > * { margin: 0 var(--sp-1) var(--sp-1) 0; }
+
+  .chapter-head > * + * { margin-left: var(--sp-3); }
+  .chapter-sub > * { margin: 0 var(--sp-2) var(--sp-1) 0; }
+  .level-row > * + * { margin-left: 10px; }
+
+  .cats > * + * { margin-left: var(--sp-2); }
+
+  .book-head > * + * { margin-left: var(--sp-3); }
+  .kb-ch-head > * + * { margin-left: var(--sp-2); }
+  .kb-ch-toggle .i { margin-left: 3px; }
+  .kb-h2-list a > * + * { margin-left: var(--sp-2); }
+
+  .reader-meta > * { margin: 0 6px 6px 0; }
+  .read-note-title .i { margin-right: var(--sp-2); }
+  .code-details > summary .i { margin-right: var(--sp-2); }
+  .outline-head .i { margin-right: var(--sp-2); }
+  .outline-list .idx { margin-right: var(--sp-2); }
+  .reader-foot > * + * { margin-top: var(--sp-2); }
+  .navpair a > * + * { margin-top: 3px; }
+  .navpair > * + * { margin-left: var(--sp-2); }
+
+  .callout-title::before { margin-right: var(--sp-2); }
+
+  .problem-row > * + * { margin-left: var(--sp-3); }
+  .problem-meta > * { margin: 0 var(--sp-2) var(--sp-1) 0; }
+
+  .identity > * + * { margin-left: var(--sp-4); }
+  .list-item > * + * { margin-left: var(--sp-3); }
+
+  .hint summary .lvl { margin-right: var(--sp-2); }
+
+  .sheet-actions > * + * { margin-left: var(--sp-2); }
+
+  .tab > * + * { margin-top: 3px; }
 }

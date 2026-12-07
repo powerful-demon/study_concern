@@ -2,7 +2,8 @@
 
 把 [`apps/mobile-web`](../mobile-web/README.md) 的离线 PWA 原样包进一个最小 Android WebView 壳，产出**无需服务器、断网可读**的 APK。
 
-- 包名：`com.hongjiinn.app`；版本：`0.10.0`（versionCode 1）；minSdk 23 / targetSdk 34。
+- 包名：`com.hongjiinn.app`；版本：`0.10.1`（versionCode 2）；minSdk 23 / targetSdk 34。
+- 兼容：Android System WebView **Chrome 49+**（页面用 CSS 变量）；49–86 有 Grid/flex gap/inset 的 CSS 降级，44–48 有 JS 垫片，低于 49 由原生层提示更新。
 - 不引 AndroidX / Compose / Gradle / Capacitor；只用 Android 框架 API + SDK build-tools 构建。
 - 资源全部在 `app/src/main/assets/www`，运行时由 `shouldInterceptRequest` 从内存/资产读，不访问网络。
 - 页面按 `https://appassets.androidplatform.net/` 同源处理，`fetch`、`localStorage`、相对路径都正常。
@@ -68,7 +69,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1
 产物：
 
 ```text
-apps/mobile-android-apk/dist/HongJiInn-Mobile-v0.10.0.apk
+apps/mobile-android-apk/dist/HongJiInn-Mobile-v0.10.1.apk
 ```
 
 APK 使用本机 debug keystore（`.tools/android-build/debug.keystore`，口令 `android`）签名，可直接侧载。
@@ -89,22 +90,47 @@ APK 使用本机 debug keystore（`.tools/android-build/debug.keystore`，口令
 - 返回键先走 WebView 历史，再退出应用；外链（题解原题等）交给系统浏览器。
 - 应用只有 `INTERNET` 权限，供 WebView 加载虚拟 https 域名；实际不发起网络请求。文件访问、内容访问均关闭。
 
+## 兼容性（v0.10.1）
+
+旧版 Android / System WebView 的兼容性硬化分三层：
+
+1. **JS（Chrome 44–48）**：`app.js` 顶部补 `Array#find / findIndex / includes`、`String#includes`、
+   `Element#closest`；启动时的 `new URLSearchParams(location.search)` 换成手写 `queryParam()`，
+   否则 Android 6 初始 WebView（Chrome 44）会在启动阶段抛错停住。SVG `<use>` 同时写
+   `href` 与 `xlink:href`，兼容 Chrome < 50。
+2. **CSS（Chrome 49–86）**：`inset` 简写全部展开为 `top/right/bottom/left`（<87）；
+   `@supports not (display: grid)` 给底栏 / 统计 / 相邻导航 / 弹层 / 图标居中加 flex 降级（<57）；
+   `@supports not (gap: 1px)` 给主要 flex 行加 margin 间距（真正不支持 gap 的 49–65）；
+   `100vh` 之后保留 `100dvh` 覆盖。Chrome 66–83 的 `@supports (gap)` 会因 Grid 支持而为真，
+   这类内核只会少一点行内间距，不影响布局与点击。
+3. **原生**：WebView 创建失败（被停用 / 厂商 ROM 缺 WebView）时显示深色原生说明，不闪退；
+   UA 里 `Chrome/<49` 时提示更新 Android System WebView，并提供「仍然打开」；
+   API 26+ 处理 `onRenderProcessGone`（渲染进程被回收时给重载入口）；API 30+ 显式
+   `setDecorFitsSystemWindows(true)`，避免新系统 edge-to-edge 压住顶栏。
+
+**边界**：Chrome < 49 不支持 CSS 变量，无法靠样式降级修好，只能提示更新 WebView 或提高
+minSdk；本次仍保持 minSdk 23。没有真机 / 模拟器，以上均为静态与模拟验证。
+
 ## 验证边界
 
 - 本机**没有 Android 设备 / 模拟器**，只能做静态校验：`apksigner verify`、`aapt2 dump badging`、检查 `assets/www` 文件数与内容、`d8` 产物。
 - 首次安装后请重点看：桌面图标与名称、四 Tab 是否正常、关卡/知识库正文与图片、标记已读、返回键、横竖屏、长按选择、外部链接。
-- Android System WebView 版本会影响 CSS 支持；已加 `100vh` 兜底与实色固定栏，极老 WebView 仍可能出现视觉差异。
+- 已在桌面 Chromium 里用「删除 `find` / `findIndex` / `includes` / `URLSearchParams`」的模拟页跑通首屏，
+  但这不是 Android 6 WebView 真机；极老内核仍可能有视觉差异。
+- 如果仍遇到不兼容：请提供手机型号、Android 版本、设置 → 应用 → Android System WebView 的版本、
+  具体现象（白屏 / 闪退 / 排版错乱 / 安装失败）与截图。
 - 无代码运行 / 判题；APK 与 Web 版共享同一份只读内容。
 
 ## 已构建产物（本机）
 
 ```text
-apps/mobile-android-apk/dist/HongJiInn-Mobile-v0.10.0.apk
-大小：7,448,250 字节（7.10 MB）
-SHA256：38D10988C576FE70986A680696DA58210966F4E8AF2BBF6A65E4E93AD43143CC
+apps/mobile-android-apk/dist/HongJiInn-Mobile-v0.10.1.apk
+大小：7,456,442 字节（7.11 MB）
+SHA256：215DED2955742F8B0A7EF4D453F1915598A2C002AE0F33EE4EC5EA71710FC11F
 签名：debug keystore，v1 + v2 + v3 通过
 证书 SHA-256：6b887bc0e3b3999d0d162df7f515d235d7073456fcd0480105d1c2b9da92843f
 zip：583 个条目 / 572 个 assets / 0 个反斜杠路径
+dex：含 MainActivity / ShellClient / ShellClient26
 ```
 
 工具链：Microsoft OpenJDK 17.0.21.1；Android platform 34（`android.jar` 25.2 MB）+ build-tools 34.0.0；

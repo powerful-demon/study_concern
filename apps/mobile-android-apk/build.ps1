@@ -11,7 +11,7 @@ $buildTools = Join-Path $sdk 'build-tools\34.0.0'
 $androidJar = Join-Path $sdk 'platforms\android-34\android.jar'
 $build = Join-Path $project 'build'
 $dist = Join-Path $project 'dist'
-$outApk = Join-Path $dist 'HongJiInn-Mobile-v0.10.0.apk'
+$outApk = Join-Path $dist 'HongJiInn-Mobile-v0.10.1.apk'
 $keystore = Join-Path $toolRoot 'debug.keystore'
 
 function Require-Path($path, $what) {

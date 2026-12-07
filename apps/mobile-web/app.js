@@ -4,6 +4,87 @@
 (function () {
   'use strict';
 
+  /* ---------- 旧版 Android WebView 兼容垫片 ----------
+     minSdk 23 的 Android 6 初始 WebView 是 Chrome 44：没有 Array#find /
+     findIndex / includes，也没有 URLSearchParams。CSS 变量要求 Chrome 49，
+     低于 49 由 APK 原生层提示更新 Android System WebView；这里先把 44–48 的
+     JS 补上，保证数据加载与路由不会在启动时抛错。 */
+  if (!Array.prototype.find) {
+    Array.prototype.find = function (predicate, thisArg) {
+      if (this == null) throw new TypeError('Array.prototype.find called on null or undefined');
+      if (typeof predicate !== 'function') throw new TypeError('predicate must be a function');
+      var list = Object(this);
+      var length = list.length >>> 0;
+      for (var i = 0; i < length; i++) {
+        if (i in list && predicate.call(thisArg, list[i], i, list)) return list[i];
+      }
+      return undefined;
+    };
+  }
+  if (!Array.prototype.findIndex) {
+    Array.prototype.findIndex = function (predicate, thisArg) {
+      if (this == null) throw new TypeError('Array.prototype.findIndex called on null or undefined');
+      if (typeof predicate !== 'function') throw new TypeError('predicate must be a function');
+      var list = Object(this);
+      var length = list.length >>> 0;
+      for (var i = 0; i < length; i++) {
+        if (i in list && predicate.call(thisArg, list[i], i, list)) return i;
+      }
+      return -1;
+    };
+  }
+  if (!Array.prototype.includes) {
+    Array.prototype.includes = function (search, fromIndex) {
+      if (this == null) throw new TypeError('Array.prototype.includes called on null or undefined');
+      var list = Object(this);
+      var length = list.length >>> 0;
+      if (!length) return false;
+      var start = fromIndex | 0;
+      if (start < 0) start = Math.max(length + start, 0);
+      for (var i = start; i < length; i++) {
+        var value = list[i];
+        if (value === search || (value !== value && search !== search)) return true;
+      }
+      return false;
+    };
+  }
+  if (!String.prototype.includes) {
+    String.prototype.includes = function (search, start) {
+      if (search instanceof RegExp) throw new TypeError('first argument must not be a RegExp');
+      return String(this).indexOf(String(search), start || 0) !== -1;
+    };
+  }
+  if (!Element.prototype.closest) {
+    Element.prototype.closest = function (selector) {
+      var node = this;
+      while (node && node.nodeType === 1) {
+        var matches = node.matches || node.msMatchesSelector || node.webkitMatchesSelector;
+        if (matches && matches.call(node, selector)) return node;
+        node = node.parentNode;
+      }
+      return null;
+    };
+  }
+
+  // URLSearchParams 从 Chrome 49 起才有；这里只需要读 ?state=xx，手写解析即可。
+  function queryParam(name) {
+    var search = window.location.search || '';
+    if (search.charAt(0) === '?') search = search.slice(1);
+    if (!search) return null;
+    var pairs = search.split('&');
+    for (var i = 0; i < pairs.length; i++) {
+      var pair = pairs[i];
+      if (!pair) continue;
+      var eq = pair.indexOf('=');
+      var key = eq < 0 ? pair : pair.slice(0, eq);
+      var value = eq < 0 ? '' : pair.slice(eq + 1);
+      try { key = decodeURIComponent(key.replace(/\+/g, ' ')); } catch (e1) { /* 保留原文 */ }
+      try { value = decodeURIComponent(value.replace(/\+/g, ' ')); } catch (e2) { /* 保留原文 */ }
+      if (key === name) return value;
+    }
+    return null;
+  }
+
   var MD = window.HJMarkdown;
   var SHELL = !!window.__HJ_SHELL__; // APK WebView 壳：资源已内置，关闭 SW / 安装 / 离线下载
 
@@ -42,13 +123,15 @@
   function pct(part, total) { return total > 0 ? Math.min(100, Math.round((part / total) * 100)) : 0; }
 
   function icon(name, cls) {
-    return '<svg class="i' + (cls ? ' ' + cls : '') + '" aria-hidden="true"><use href="#i-' + name + '"></use></svg>';
+    // 旧 WebView（Chrome < 50）只认 xlink:href；新内核两个都认，保留 href 即可。
+    return '<svg class="i' + (cls ? ' ' + cls : '') + '" aria-hidden="true"><use href="#i-' + name +
+      '" xlink:href="#i-' + name + '"></use></svg>';
   }
 
   /* ---------- 本地进度 ---------- */
 
   var STORE_KEY = 'hongji.mobile.v1';
-  var OFFLINE_CACHE = 'hongji-mobile-v1.3.0'; // 与 sw.js 的 VERSION 保持一致
+  var OFFLINE_CACHE = 'hongji-mobile-v1.4.0'; // 与 sw.js 的 VERSION 保持一致
   var OFFLINE = { manifest: null, total: 0, cached: 0, busy: false };
   var memoryStore = null;
   var storageOk = true;
@@ -1681,8 +1764,7 @@
     touchDay();
     loadData().then(function () {
       ready = true;
-      var params = new URLSearchParams(window.location.search);
-      var state = params.get('state');
+      var state = queryParam('state');
       if (!window.location.hash) {
         var target = state ? stateRoute(state) : null;
         if (target) {
