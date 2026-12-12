@@ -1,7 +1,7 @@
-红极客栈 v0.11.1 · 绿色版（免安装）
+红极客栈 v0.11.2 · 绿色版（免安装）
 ====================================
 
-1. 解压整个文件夹到任意位置（路径尽量短，不要放在 C:\Program Files 下）。
+1. 用「文件资源管理器」解压整个文件夹到任意位置（路径尽量短，不要放在 C:\Program Files 下）。
 2. 双击「启动红极客栈.cmd」。
 3. 学习进度保存在本目录 data\hongji.db；整个文件夹可以拷到 U 盘或另一台电脑继续用。
 
@@ -13,4 +13,4 @@
 
 如果双击「启动红极客栈.cmd」没反应：
 - 先看 data 目录是否能写（不要解压到只读目录）；
-- 再看 %LOCALAPPDATA%\HongJiInn\logs\startup.log 的最后几行。
+- 再看 %LOCALAPPDATA%\HongJiInn\logs\startup.log 或本目录 out\startup.log 的最后几行。

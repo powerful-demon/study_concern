@@ -1,4 +1,4 @@
-﻿// 红极客栈 v0.11.1 安装程序（W17）。
+// 红极客栈 v0.11.2 安装程序（W17）。
 //
 // 编译方式见 installer\build-setup.ps1：用 Windows 自带的 .NET Framework 4.8 csc 编译，
 // 把 payload.zip 作为嵌入资源打进同一个 exe；Windows 10/11 自带 Framework，目标机器
@@ -32,7 +32,7 @@ namespace HongJiInn.Setup
     {
         private const string AppExeName = "HongJiInn.Desktop.exe";
         private const string PayloadResourceName = "payload.zip";
-        private const string Version = "0.11.1";
+        private const string Version = "0.11.2";
         private const long RequiredFreeBytes = 800L * 1024 * 1024;
 
         private static string _logPath = "";
@@ -95,6 +95,15 @@ namespace HongJiInn.Setup
                 throw new InvalidOperationException("安装包损坏：找不到内嵌的 payload.zip（请重新下载安装包）");
             }
             Log("payload bytes=" + payload.Length);
+
+            // v0.11.2：v0.11.0 升级时删除过旧 app 目录，Windows 可能让它处于 delete-pending，
+            // 再创建同名目录会报「访问被拒绝」。这里先探测可写性，失败就自动换一个目录。
+            string requestedDir = installDir;
+            installDir = ResolveInstallDir(installDir, options.InstallDir == null);
+            if (!string.Equals(requestedDir, installDir, StringComparison.OrdinalIgnoreCase))
+            {
+                Console.WriteLine("原安装目录不可写，已改用: " + installDir);
+            }
 
             CheckFreeSpace(installDir);
 
@@ -192,6 +201,54 @@ namespace HongJiInn.Setup
             Console.WriteLine("  12 章 236 关 · 60 题 · 知识库 13 本 · 内置 Python + Node.js + 第三方库 · 本机判题 · 不需要预装 .NET");
             Console.WriteLine("==============================================");
             Console.WriteLine();
+        }
+
+        private static string ResolveInstallDir(string preferred, bool allowFallback)
+        {
+            var candidates = new List<string> { preferred };
+            if (allowFallback)
+            {
+                string parent = Path.GetDirectoryName(preferred);
+                if (!string.IsNullOrEmpty(parent))
+                {
+                    candidates.Add(Path.Combine(parent, "app-" + Version));
+                    candidates.Add(Path.Combine(parent, "app-" + DateTime.Now.ToString("yyyyMMdd-HHmmss")));
+                }
+            }
+
+            Exception last = null;
+            foreach (var dir in candidates)
+            {
+                for (int attempt = 0; attempt < 3; attempt++)
+                {
+                    try
+                    {
+                        Directory.CreateDirectory(dir);
+                        string probe = Path.Combine(dir, ".write-probe");
+                        File.WriteAllText(probe, "ok");
+                        File.Delete(probe);
+                        if (!string.Equals(dir, preferred, StringComparison.OrdinalIgnoreCase))
+                        {
+                            Console.WriteLine("[!] 原安装目录不可写（可能被旧进程占用），改用: " + dir);
+                            Log("install dir fallback: " + dir);
+                        }
+                        else
+                        {
+                            Log("install dir ok: " + dir);
+                        }
+                        return dir;
+                    }
+                    catch (UnauthorizedAccessException ex) { last = ex; }
+                    catch (IOException ex) { last = ex; }
+                    System.Threading.Thread.Sleep(400);
+                }
+                Log("install dir not writable: " + dir + " -> " + (last == null ? "unknown" : last.Message));
+            }
+
+            throw new IOException(
+                "无法创建安装目录（原目录可能被旧进程占用或没有写权限）。\n" +
+                "请先重启电脑后重试；或者解压免安装绿色版，双击「启动红极客栈.cmd」。\n" +
+                "最后错误: " + (last == null ? "unknown" : last.Message), last);
         }
 
         private static void CheckFreeSpace(string installDir)

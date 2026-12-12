@@ -1,10 +1,10 @@
-# installer · 红极客栈 v0.11.1 安装包（W11–W19）
+# installer · 红极客栈 v0.11.2 安装包（W11–W19）
 
 一个**单文件 exe 安装程序**：用 Windows 自带 .NET Framework 4.8 编译，目标机器不需要预装 .NET 8 / SDK / Node / Python / npm。W13 起内置 **Python 3.12 + pandas + FastAPI**，W14 起再内置 **Node.js 26**，W15 起再内置两套第三方库（Python 的 requests / SQLAlchemy / Flask / pytest / bs4 / rich 等，Node 的 express / lodash / zod / react / vue / typescript），W16 起再内置 **13 本 / 244 章知识库**；W17 起学习路径扩到 **12 章 / 236 关**（60 关可运行 + 176 关阅读）。双击后按控制台向导安装到当前用户目录。
 
-当前产物（2026-12-12 v0.11.1 构建）：`HongJiInn-Setup-v0.11.1.exe`，**189.8 MB（199,045,120 字节）**，
-SHA256 `C4E1D6933F3269B38201286C5FBB8D97658874FE9593C17E293EC395FC2D4D1A`；
-另附 `HongJiInn-Portable-v0.11.1.zip` 免安装绿色版（201.8 MB，解压后双击「启动红极客栈.cmd」）。
+当前产物（2026-12-12 v0.11.2 构建）：`HongJiInn-Setup-v0.11.2.exe`，**189.8 MB（199,046,144 字节）**，
+SHA256 `43BCFA75B11E517C1AB38D4AA4BEEA6144024C339486A156DF3126E8BEFD48B3`；
+另附 `HongJiInn-Portable-v0.11.2.zip` 免安装绿色版（201.8 MB，解压后双击「启动红极客栈.cmd」）。
 
 ## 产物
 
@@ -12,7 +12,7 @@ SHA256 `C4E1D6933F3269B38201286C5FBB8D97658874FE9593C17E293EC395FC2D4D1A`；
 apps\desktop-win\installer\build-python-runtime.cmd   :: 首次构建前：组装内置 Python（186.3 MB / 7,711 文件）
 apps\desktop-win\installer\build-node-runtime.cmd     :: 首次构建前：组装内置 Node.js（100.3 MB / 3 文件）
 apps\desktop-win\installer\build-node-libs.cmd        :: 首次构建前：npm ci 安装 Node 第三方库（56.6 MB / 3,284 文件）
-apps\desktop-win\installer\build-setup.cmd            :: → dist\HongJiInn-Setup-v0.11.1.exe + SHA256SUMS.txt
+apps\desktop-win\installer\build-setup.cmd            :: → dist\HongJiInn-Setup-v0.11.2.exe + SHA256SUMS.txt
 ```
 
 安装包内嵌：
@@ -73,14 +73,14 @@ apps\desktop-win\installer\build-setup.cmd            :: → dist\HongJiInn-Setu
 
 ## 已验证 / 未验证
 
-- 已在本沙箱验证（最终包 v0.11.1 `C4E1D693…`）：
+- 已在本沙箱验证（最终包 v0.11.2 `43BCFA75…`）：
   - 静默安装到全新临时目录：退出码 0，**11,877 个文件 / 约 541 MB**；首启库 `levels=236 approved（12 章：60 可运行 + 176 阅读）/ 60 retired（旧短关）/ problems=60 / tests=300 / hints=240 / level_quiz=528 / problem_variant=160 / progress=0 / seed_content_version=8 / seed_problem_version=5`；
   - 覆盖升级（先启动已安装的 app，再跑安装器）：退出码 0，自动关闭旧进程，11877 个文件解压完成，`hongji.db` 保留；
   - 安装后的 exe 直接启动：窗口标题「红极客栈」、`OnLaunched 完成`、`hongji.db` 不变；
   - 免安装绿色版：解压 11,878 个文件，双击「启动红极客栈.cmd」后 app 正常启动，`data\hongji.db` 首次生成；
   - 异常路径（不存在的 Z: 盘）：退出码 1，`setup.log` 记录 `FATAL: DriveNotFoundException` 并提示安装日志位置；
   - 详细记录见 `docs/v0.11-试用反馈迭代.md` 第六节。
-- 历史包：v0.11.0 的「双击一闪就关」已由 v0.11.1 修复；v0.9.1 / v0.9.0 / v0.8.0 / v0.7.0 仅作历史，不要当当前交付。
+- 历史包：v0.11.0 的「双击一闪就关」由 v0.11.1 修复；v0.11.1 的「默认目录访问被拒绝」由 v0.11.2 修复（自动换 `app-0.11.2` / `app-<时间戳>`）；v0.9.1 / v0.9.0 / v0.8.0 / v0.7.0 仅作历史，不要当当前交付。
 - **未验证**：干净 Windows（没有 .NET / Python / Node / npm / SDK）上的双击安装、SmartScreen 提示（安装包未签名）、WebView2 Evergreen 运行时缺失时的降级体验、`docker-users` 的 UAC 加组、Monaco 语言切换（沙箱 WebView2 0x8000FFFF）；这些需要在一台干净机器上按验收清单执行。
 - 安装包没有代码签名：Windows SmartScreen 可能提示「未知发布者」，选择「仍要运行」即可（自用工具）；Node.js 以 MIT 许可证随包分发，许可证在 `app\node\licenses\`；Python 第三方库的许可证由 `build-python-runtime.ps1` 收集到 `python\licenses\`。
 - 本沙箱无法启动自解压 GUI 安装包（7z SFX / IExpress 都会挂起），所以安装器壳选型为 .NET Framework 控制台 exe；这也是它能在沙箱里端到端验证的原因。
