@@ -11,8 +11,9 @@ using Microsoft.Web.WebView2.Core;
 
 namespace HongJiInn.Desktop.Views;
 
-/// <summary>实验室导航参数：关卡 / 题目 / 可选初始代码（判题结果页「再试一次」用）。</summary>
-public sealed record LabRequest(string? LevelId = null, string? ProblemId = null, string? Code = null);
+/// <summary>实验室导航参数：关卡 / 题目 / 可选初始代码与语言（判题结果页「再试一次」、题目页选语言用）。</summary>
+public sealed record LabRequest(
+    string? LevelId = null, string? ProblemId = null, string? Code = null, string? Lang = null);
 
 /// <summary>
 /// 实验室（W4）：WebView2 + 本地 Monaco + 运行。
@@ -45,6 +46,10 @@ public sealed partial class LabPage : Page
     private string _code = DefaultCode;
     private string _expected = DefaultExpected;
     private string _lang = "c";
+    private string _nativeLang = "c";
+    private string _originalLevelLang = "c";
+    private List<string> _languages = [];
+    private JudgeEnvironmentReport? _env;
     private bool _webReady;
     private bool _webInitStarted;
     private bool _webInitFailed;
@@ -56,6 +61,13 @@ public sealed partial class LabPage : Page
 
     /// <summary>WebView2 或本机编辑器至少有一个可用。</summary>
     public bool ReadyForInput => _webReady || _nativeFallback;
+
+    /// <summary>冒烟用：切换编译器，返回是否切到目标语言。</summary>
+    public async Task<bool> SwitchLanguageForSmokeAsync(string lang)
+    {
+        await SwitchLanguageAsync(lang);
+        return string.Equals(_lang, lang, StringComparison.OrdinalIgnoreCase);
+    }
 
     public string SmokeSummary { get; private set; } = "(未加载)";
 
@@ -91,11 +103,13 @@ public sealed partial class LabPage : Page
         string? levelId = null;
         string? problemId = null;
         string? presetCode = null;
+        string? presetLang = null;
         if (e.Parameter is LabRequest request)
         {
             levelId = request.LevelId;
             problemId = request.ProblemId;
             presetCode = request.Code;
+            presetLang = request.Lang;
         }
         else
         {
@@ -107,13 +121,19 @@ public sealed partial class LabPage : Page
             _problem = Database.GetProblemDetail(problemId);
             if (_problem is not null)
             {
-                _lang = NormalizeLang(_problem.Lang);
+                _nativeLang = NormalizeLang(_problem.Lang);
+                _languages = Database.GetProblemLanguages(problemId);
+                if (_languages.Count == 0) _languages.Add(_nativeLang);
+                var want = NormalizeLang(presetLang ?? _nativeLang);
+                _lang = _languages.Contains(want) ? want : _languages.First();
+                _problem = Database.GetProblemDetail(problemId, _lang) ?? _problem;
                 var starter = ParseStarter(_problem.StarterJson);
                 _code = string.IsNullOrWhiteSpace(presetCode) ? starter : presetCode!;
                 var tests = Database.GetProblemTests(_problem.Id);
                 _expected = tests.FirstOrDefault()?.Expected ?? string.Empty;
                 Logging.Write("run.log",
-                    $"LabPage 题目判题模式: problem={_problem.Id} lang={_lang} 用例={tests.Count} 代码={_code.Length}字");
+                    $"LabPage 题目判题模式: problem={_problem.Id} lang={_lang} 可选={string.Join("/", _languages)} " +
+                    $"用例={tests.Count} 代码={_code.Length}字");
             }
             else
             {
@@ -126,16 +146,43 @@ public sealed partial class LabPage : Page
             if (_level is not null)
             {
                 var runnable = Runnable.Parse(_level.RunnableJson);
-                _lang = NormalizeLang(runnable.Lang);
-                _code = string.IsNullOrWhiteSpace(runnable.Code) ? DefaultCode : runnable.Code;
+                _originalLevelLang = NormalizeLang(runnable.Lang);
+                _languages = ["c", "python", "javascript"];
+                var want = NormalizeLang(presetLang ?? _originalLevelLang);
+                _lang = _languages.Contains(want) ? want : _originalLevelLang;
+                _code = _lang == _originalLevelLang
+                    ? (string.IsNullOrWhiteSpace(runnable.Code) ? DefaultCode : runnable.Code)
+                    : LabTemplates.ForLevel(_level, _lang, _originalLevelLang);
                 _expected = runnable.ExpectedOutput;
             }
         }
+        else
+        {
+            _languages = ["c", "python", "javascript"];
+            _lang = NormalizeLang(presetLang ?? "c");
+            _code = string.IsNullOrWhiteSpace(presetCode) ? LabTemplates.Scratch(_lang) : presetCode!;
+        }
 
         BuildBrief(levelId ?? problemId);
+        BuildLangMenu();
+        _ = RefreshRuntimeAsync();
         Logging.Write("run.log",
             $"LabPage 加载: level={levelId ?? "(default)"} problem={problemId ?? "-"} lang={_lang} 代码={_code.Length} 字");
         if (_webReady) _ = ApplyLevelAsync();
+    }
+
+    /// <summary>v0.11：读取一次判题环境，工具栏如实显示 C 走 Docker 还是本机 gcc。</summary>
+    private async Task RefreshRuntimeAsync()
+    {
+        try
+        {
+            _env = await JudgeEnvironment.GetAsync();
+            BuildLangMenu();
+        }
+        catch (Exception ex)
+        {
+            Logging.Write("run.log", $"LabPage 环境检测失败: {ex.Message}");
+        }
     }
 
     private static string NormalizeLang(string? lang) =>
@@ -144,12 +191,138 @@ public sealed partial class LabPage : Page
           || string.Equals(lang, "js", StringComparison.OrdinalIgnoreCase) ? "javascript"
         : "c";
 
-    private static string LangLabel(string lang) => lang switch
+    private static string LangName(string lang) => lang switch
     {
         "python" => "Python",
         "javascript" => "JavaScript",
         _ => "C 语言",
     };
+
+    private static string LangShort(string lang) => lang switch
+    {
+        "python" => "Python",
+        "javascript" => "JavaScript",
+        _ => "C",
+    };
+
+    /// <summary>v0.11：语言切换菜单。题目只列本题真实有的语言变体；关卡/空白练习三种都可用。</summary>
+    private void BuildLangMenu()
+    {
+        if (LangMenu is null) return;
+
+        LangMenu.Items.Clear();
+        var available = _problem is not null
+            ? _languages
+            : new List<string> { "c", "python", "javascript" };
+
+        foreach (var lang in available)
+        {
+            var item = new MenuFlyoutItem
+            {
+                Text = $"{LangShort(lang)} · {RuntimeName(lang)}",
+                Tag = lang,
+            };
+            if (string.Equals(lang, _lang, StringComparison.OrdinalIgnoreCase))
+                item.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
+            item.Click += async (_, _) => await SwitchLanguageAsync(lang);
+            LangMenu.Items.Add(item);
+        }
+
+        if (_problem is not null && available.Count < 3)
+        {
+            LangMenu.Items.Add(new MenuFlyoutSeparator());
+            LangMenu.Items.Add(new MenuFlyoutItem
+            {
+                Text = "本题只有这些语言版本",
+                IsEnabled = false,
+            });
+        }
+
+        // v0.11：Docker 镜像编译器不可用时明确写出来，并说明现在走的是本机 gcc。
+        if (_env is not null && _env.Mode != "docker" && available.Contains("c"))
+        {
+            LangMenu.Items.Add(new MenuFlyoutSeparator());
+            LangMenu.Items.Add(new MenuFlyoutItem
+            {
+                Text = $"Docker {JudgeEnvironment.DockerImage} 不可用 · {_env.DockerStatus}",
+                IsEnabled = false,
+            });
+            LangMenu.Items.Add(new MenuFlyoutItem
+            {
+                Text = _env.LocalGcc ? "C 走本机 gcc（已就绪）" : "C 本机 gcc 也未找到",
+                IsEnabled = false,
+            });
+        }
+
+        LangLabel.Text = LangShort(_lang);
+        LangRuntimeLabel.Text = "· " + RuntimeName(_lang);
+        LangMenu.Items.Add(new MenuFlyoutSeparator());
+        var refresh = new MenuFlyoutItem { Text = "重新检测编译器 / 运行时…" };
+        refresh.Click += async (_, _) =>
+        {
+            _env = await JudgeEnvironment.RefreshAsync();
+            BuildLangMenu();
+            Logging.Write("run.log", $"LabPage 重新检测编译器: mode={_env.Mode} gcc={_env.LocalGcc} python={_env.PythonFound} node={_env.NodeFound}");
+        };
+        LangMenu.Items.Add(refresh);
+        ToolTipService.SetToolTip(LangButton,
+            _env is null
+                ? "正在检测编译器与运行时…"
+                : $"C：{(_env.Mode == "docker" ? "Docker " + JudgeEnvironment.DockerImage : _env.LocalGcc ? "本机 gcc" : "不可用")}\n" +
+                  $"Docker：{_env.DockerStatus}\n" +
+                  $"Python：{_env.PythonVersion}\n" +
+                  $"Node.js：{_env.NodeVersion}");
+        ToolbarStatus.Text = _problem is not null
+            ? $"判题 · {LangShort(_lang)} · {RuntimeName(_lang)} · 每用例 5 s · 64 KB 截断"
+            : _level is null
+                ? $"{LangShort(_lang)} · {RuntimeName(_lang)} · 5 s 超时"
+                : $"{_level.Node} · {LangShort(_lang)} · {RuntimeName(_lang)}";
+    }
+
+    private string RuntimeName(string lang) => lang switch
+    {
+        "python" => "内置 Python 3.12",
+        "javascript" => "内置 Node.js 26",
+        _ => _env?.Mode == "docker" ? "Docker gcc:13" : "本机 gcc",
+    };
+
+    /// <summary>v0.11：切换编译器。题目换变体起手代码与提示；关卡换「同题异语言」模板，期望输出不变。</summary>
+    private async Task SwitchLanguageAsync(string lang)
+    {
+        if (string.Equals(lang, _lang, StringComparison.OrdinalIgnoreCase)) return;
+
+        if (_problem is not null)
+        {
+            if (!_languages.Contains(lang)) return;
+            _lang = lang;
+            _problem = Database.GetProblemDetail(_problem.Id, lang) ?? _problem;
+            _code = ParseStarter(_problem.StarterJson);
+            var tests = Database.GetProblemTests(_problem.Id);
+            _expected = tests.FirstOrDefault()?.Expected ?? _expected;
+            RunLabel.Text = "判题";
+            BuildProblemBrief();
+        }
+        else
+        {
+            if (!new[] { "c", "python", "javascript" }.Contains(lang)) return;
+            _lang = lang;
+            _code = _level is not null
+                ? LabTemplates.ForLevel(_level, lang, _originalLevelLang)
+                : LabTemplates.Scratch(lang);
+            RunLabel.Text = "运行";
+            BuildBrief(_level?.Id);
+        }
+
+        BuildLangMenu();
+        if (_nativeFallback)
+        {
+            NativeEditor.Text = _code;
+            NativeOutputText.Text = $"已切换到 {LangShort(lang)} 起手代码；运行后看输出。";
+            NativeOutputStatus.Text = $"本机编辑器 · {LangShort(lang)}";
+        }
+        if (_webReady) await ApplyLevelAsync();
+        Logging.Write("run.log", $"LabPage 切换语言: lang={_lang} 模式={(_problem is not null ? "judge" : "run")} 代码={_code.Length}字");
+    }
 
     private void BuildBrief(string? id)
     {
@@ -170,7 +343,7 @@ public sealed partial class LabPage : Page
             Fill = R("AccentBrush"),
             VerticalAlignment = VerticalAlignment.Center,
         });
-        eyebrow.Children.Add(Text($"实验 · {LangLabel(_lang)}", 11, "MutedBrush", mono: true));
+        eyebrow.Children.Add(Text($"实验 · {LangName(_lang)}", 11, "MutedBrush", mono: true));
         BriefHost.Children.Add(eyebrow);
 
         var title = Text(_level?.Title ?? "求 1 到 n 的和", 20, "TextStrongBrush", wrap: true);
@@ -185,11 +358,14 @@ public sealed partial class LabPage : Page
         BriefHost.Children.Add(Text(
             _level is null
                 ? "用循环把 1 到 n 累加起来，输出最后的和。先让它跑通，再想有没有别的写法。"
-                : _lang == "python"
-                    ? "运行示例，确认输出与期望一致后，本关记为已完成。Python 走安装包内置的解释器，结果会写明运行环境。"
-                    : _lang == "javascript"
-                        ? "运行示例，确认输出与期望一致后，本关记为已完成。JavaScript 走安装包内置的 Node.js，结果会写明运行环境。"
-                        : "运行示例，确认输出与期望一致后，本关记为已完成。Docker 不可用时降级本机 gcc，会明确标注。",
+                : _lang != _originalLevelLang
+                    ? $"本关原示例是 {LangName(_originalLevelLang)}；现在切到 {LangName(_lang)}。" +
+                      $"用 {LangName(_lang)} 复现同样的输出即可完成本关。原示例可以回阅读器看，也可以直接照着自己的思路写。"
+                    : _lang == "python"
+                        ? "运行示例，确认输出与期望一致后，本关记为已完成。Python 走安装包内置的解释器，结果会写明运行环境。"
+                        : _lang == "javascript"
+                            ? "运行示例，确认输出与期望一致后，本关记为已完成。JavaScript 走安装包内置的 Node.js，结果会写明运行环境。"
+                            : "运行示例，确认输出与期望一致后，本关记为已完成。Docker 不可用时降级本机 gcc，会明确标注。",
             13, "TextBrush", wrap: true));
 
         var cap = Text("期望输出", 11, "MutedBrush", mono: true);
@@ -232,7 +408,7 @@ public sealed partial class LabPage : Page
             BriefHost.Children.Add(reader);
         }
 
-        SmokeSummary = $"level={_level?.Id ?? "(default)"} lang={_lang} 代码={_code.Length}字 期望={_expected.Length}字";
+        SmokeSummary = $"level={_level?.Id ?? "(default)"} lang={_lang} 原语言={_originalLevelLang} 代码={_code.Length}字 期望={_expected.Length}字";
     }
 
     /// <summary>题集题目模式：左边显示题面摘要与示例，运行按钮变成「跑全部用例判题」。</summary>
@@ -258,8 +434,15 @@ public sealed partial class LabPage : Page
         BriefHost.Children.Add(title);
 
         BriefHost.Children.Add(Text(
-            $"{DifficultyLabel(problem.Difficulty)} · {TopicsLabel(problem.TopicsJson)} · {tests.Count} 个用例 · {LangLabel(_lang)}",
+            $"{DifficultyLabel(problem.Difficulty)} · {TopicsLabel(problem.TopicsJson)} · {tests.Count} 个用例 · {LangName(_lang)}",
             11, "MutedBrush", mono: true, wrap: true));
+
+        BriefHost.Children.Add(Text(
+            _languages.Count > 1
+                ? $"同一道题可用 {string.Join(" / ", _languages.Select(LangShort))} 做题；左上角切换编译器后，" +
+                  "起手代码、4 级提示和判题运行时会跟着换，题面与用例不变。"
+                : "本题只有一种语言版本（框架/语法专用题）。",
+            12, "MutedBrush", wrap: true));
 
         BriefHost.Children.Add(Text(PlainExcerpt(problem.StatementMd, 260), 13, "TextBrush", wrap: true));
 
@@ -308,7 +491,7 @@ public sealed partial class LabPage : Page
         BriefHost.Children.Add(back);
 
         SmokeSummary =
-            $"problem={problem.Id} 模式=judge lang={_lang} 用例={tests.Count} 代码={_code.Length}字";
+            $"problem={problem.Id} 模式=judge lang={_lang} 可选={string.Join("/", _languages)} 用例={tests.Count} 代码={_code.Length}字";
     }
 
     private Border ExampleBlock(string label, string value) => new()
@@ -490,7 +673,7 @@ public sealed partial class LabPage : Page
             var langJson = JsonSerializer.Serialize(_lang);
             await Web.ExecuteScriptAsync($"window.setLevel({codeJson}, {expectedJson}, {titleJson}, {langJson});");
             ToolbarStatus.Text = _problem is not null
-                ? $"判题 · {LangLabel(_lang)} · 每用例 5 s · 64 KB 截断"
+                ? $"判题 · {LangName(_lang)} · 每用例 5 s · 64 KB 截断"
                 : _level is null
                     ? "示例代码 · 运行试试"
                     : $"{_level.Node} · 运行后核对输出";

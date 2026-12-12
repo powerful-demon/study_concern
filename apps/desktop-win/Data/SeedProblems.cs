@@ -15,8 +15,8 @@ namespace HongJiInn.Desktop.Data;
 /// </summary>
 public static partial class SeedProblems
 {
-    /// <summary>题库内容版本；Database 用它决定是否给已有库刷新题目、用例与提示（W14：60 题，含 JavaScript 15 题）。</summary>
-    public const int Version = 4;
+    /// <summary>题库内容版本；Database 用它决定是否给已有库刷新题目、用例与提示（v0.11：v5 多语言变体 + 算法/解法分类）。</summary>
+    public const int Version = 5;
 
     public sealed record Sample(
         string Id,

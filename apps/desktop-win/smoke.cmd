@@ -118,9 +118,10 @@ if errorlevel 1 (
   if not defined HONGJI_NOPAUSE pause
   exit /b 1
 )
-findstr /c:"c=30 py=15 js=15" "%RUNLOG%" >nul 2>&1
+rem v0.11: language variants (C / Python / JavaScript) are stored in problem_variant and judged for real.
+findstr /c:"variant-selftest total=3 ref=3 wrong=3 misjudged=0" "%RUNLOG%" >nul 2>&1
 if errorlevel 1 (
-  echo [x] javascript problem count log missing
+  echo [x] language variant self-test log missing
   if not defined HONGJI_NOPAUSE pause
   exit /b 1
 )
@@ -149,6 +150,33 @@ rem v0.9: 9 extra fstudy directions as reading levels (176), 12 chapters / 236 l
 findstr /c:"smoke reading-level id=v9.html.01" "%RUNLOG%" >nul 2>&1
 if errorlevel 1 (
   echo [x] reading-level log missing
+  if not defined HONGJI_NOPAUSE pause
+  exit /b 1
+)
+rem v0.11: reading levels have a lead, keywords and 3 self-check questions (distinct from the KB reader).
+findstr /c:"smoke reading-quiz quiz=3" "%RUNLOG%" >nul 2>&1
+if errorlevel 1 (
+  echo [x] reading quiz / keyword log missing
+  if not defined HONGJI_NOPAUSE pause
+  exit /b 1
+)
+rem v0.11: chapter guide page (keywords + primer + route + pitfalls).
+findstr /c:"smoke chapter-guide chapter=c" "%RUNLOG%" >nul 2>&1
+if errorlevel 1 (
+  echo [x] chapter guide log missing
+  if not defined HONGJI_NOPAUSE pause
+  exit /b 1
+)
+rem v0.11: same problem can switch compiler; lab can switch language and load starter.
+findstr /c:"smoke problem-multilang-ok" "%RUNLOG%" >nul 2>&1
+if errorlevel 1 (
+  echo [x] problem multi-language log missing
+  if not defined HONGJI_NOPAUSE pause
+  exit /b 1
+)
+findstr /c:"smoke lab-lang-switch-ok from=python to=c" "%RUNLOG%" >nul 2>&1
+if errorlevel 1 (
+  echo [x] lab language switch log missing
   if not defined HONGJI_NOPAUSE pause
   exit /b 1
 )

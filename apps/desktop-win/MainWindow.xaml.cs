@@ -258,9 +258,12 @@ public sealed partial class MainWindow : Window
         {
             ContentFrame.Navigate(typeof(LevelPage), "v9.html.01");
             await Task.Delay(500);
-            if (ContentFrame.Content is LevelPage reading && reading.SmokeOk && reading.IsReadingOnly)
+            if (ContentFrame.Content is LevelPage reading && reading.SmokeOk && reading.IsReadingOnly
+                && reading.QuizCount >= 3 && reading.KeywordCount > 0)
             {
                 Logging.Write("run.log", $"smoke reading-level {reading.SmokeSummary}");
+                Logging.Write("run.log",
+                    $"smoke reading-quiz quiz={reading.QuizCount} keywords={reading.KeywordCount} mode=reading");
             }
             else
             {
@@ -273,6 +276,28 @@ public sealed partial class MainWindow : Window
         {
             failed++;
             Logging.Write("run.log", $"smoke reading-level FAILED: {ex.GetType().Name}: {ex.Message}");
+        }
+
+        // v0.11 章节导读：关键词表 / 代码骨架 / 读法 / 常见误区
+        try
+        {
+            ContentFrame.Navigate(typeof(ChapterPage), "c");
+            await Task.Delay(400);
+            if (ContentFrame.Content is ChapterPage chapterPage && chapterPage.SmokeOk)
+            {
+                Logging.Write("run.log", $"smoke chapter-guide {chapterPage.SmokeSummary}");
+            }
+            else
+            {
+                failed++;
+                Logging.Write("run.log",
+                    $"smoke chapter-guide FAILED: {(ContentFrame.Content as ChapterPage)?.SmokeSummary ?? "(null)"}");
+            }
+        }
+        catch (Exception ex)
+        {
+            failed++;
+            Logging.Write("run.log", $"smoke chapter-guide FAILED: {ex.GetType().Name}: {ex.Message}");
         }
 
         // 实验室：W4 验证 WebView2 + 本地 Monaco 真的起来了
@@ -377,6 +402,19 @@ public sealed partial class MainWindow : Window
         {
             failed++;
             Logging.Write("run.log", $"smoke js FAILED: {ex.GetType().Name}: {ex.Message}");
+        }
+
+        // v0.11 语言变体自检：每种语言抽一个非原语言变体，验证应用侧变体存储与判题接线
+        try
+        {
+            var variantJudge = await JudgeSelfTest.RunVariantsAsync();
+            Logging.Write("run.log", $"smoke variant 自检: {variantJudge.Summary}");
+            if (!variantJudge.Ok) failed++;
+        }
+        catch (Exception ex)
+        {
+            failed++;
+            Logging.Write("run.log", $"smoke variant FAILED: {ex.GetType().Name}: {ex.Message}");
         }
 
         // v0.8：60 个长课「动手实验」真跑 + 长文/表格/提示框/漫画渲染检查
@@ -599,7 +637,7 @@ public sealed partial class MainWindow : Window
                 ContentFrame.Navigate(typeof(ProblemPage), pyProblem.Id);
                 await Task.Delay(350);
                 if (ContentFrame.Content is ProblemPage pyPage && pyPage.SmokeOk
-                    && pyPage.SmokeSummary.Contains("lang=python", StringComparison.Ordinal))
+                    && pyPage.SmokeSummary.Contains("当前=python", StringComparison.Ordinal))
                 {
                     Logging.Write("run.log", $"smoke python-problem-page {pyPage.SmokeSummary}");
                 }
@@ -633,6 +671,17 @@ public sealed partial class MainWindow : Window
                     ready = true;
                     Logging.Write("run.log", $"smoke python-lab {lab.SmokeSummary}");
                     if (!lab.SmokeSummary.Contains("lang=python", StringComparison.Ordinal)) failed++;
+                    var switched = await lab.SwitchLanguageForSmokeAsync("c");
+                    if (switched)
+                    {
+                        Logging.Write("run.log", $"smoke lab-lang-switch {lab.SmokeSummary}");
+                        Logging.Write("run.log", "smoke lab-lang-switch-ok from=python to=c");
+                    }
+                    else
+                    {
+                        failed++;
+                        Logging.Write("run.log", "smoke lab-lang-switch FAILED: 没切到 c");
+                    }
                     break;
                 }
             }
@@ -662,7 +711,7 @@ public sealed partial class MainWindow : Window
                 ContentFrame.Navigate(typeof(ProblemPage), jsProblem.Id);
                 await Task.Delay(350);
                 if (ContentFrame.Content is ProblemPage jsPage && jsPage.SmokeOk
-                    && jsPage.SmokeSummary.Contains("lang=javascript", StringComparison.Ordinal))
+                    && jsPage.SmokeSummary.Contains("当前=javascript", StringComparison.Ordinal))
                 {
                     Logging.Write("run.log", $"smoke js-problem-page {jsPage.SmokeSummary}");
                 }
@@ -679,6 +728,44 @@ public sealed partial class MainWindow : Window
         {
             failed++;
             Logging.Write("run.log", $"smoke js-problem-page FAILED: {ex.GetType().Name}: {ex.Message}");
+        }
+
+        // v0.11 同题多语言：切到另一种语言，起手代码 + 4 级提示跟着换
+        try
+        {
+            var tri = Data.Database.GetProblems().FirstOrDefault(p => p.Languages.Length >= 3);
+            if (tri is null)
+            {
+                failed++;
+                Logging.Write("run.log", "smoke problem-multilang FAILED: 没有三语言题");
+            }
+            else
+            {
+                ContentFrame.Navigate(typeof(ProblemPage), tri.Id);
+                await Task.Delay(350);
+                var target = tri.Languages.FirstOrDefault(l =>
+                                 !string.Equals(l, tri.Lang, StringComparison.OrdinalIgnoreCase))
+                             ?? tri.Languages[0];
+                if (ContentFrame.Content is ProblemPage multi && multi.SmokeOk
+                    && multi.SwitchLanguageForSmoke(target))
+                {
+                    Logging.Write("run.log",
+                        $"smoke problem-multilang id={tri.Id} langs={string.Join("/", tri.Languages)} switched={target}");
+                    Logging.Write("run.log",
+                        $"smoke problem-multilang-ok langs={tri.Languages.Length} target={target}");
+                }
+                else
+                {
+                    failed++;
+                    Logging.Write("run.log",
+                        $"smoke problem-multilang FAILED: {(ContentFrame.Content as ProblemPage)?.SmokeSummary ?? "(null)"}");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            failed++;
+            Logging.Write("run.log", $"smoke problem-multilang FAILED: {ex.GetType().Name}: {ex.Message}");
         }
 
         // W14：JavaScript 关卡进入实验室时按 javascript 语言加载（编辑器模式/运行环境标签）

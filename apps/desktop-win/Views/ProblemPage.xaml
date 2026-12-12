@@ -16,6 +16,11 @@
                 </StackPanel>
                 <TextBlock x:Name="TitleText" Text="题目" Style="{StaticResource PageTitleTextStyle}" />
                 <StackPanel x:Name="MetaHost" Orientation="Horizontal" Spacing="8" />
+                <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,4,0,0">
+                    <TextBlock Text="用哪种语言做" FontSize="11" FontFamily="{StaticResource MonoFont}"
+                               Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" />
+                    <StackPanel x:Name="LanguageHost" Orientation="Horizontal" Spacing="6" />
+                </StackPanel>
             </StackPanel>
 
             <Border x:Name="ProgressBanner" Visibility="Collapsed"
@@ -64,7 +69,7 @@
             </StackPanel>
 
             <TextBlock x:Name="SmokeNote" Style="{StaticResource SmallMutedTextStyle}"
-                       Text="判题走本机 Docker（参数固定）或显式降级的本机 gcc；结果页显示首个失败用例、期望 vs 实际与耗时。" />
+                       Text="同一道题可以切换 C / Python / JavaScript：起手代码、4 级提示、判题运行时都会跟着换，题面与用例不变。" />
         </StackPanel>
     </ScrollViewer>
 </Page>

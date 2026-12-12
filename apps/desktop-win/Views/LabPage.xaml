@@ -27,13 +27,17 @@
 
             <Grid Grid.Row="0" Background="{StaticResource SurfaceBrush}" Padding="16,0">
                 <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                    <Button x:Name="LangButton" Style="{StaticResource GhostButtonStyle}" Height="26" Padding="10,0">
+                    <Button x:Name="LangButton" Style="{StaticResource GhostButtonStyle}" Height="26" Padding="10,0"
+                            AutomationProperties.AutomationId="LabLangButton">
                         <StackPanel Orientation="Horizontal" Spacing="6">
-                            <TextBlock Text="C" FontFamily="{StaticResource MonoFont}" FontSize="11" />
-                            <TextBlock Text="· gcc 13" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                            <TextBlock x:Name="LangLabel" Text="C" FontFamily="{StaticResource MonoFont}" FontSize="11" />
+                            <TextBlock x:Name="LangRuntimeLabel" Text="· 本机 gcc" FontFamily="{StaticResource MonoFont}" FontSize="11"
                                        Foreground="{StaticResource MutedBrush}" />
                             <FontIcon Glyph="&#xE70D;" FontSize="9" Foreground="{StaticResource MutedBrush}" />
                         </StackPanel>
+                        <Button.Flyout>
+                            <MenuFlyout x:Name="LangMenu" Placement="BottomEdgeAlignedLeft" />
+                        </Button.Flyout>
                     </Button>
                     <Button x:Name="RunButton" Style="{StaticResource PrimaryButtonStyle}" Height="28" Padding="12,0"
                             Click="RunButton_Click" AutomationProperties.AutomationId="LabRunButton">

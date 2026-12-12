@@ -20,6 +20,8 @@ public sealed partial class ProblemsPage : Page
 
     public bool SmokeOk { get; private set; }
 
+    private string _filter = "all";
+
     public ProblemsPage()
     {
         InitializeComponent();
@@ -54,34 +56,48 @@ public sealed partial class ProblemsPage : Page
     {
         try
         {
-            var problems = Database.GetProblems();
+            var all = Database.GetProblems();
             var stats = Database.GetProblemStats();
+            var algorithm = all.Count(p => p.Kind == SeedProblems.KindAlgorithm);
+            var solution = all.Count - algorithm;
+            var triLanguage = all.Count(p => p.Languages.Length >= 3);
+            var variantTotal = all.Sum(p => p.Languages.Length);
 
             StatsHost.Children.Clear();
-            StatsHost.Children.Add(Stat("题量", stats.Total.ToString(), "题"));
-            StatsHost.Children.Add(Stat("已解决", stats.Solved.ToString(), $"/ {stats.Total}"));
-            StatsHost.Children.Add(Stat("原创 / 改编", $"{stats.Original} / {stats.Adapted}", "题"));
+            StatsHost.Children.Add(Stat("题量", all.Count.ToString(), "题"));
+            StatsHost.Children.Add(Stat("已解决", stats.Solved.ToString(), $"/ {all.Count}"));
+            StatsHost.Children.Add(Stat("算法 / 解法", $"{algorithm} / {solution}", "题"));
             StatsHost.Children.Add(Stat("用例", stats.CaseCount.ToString(), $"含边界 {stats.EdgeCaseCount}"));
 
-            BannerTitle.Text = "题库 · 60 题（C 30 + Python 15 + JavaScript 15；原创 48 + 改编 12）";
+            BannerTitle.Text = $"题库 · {all.Count} 题（算法 {algorithm} + 解法 {solution}；{variantTotal} 个语言变体）";
             BannerText.Text =
-                "C 判题走 LB-4 固定容器参数（--network none / --user / --read-only / --memory 256m / --cpus 1 / --pids-limit 64），" +
-                "Docker 不可用时明确提示并降级本机 gcc；Python 判题走安装包内置解释器（pandas / FastAPI 已就绪），" +
-                "JavaScript 判题走安装包内置 Node.js。" +
-                "单用例 5 s 超时、输出截断 64 KB，不静默。";
+                "同一套题，只按「算法题 / 解法题」分类。通用题在实验室里可以切换 C / Python / JavaScript，" +
+                "起手代码、4 级提示和判题都会跟着换；FastAPI / pandas 这类框架题只有 Python 版本，" +
+                "指针交换这类语法题只有 C 版本。切换编译器不是换一道题：题面、用例、期望输出都不变。";
+
+            UpdateFilterVisuals(algorithm, solution, all.Count);
+            FilterNote.Text = _filter switch
+            {
+                "algorithm" => $"显示 {algorithm} 道算法题",
+                "solution" => $"显示 {solution} 道解法题",
+                _ => $"算法 {algorithm} · 解法 {solution}",
+            };
+
+            var visible = _filter == "all"
+                ? all
+                : all.Where(p => string.Equals(p.Kind, _filter, StringComparison.Ordinal)).ToList();
 
             ListHost.Children.Clear();
-            if (problems.Count == 0)
+            if (visible.Count == 0)
             {
-                ListHost.Children.Add(Text("数据库里还没有已发布题目。", 13, "MutedBrush"));
+                ListHost.Children.Add(Text("这个分类下还没有题目。", 13, "MutedBrush"));
                 ListMeta.Text = "0 题";
                 SmokeOk = false;
                 SmokeSummary = "没有题目";
                 return;
             }
 
-            // W10：题集按专题分组（取 topics_json 的第一个专题，按固定专题顺序展示）
-            var grouped = GroupByTopic(problems);
+            var grouped = GroupByTopic(visible);
             var index = 0;
             foreach (var group in grouped)
             {
@@ -98,30 +114,27 @@ public sealed partial class ProblemsPage : Page
                 }
             }
 
-            var allHaveCases = problems.All(p => p.CaseCount >= 5);
-            var hintsOk = problems.All(p => Database.GetProblemHints(p.Id).Count >= 4);
-            var adaptedOk = problems
+            var allHaveCases = all.All(p => p.CaseCount >= 5);
+            var hintsOk = all.All(p => Database.GetProblemHints(p.Id, p.Lang).Count >= 4);
+            var adaptedOk = all
                 .Where(p => p.SourceType == "adapted")
                 .All(p => !string.IsNullOrWhiteSpace(p.OriginUrl)
                           && p.OriginUrl.StartsWith("https://", StringComparison.Ordinal)
                           && Uri.TryCreate(p.OriginUrl, UriKind.Absolute, out _));
-            var pythonCount = problems.Count(p => p.Lang == "python");
-            var jsCount = problems.Count(p => p.Lang == "javascript");
-            var cCount = problems.Count(p => p.Lang != "python" && p.Lang != "javascript");
-            ListMeta.Text = $"{problems.Count} 题 · {grouped.Count} 个专题 · 共 {stats.CaseCount} 个用例";
-            SmokeOk = problems.Count >= 60 && allHaveCases && hintsOk && adaptedOk
-                      && stats.Original == 48 && stats.Adapted == 12 && grouped.Count >= 13
-                      && pythonCount == 15 && jsCount == 15 && cCount == 30;
+            ListMeta.Text = $"{visible.Count} 题 · {grouped.Count} 个专题 · 共 {stats.CaseCount} 个用例";
+            SmokeOk = all.Count >= 60 && allHaveCases && hintsOk && adaptedOk
+                      && algorithm > 0 && solution > 0 && triLanguage >= 50;
             SmokeSummary =
-                $"{problems.Count}题 {grouped.Count}专题 已解={stats.Solved}/{stats.Total} 原创={stats.Original} 改编={stats.Adapted} " +
-                $"C={cCount} Python={pythonCount} JavaScript={jsCount} 用例={stats.CaseCount} 边界={stats.EdgeCaseCount} 每题用例>=5={allHaveCases} " +
-                $"提示4级={hintsOk} 改编标注={adaptedOk}";
+                $"{all.Count}题 {grouped.Count}专题 已解={stats.Solved}/{all.Count} 原创={stats.Original} 改编={stats.Adapted} " +
+                $"算法={algorithm} 解法={solution} 三语言={triLanguage} 语言变体={variantTotal} 用例={stats.CaseCount} 边界={stats.EdgeCaseCount} " +
+                $"每题用例>=5={allHaveCases} 提示4级={hintsOk} 改编标注={adaptedOk}";
             Logging.Write("run.log", $"ProblemsPage 加载完成: {SmokeSummary}");
-            // W14 冒烟断言用的 ASCII 行（smoke.cmd 只认 ASCII）
+            // 冒烟断言用的 ASCII 行（smoke.cmd 只认 ASCII）
             Logging.Write("run.log",
-                $"problems-page count={problems.Count} original={stats.Original} adapted={stats.Adapted} " +
+                $"problems-page count={all.Count} original={stats.Original} adapted={stats.Adapted} " +
                 $"cases={stats.CaseCount} edges={stats.EdgeCaseCount} hints4={hintsOk} origin={adaptedOk} " +
-                $"groups={grouped.Count} grouped=True c={cCount} py={pythonCount} js={jsCount}");
+                $"groups={grouped.Count} grouped=True algo={algorithm} solution={solution} " +
+                $"tri={triLanguage} variants={variantTotal}");
         }
         catch (Exception ex)
         {
@@ -133,6 +146,29 @@ public sealed partial class ProblemsPage : Page
             ListHost.Children.Add(error);
             Logging.Write("run.log", $"ProblemsPage 加载失败: {ex}");
         }
+    }
+
+    private void UpdateFilterVisuals(int algorithm, int solution, int total)
+    {
+        var active = R("Surface2Brush");
+        var transparent = new SolidColorBrush(Colors.Transparent);
+        foreach (var (button, tag) in new[]
+                 {
+                     (FilterAllButton, "all"),
+                     (FilterAlgorithmButton, "algorithm"),
+                     (FilterSolutionButton, "solution"),
+                 })
+        {
+            button.Background = _filter == tag ? active : transparent;
+            button.Foreground = R(_filter == tag ? "TextStrongBrush" : "MutedBrush");
+        }
+    }
+
+    private void Filter_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string filter } || filter == _filter) return;
+        _filter = filter;
+        LoadProblems();
     }
 
     private UIElement Stat(string label, string value, string suffix)
@@ -173,11 +209,12 @@ public sealed partial class ProblemsPage : Page
         var grid = new Grid { Padding = new Thickness(0, 0, 12, 0) };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(40) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(76) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(64) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(150) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(120) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(126) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(76) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(136) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(132) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(20) });
 
         var marker = new Rectangle
@@ -195,16 +232,12 @@ public sealed partial class ProblemsPage : Page
         Grid.SetColumn(indexText, 1);
         grid.Children.Add(indexText);
 
-        var (langLabel, langBrush) = problem.Lang switch
-        {
-            "python" => ("Python", "AccentTextBrush"),
-            "javascript" => ("JavaScript", "OkBrush"),
-            _ => ("C", "FaintBrush"),
-        };
-        var langText = Text(langLabel, 10, langBrush, mono: true);
-        langText.VerticalAlignment = VerticalAlignment.Center;
-        Grid.SetColumn(langText, 2);
-        grid.Children.Add(langText);
+        var isAlgorithm = problem.Kind == SeedProblems.KindAlgorithm;
+        var kindText = Text(isAlgorithm ? "算法" : "解法", 10,
+            isAlgorithm ? "AccentTextBrush" : "OkBrush", mono: true);
+        kindText.VerticalAlignment = VerticalAlignment.Center;
+        Grid.SetColumn(kindText, 2);
+        grid.Children.Add(kindText);
 
         var titlePanel = new StackPanel
         {
@@ -218,14 +251,20 @@ public sealed partial class ProblemsPage : Page
         Grid.SetColumn(titlePanel, 3);
         grid.Children.Add(titlePanel);
 
+        var languages = Text(LanguageLabel(problem.Languages), 10, "MutedBrush", mono: true);
+        languages.TextTrimming = TextTrimming.CharacterEllipsis;
+        languages.VerticalAlignment = VerticalAlignment.Center;
+        Grid.SetColumn(languages, 4);
+        grid.Children.Add(languages);
+
         var difficulty = Text(DifficultyLabel(problem.Difficulty), 11,
             problem.Difficulty == "hard" ? "AccentTextBrush" : "MutedBrush", mono: true);
-        Grid.SetColumn(difficulty, 4);
+        Grid.SetColumn(difficulty, 5);
         grid.Children.Add(difficulty);
 
         var topics = Text(TopicsLabel(problem.TopicsJson), 11, "FaintBrush", mono: true);
         topics.TextTrimming = TextTrimming.CharacterEllipsis;
-        Grid.SetColumn(topics, 5);
+        Grid.SetColumn(topics, 6);
         grid.Children.Add(topics);
 
         var state = new StackPanel
@@ -244,7 +283,7 @@ public sealed partial class ProblemsPage : Page
         state.Children.Add(Text(
             solved ? $"已解决 · {problem.CaseCount} 用例" : attempted ? $"尝试过 · {problem.CaseCount} 用例" : $"未开始 · {problem.CaseCount} 用例",
             11, "MutedBrush", mono: true));
-        Grid.SetColumn(state, 6);
+        Grid.SetColumn(state, 7);
         grid.Children.Add(state);
 
         var chevron = new FontIcon
@@ -255,7 +294,7 @@ public sealed partial class ProblemsPage : Page
             HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Center,
         };
-        Grid.SetColumn(chevron, 7);
+        Grid.SetColumn(chevron, 8);
         grid.Children.Add(chevron);
 
         var button = new Button
@@ -268,6 +307,18 @@ public sealed partial class ProblemsPage : Page
         AutomationProperties.SetAutomationId(button, $"problem-{problem.Id}");
         button.Click += (_, _) => Frame?.Navigate(typeof(ProblemPage), problem.Id);
         return button;
+    }
+
+    private static string LanguageLabel(string[] languages)
+    {
+        if (languages.Length == 0) return "—";
+        var names = languages.Select(l => l switch
+        {
+            "python" => "PY",
+            "javascript" => "JS",
+            _ => "C",
+        });
+        return string.Join(" · ", names);
     }
 
     /// <summary>专题展示顺序：先算法/C 专题，再 Python 的 JSON / pandas / FastAPI；未知专题排最后。</summary>

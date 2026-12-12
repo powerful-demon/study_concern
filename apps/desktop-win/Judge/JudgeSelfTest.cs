@@ -205,4 +205,71 @@ public static class JudgeSelfTest
         Database.GetProblemTests(problemId)
             .Select(t => new JudgeTest(t.Order, t.Input, t.Expected, t.IsEdge))
             .ToList();
+
+    /// <summary>
+    /// v0.11 语言变体自检：每种语言抽一个「非原语言」变体，确认数据库里的变体代码真的能判题。
+    /// 全量 100 个变体由内容脚本在构建时校验过；这里只验证应用侧的存储与运行时接线。
+    /// </summary>
+    public static async Task<JudgeSelfTestReport> RunVariantsAsync()
+    {
+        var picked = new[]
+        {
+            SeedProblems.Variants.FirstOrDefault(v => v.ProblemId == "js-binary-search" && v.Lang == "c"),
+            SeedProblems.Variants.FirstOrDefault(v => v.ProblemId == "sum-1-to-n" && v.Lang == "python"),
+            SeedProblems.Variants.FirstOrDefault(v => v.ProblemId == "py-two-sum" && v.Lang == "javascript"),
+        }.Where(v => v is not null).Select(v => v!).ToArray();
+
+        var report = new JudgeSelfTestReport { Lang = "mixed" };
+        var sw = Stopwatch.StartNew();
+        var passed = 0;
+        var rejected = 0;
+        var misjudged = 0;
+
+        foreach (var variant in picked)
+        {
+            var tests = LoadTests(variant.ProblemId);
+            if (tests.Count == 0)
+            {
+                misjudged++;
+                report.Failures.Add($"{variant.ProblemId}/{variant.Lang}: 没有用例");
+                continue;
+            }
+
+            var reference = await JudgeService.JudgeAsync(variant.ProblemId, variant.ReferenceCode, tests, variant.Lang);
+            if (reference.Passed)
+            {
+                passed++;
+                report.SampleResult ??= reference;
+                report.SampleProblemId = variant.ProblemId;
+            }
+            else
+            {
+                misjudged++;
+                report.Failures.Add($"{variant.ProblemId}/{variant.Lang}: 变体正解被判 {reference.Status}");
+            }
+
+            var wrong = await JudgeService.JudgeAsync(variant.ProblemId, variant.WrongCode, tests, variant.Lang);
+            if (wrong.Passed || wrong.FailedCase is null)
+            {
+                misjudged++;
+                report.Failures.Add($"{variant.ProblemId}/{variant.Lang}: 变体错解未被拦下");
+            }
+            else
+            {
+                rejected++;
+            }
+
+            Logging.Write("run.log",
+                $"variant-selftest {variant.ProblemId}/{variant.Lang} 正解={reference.Status} 错解={wrong.Status}#{wrong.FailedCase}");
+        }
+
+        report.Ok = report.Failures.Count == 0 && passed == picked.Length && rejected == picked.Length;
+        report.Summary =
+            $"变体 {passed}/{picked.Length} · 错解拦下 {rejected}/{picked.Length} · 误判 {misjudged} · ms={sw.ElapsedMilliseconds}";
+        Logging.Write("run.log", $"smoke variant-selftest {report.Summary}");
+        Logging.Write("run.log",
+            $"variant-selftest total={picked.Length} ref={passed} wrong={rejected} misjudged={misjudged} " +
+            $"ms={sw.ElapsedMilliseconds}");
+        return report;
+    }
 }

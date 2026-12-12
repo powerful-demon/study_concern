@@ -71,7 +71,7 @@ public sealed partial class LearnPage : Page
                 var visible = chapter.Levels
                     .Where(l => _filter == "all" || l.Progress != "done")
                     .ToList();
-                ChaptersHost.Children.Add(BuildChapter(chapter.Title, chapter.Levels.Count, visible, todayId));
+                ChaptersHost.Children.Add(BuildChapter(chapter, chapter.Levels.Count, visible, todayId));
             }
 
             SmokeOk = total >= 236 && chapters.Count >= 12;
@@ -107,7 +107,7 @@ public sealed partial class LearnPage : Page
         LoadChapters();
     }
 
-    private UIElement BuildChapter(string title, int totalInChapter, List<Database.LevelListItem> levels, string? todayId)
+    private UIElement BuildChapter(Database.ChapterLevels chapter, int totalInChapter, List<Database.LevelListItem> levels, string? todayId)
     {
         var panel = new StackPanel { Spacing = 0 };
 
@@ -115,8 +115,9 @@ public sealed partial class LearnPage : Page
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-        var name = Text(title, 16, "TextBrush");
+        var name = Text(chapter.Title, 16, "TextBrush");
         name.FontWeight = FontWeights.SemiBold;
         header.Children.Add(name);
 
@@ -129,6 +130,19 @@ public sealed partial class LearnPage : Page
         var meta = Text($"已完成 {doneCount} · {totalInChapter} 关", 11, "MutedBrush", mono: true);
         Grid.SetColumn(meta, 2);
         header.Children.Add(meta);
+
+        var guide = new Button
+        {
+            Content = "本章导读 →",
+            Style = (Style)Application.Current.Resources["QuietButtonStyle"],
+            FontSize = 12,
+            Padding = new Thickness(10, 0, 0, 0),
+            Tag = chapter.Id,
+        };
+        guide.Click += (_, _) => Frame?.Navigate(typeof(ChapterPage), chapter.Id);
+        AutomationProperties.SetAutomationId(guide, $"chapter-guide-{chapter.Id}");
+        Grid.SetColumn(guide, 3);
+        header.Children.Add(guide);
 
         panel.Children.Add(new Border
         {

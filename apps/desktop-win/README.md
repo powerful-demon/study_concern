@@ -1,13 +1,14 @@
 # apps/desktop-win · 红极客栈 Windows 桌面端
 
-W17 进度（v0.9.1）：今日 / 学习 / 阅读器 / 知识库 / 实验室 / 题集 / 判题结果 / 我的八个页面可用；
+W19 进度（v0.11.0）：今日 / 学习 / 章节导读 / 阅读器 / 知识库 / 实验室 / 题集 / 判题结果 / 我的页面可用；
 判题服务（W5）与内容工作台入口（W6）已接入；approved 关卡进入学习路径；
 **学习路径 12 章 236 关**：C / Python / JavaScript 60 关可运行长课 + HTML / Node.js / React / Vue / Next.js / FastAPI / Docker / Linux / Flutter 176 关阅读课；旧 60 短关 `retired` 保留、进度不动；
+**v0.11 试用反馈迭代**：每章有手写导读（目标 / 关键词 / 代码骨架 / 读法 / 误区），每关有本关关键词与代码逐行说明；176 个阅读关各配 3 道自测（答对 2/3 才能标记已读）；实验室可切 C / Python / JavaScript；
 **知识库**：13 本手册 / 244 章（fstudy 12 本 + 《红极客栈实战》8 章），左侧书目/章节与右侧 H2 小节均可折叠，内容随包离线；
-题集 **60 题（C 30 + Python 15 + JavaScript 15）**，按 16 个专题分组，题目详情 4 级提示逐级解锁，今日页错题可点进题目详情；
-**安装包**（`installer/dist/HongJiInn-Setup-v0.9.1.exe`）内置 **Python 3.12 + requests/SQLAlchemy/Flask/pytest/bs4/rich 等**与 **Node.js 26 + express/lodash/zod/react/vue/typescript**，可静默安装、写入首启内容库、卸载保留数据；
+题集 **60 题（算法 35 + 解法 25）**，50 道通用题补齐 **C / Python / JavaScript 三种变体（共 160 个变体）**，按 16 个专题分组；题目详情 4 级提示按当前语言切换，今日页错题可点进题目详情；
+**安装包**（`installer/dist/HongJiInn-Setup-v0.11.0.exe`，189.8 MB）内置 **Python 3.12 + requests/SQLAlchemy/Flask/pytest/bs4/rich 等**与 **Node.js 26 + express/lodash/zod/react/vue/typescript**，可静默安装、写入首启内容库、卸载保留数据；首启库含 236 关 / 60 题 / 528 自测 / 160 变体；
 「我的」页接通 Markdown 导出、本地统计开关、清空学习进度（内容保留）与模型配置状态。
-Docker / WebView2 不可用时仍显式降级，界面写明原因。
+Docker / WebView2 不可用时仍显式降级，界面写明原因；Docker gcc:13 不可用时实验室菜单直接列原因并切到本机 gcc。
 
 ## 技术栈（依据 v0.7 与 M0 实测）
 

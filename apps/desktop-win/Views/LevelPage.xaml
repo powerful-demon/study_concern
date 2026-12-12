@@ -33,6 +33,13 @@
                     <!-- 标题 -->
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <TextBlock x:Name="MetaText" Style="{StaticResource EyebrowTextStyle}" Text="C 语言 · C.VAR-01" />
+                        <Button x:Name="ChapterGuideButton" Style="{StaticResource QuietButtonStyle}" Padding="0"
+                                Click="ChapterGuideButton_Click" AutomationProperties.AutomationId="ChapterGuideButton">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <FontIcon Glyph="&#xE8A5;" FontSize="11" Foreground="{StaticResource MutedBrush}" />
+                                <TextBlock Text="本章导读" FontSize="11" Foreground="{StaticResource MutedBrush}" />
+                            </StackPanel>
+                        </Button>
                     </StackPanel>
                     <TextBlock x:Name="TitleText" FontSize="34" FontWeight="SemiBold" LineHeight="40"
                                Foreground="{StaticResource TextStrongBrush}" TextWrapping="Wrap" Margin="0,10,0,0"
@@ -54,6 +61,10 @@
                         </StackPanel>
                     </Border>
 
+                    <!-- 阅读型关卡：本章导读 + 本关导读 + 关键词（v0.11） -->
+                    <StackPanel x:Name="LeadHost" Spacing="8" MaxWidth="620" HorizontalAlignment="Left" Margin="0,20,0,0" />
+                    <StackPanel x:Name="KeywordHost" Spacing="8" MaxWidth="620" HorizontalAlignment="Left" Margin="0,20,0,0" />
+
                     <!-- 阅读型关卡提示（无运行示例） -->
                     <Border x:Name="ReadingBanner" Visibility="Collapsed"
                             Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource LineBrush}"
@@ -61,8 +72,8 @@
                         <StackPanel Orientation="Horizontal" Spacing="10">
                             <FontIcon Glyph="&#xE8A5;" FontSize="15" Foreground="{StaticResource AccentTextBrush}" />
                             <StackPanel Spacing="2">
-                                <TextBlock Text="阅读型关卡" FontSize="12" Foreground="{StaticResource TextBrush}" />
-                                <TextBlock Text="本篇来自 fstudy 手册，没有可运行示例。读完正文后点下方「标记已读」即可完成。"
+                                <TextBlock Text="阅读型关卡 · 和知识库不一样" FontSize="12" Foreground="{StaticResource TextBrush}" />
+                                <TextBlock Text="知识库里是同一本手册的原文，适合查阅；这一关是学习路径：先看导读和关键词，读正文，最后做 3 道自测。答对 2 道以上才能标记完成。"
                                            FontSize="11" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" />
                             </StackPanel>
                         </StackPanel>
@@ -114,6 +125,9 @@
                         </StackPanel>
                     </Border>
 
+                    <!-- 示例代码逐行讲解（v0.11） -->
+                    <StackPanel x:Name="CodeExplainHost" Spacing="6" MaxWidth="820" HorizontalAlignment="Left" Margin="0,12,0,0" />
+
                     <!-- 期望输出 -->
                     <Border x:Name="ExpectedBlock" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
                             CornerRadius="4" Background="{StaticResource SurfaceBrush}" Padding="14,10"
@@ -123,6 +137,32 @@
                                        CharacterSpacing="80" Foreground="{StaticResource MutedBrush}" />
                             <TextBlock x:Name="ExpectedText" FontFamily="{StaticResource MonoFont}" FontSize="12.5"
                                        LineHeight="22" Foreground="{StaticResource TextBrush}" IsTextSelectionEnabled="True" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 阅读自测（v0.11） -->
+                    <Border x:Name="QuizBlock" Visibility="Collapsed"
+                            BorderBrush="{StaticResource LineStrongBrush}" BorderThickness="1" CornerRadius="4"
+                            Background="{StaticResource SurfaceBrush}" Padding="16,14" Margin="0,28,0,0"
+                            MaxWidth="820" HorizontalAlignment="Left">
+                        <StackPanel Spacing="12">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xE9D5;" FontSize="14" Foreground="{StaticResource AccentTextBrush}" />
+                                <TextBlock Text="读完自测 · 3 题" FontSize="13" Foreground="{StaticResource TextStrongBrush}" />
+                                <TextBlock x:Name="QuizStateText" FontSize="11" Foreground="{StaticResource MutedBrush}"
+                                           FontFamily="{StaticResource MonoFont}" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <TextBlock x:Name="QuizHintText" FontSize="12" Foreground="{StaticResource MutedBrush}"
+                                       TextWrapping="Wrap"
+                                       Text="题目只考这一关里写过的内容。答对 2 道以上，「标记已读」才会解锁；可以重做。" />
+                            <StackPanel x:Name="QuizQuestionsHost" Spacing="16" />
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <Button x:Name="SubmitQuizButton" Content="提交自测"
+                                        Style="{StaticResource PrimaryButtonStyle}" Height="28" Padding="14,0"
+                                        Click="SubmitQuizButton_Click" AutomationProperties.AutomationId="SubmitQuizButton" />
+                                <TextBlock x:Name="QuizResultText" FontSize="12" Foreground="{StaticResource MutedBrush}"
+                                           VerticalAlignment="Center" TextWrapping="Wrap" />
+                            </StackPanel>
                         </StackPanel>
                     </Border>
 

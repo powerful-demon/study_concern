@@ -1,4 +1,5 @@
 using System.Text;
+using HongJiInn.Desktop.Data;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -45,7 +46,8 @@ internal static class MarkdownLite
         Panel host,
         string markdown,
         string wwwRoot,
-        Action<string, bool>? imageResult = null)
+        Action<string, bool>? imageResult = null,
+        bool annotateCode = false)
     {
         var stats = new MarkdownStats();
         if (string.IsNullOrWhiteSpace(markdown))
@@ -76,7 +78,7 @@ internal static class MarkdownLite
                     i++;
                 }
                 i++; // 跳过闭合围栏
-                host.Children.Add(CodeBlock(codeLines, info));
+                host.Children.Add(CodeBlock(codeLines, info, annotateCode));
                 stats.Blocks++;
                 continue;
             }
@@ -538,7 +540,7 @@ internal static class MarkdownLite
         return border;
     }
 
-    private static UIElement CodeBlock(List<string> lines, string info)
+    private static UIElement CodeBlock(List<string> lines, string info, bool annotateCode = false)
     {
         var panel = new StackPanel { Spacing = 6, Margin = new Thickness(0, 6, 0, 10) };
 
@@ -595,6 +597,53 @@ internal static class MarkdownLite
             Padding = new Thickness(14, 10, 14, 10),
             Child = scroll,
         });
+
+        if (annotateCode && CodeExplainer.IsCodeLanguage(lang) && TrimBlankEdges(lines).Split('\n').Length >= 3)
+        {
+            var notes = CodeExplainer.Explain(TrimBlankEdges(lines), lang);
+            if (notes.Count > 0)
+            {
+                var notePanel = new StackPanel { Spacing = 8, Padding = new Thickness(0, 4, 0, 4) };
+                foreach (var note in notes)
+                {
+                    var row = new StackPanel { Spacing = 2 };
+                    var head = new TextBlock
+                    {
+                        FontFamily = Mono,
+                        FontSize = 11.5,
+                        Foreground = R("FaintBrush"),
+                        TextWrapping = TextWrapping.Wrap,
+                    };
+                    head.Inlines.Add(new Run { Text = $"第 {note.Line} 行  " });
+                    head.Inlines.Add(new Run { Text = note.Code, Foreground = R("MutedBrush") });
+                    row.Children.Add(head);
+                    row.Children.Add(new TextBlock
+                    {
+                        Text = note.Note,
+                        FontSize = 12.5,
+                        Foreground = R("TextBrush"),
+                        TextWrapping = TextWrapping.Wrap,
+                        LineHeight = 21,
+                    });
+                    notePanel.Children.Add(row);
+                }
+
+                panel.Children.Add(new Expander
+                {
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                    IsExpanded = false,
+                    Margin = new Thickness(0, 6, 0, 0),
+                    Header = new TextBlock
+                    {
+                        Text = $"看不懂？逐行说明（{notes.Count} 行）",
+                        FontSize = 12,
+                        Foreground = R("MutedBrush"),
+                    },
+                    Content = notePanel,
+                });
+            }
+        }
 
         return panel;
     }

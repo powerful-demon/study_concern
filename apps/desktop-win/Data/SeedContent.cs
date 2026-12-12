@@ -15,8 +15,8 @@ namespace HongJiInn.Desktop.Data;
 /// </summary>
 public static class SeedContent
 {
-    /// <summary>当前种子内容版本；Database 用它决定要不要给已有库做内容迁移（v0.9：v7 追加 9 个方向的阅读型关卡）。</summary>
-    public const int Version = 7;
+    /// <summary>当前种子内容版本；Database 用它决定要不要给已有库做内容迁移（v0.11：v8 阅读导读 + 自测）。</summary>
+    public const int Version = 8;
 
     public sealed record Source(string Url, string Title, string UsedFor);
 

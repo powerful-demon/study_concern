@@ -28,6 +28,7 @@
 | W16 知识库 | ✅ 完成：应用内新增「知识库」页，导入 fstudy 的 **12 本技术手册 + 1 本《红极客栈实战》**，共 **13 本 / 244 章 / 2.79 MB**；左侧书目与章节、右侧正文的 **H2 小节均为可折叠大标题**（第一本书/第一小节默认展开，内容按需渲染）；第 13 本是新写的 8 章项目实战（课程、安装包、判题、迁移、排错、验收）；随安装包离线分发，冒烟 `books=13 chapters=244 collapsed=True`、`SMOKE PASS`；安装包 **v0.9.0（187.9 MB，SHA256 `80A65A88…`）**；详见 [知识库](docs/知识库.md) |
 | W17 学习路径扩展 | ✅ 完成：fstudy 其余 9 个方向接入学习路径——HTML / Node.js / React / Vue / Next.js / FastAPI / Docker / Linux / Flutter 各一章，共 **176 关阅读型关卡**；学习页从 **3 章 / 60 关** 扩到 **12 章 / 236 关**（60 关可运行 + 176 关阅读），阅读关读完点「标记已读」完成；`SeedContent.Version=7`，迁移日志 `阅读章节 9 / 阅读关 176`；冒烟 `learn-page 12章/236关`、`reading-level mode=reading`、`SMOKE PASS`；详见 [学习路径扩展](docs/学习路径-v0.9.md) |
 | W18 手机客户端 | ✅ 完成：新增 **离线优先的手机端** `apps/mobile-web/`（原生 HTML/CSS/JS，无构建步骤、零依赖、不部署公网）：今日 / 学习 / 知识库 / 我的 四 Tab，12 章 236 关 + 13 本 244 章 + 60 题只读；沿用深夜终端设计，390×844，阅读器支持表格 / 提示框 / 图片；进度存 localStorage；PWA manifest + SW 按需缓存，「我的 › 离线内容」可一键下载 **561 个文件 / 约 10.8 MB**；`start.cmd` 起本机静态服务器并打印手机局域网地址；数据校验 8912 项、渲染器自测 25 项通过；另交付 **APK（WebView 壳，7.1 MB，debug 签名，无需服务器 / HTTPS）**，源码与无 Gradle 构建脚本见 [`apps/mobile-android-apk/`](apps/mobile-android-apk/README.md)；不做判题（手机无运行时），详见 [手机客户端](docs/手机客户端.md) |
+| W19 v0.11 试用反馈迭代 | ✅ 完成：按 7 天试用反馈改四件事——**① 章节导读 + 本关关键词 + 代码逐行说明**（12 章手写导读、约 200 词词表、阅读器代码块可展开逐行讲解）；**② 实验室语言菜单**（C / Python / JavaScript，显示真实运行时；C 的 Docker 镜像不可用时明确写出原因并走本机 gcc）；**③ 176 个阅读关补导读 + 528 道自测**（答对 2/3 才可标记已读，和知识库原文区分）；**④ 题库统一为算法 35 / 解法 25**，50 道通用题补齐三语言变体共 **160 个变体**（起手代码 / 4 级提示 / 判题运行时随语言切换）；100 个新增变体全量复验 100/100 PASS，旧库迁移保留 60 个 retired 关，冒烟 `SMOKE PASS`；详见 [v0.11 试用反馈迭代](docs/v0.11-试用反馈迭代.md) |
 
 ## 文档
 
@@ -43,6 +44,7 @@
 | [知识库](docs/知识库.md) | **v0.9**：13 本 / 244 章、书目/章节/小节折叠、数据格式、扩写与打包方法 |
 | [学习路径扩展](docs/学习路径-v0.9.md) | **v0.9.1**：12 章 / 236 关（60 可运行 + 176 阅读）、阅读型关卡与迁移 |
 | [手机客户端](docs/手机客户端.md) | **v0.10 阶段**：离线 PWA 的形态取舍、四 Tab、数据管线、PWA/离线、APK 壳、验证记录与已知限制 |
+| [v0.11 试用反馈迭代](docs/v0.11-试用反馈迭代.md) | **当前口径（v0.11）**：四条反馈的改法、章节导读 / 关键词 / 逐行说明、实验室语言切换、阅读自测、题库算法/解法与三语言变体、验收与已知边界 |
 | [手机 APK 壳](apps/mobile-android-apk/README.md) | WebView 壳 + 内置 PWA 资源的无 Gradle 构建、签名、安装与更新说明 |
 | [Python 轨道 15 关 15 题](docs/Python-15关15题.md) | **历史**（W13 短关）：v0.8 已重建为 20 关长课 |
 | [JavaScript 轨道 15 关 15 题](docs/JavaScript-15关15题.md) | **历史**（W14 短关）：v0.8 已重建为 20 关长课 |
@@ -84,14 +86,14 @@ build.cmd        :: 首次约 1–2 分钟（自包含发布 + 复制 python\ / 
 run.cmd          :: 启动
 ```
 
-安装包（W16，v0.9.0，self-contained 单文件，Win10/11 自带 .NET Framework；内置 13 本知识库、Python + 常用第三方库、Node.js + express/vue/react 等）：
+安装包（W19，v0.11.0，self-contained 单文件，Win10/11 自带 .NET Framework；内置 13 本知识库、Python + 常用第三方库、Node.js + express/vue/react 等，首启内容含 236 关 / 60 题 / 528 道阅读自测 / 160 个语言变体）：
 
 ```cmd
 :: 构建（需要 .tools 里的 .NET SDK + Node 22.5+）
 apps\desktop-win\installer\build-setup.cmd
-:: → apps\desktop-win\installer\dist\HongJiInn-Setup-v0.9.1.exe
-:: 双击安装到 %LOCALAPPDATA%\HongJiInn\app，首启写入 60 关长课 + 60 题内容库（含 77 幅漫画/图解与内置运行时）
-:: 189.4 MB（198,642,176 字节），SHA256 9F7E481E5DABF2DF99002AC600FF54187BFC64E8D05899E937E6C6F65EE7A725
+:: → apps\desktop-win\installer\dist\HongJiInn-Setup-v0.11.0.exe
+:: 双击安装到 %LOCALAPPDATA%\HongJiInn\app，首启写入 236 关 / 60 题内容库（含内置运行时与 13 本知识库）
+:: 189.8 MB（199,041,024 字节），SHA256 32BF42207235DD5FAA197918241739BB5E950F6862AD6259A5BEF845DC2D64BC
 ```
 
 手机端（W18，离线 PWA，零额外依赖，不部署公网）：
@@ -137,6 +139,8 @@ m0\a1-juejin-collector\README.md   :: 掘金可得性结论与脚本
 | 内置 Python 3.12 + 数据分析/Web/测试常用包 | Python 例题与题目要真跑第三方包（pandas / FastAPI / requests / SQLAlchemy / Flask / pytest / bs4 / rich）；Linux 判题镜像加载不了 Windows cp312 扩展，随包带私有解释器（W13 / W15） |
 | 内置 Node.js 26 + 自包含 node.exe + 第三方库 | JavaScript 例题与题目要真跑（express / lodash / zod / react / vue / typescript）；node.exe 单文件自包含，node_modules 随包带，比每次拉容器快一个量级（W14 / W15） |
 | 长课 + 自写 Markdown 渲染 | 60 关长课 3k–22k 字，需要表格 / 提示框 / 图片 / 嵌套列表；`MarkdownLite` 自己渲染，PNG 本地打包，不联网（W15） |
+| 章节导读 + 关键词词表（v0.11） | 导读写的是「读法」，自动摘要只会同义反复；12 章手写。关键词用约 200 词的词表在正文/代码里匹配，英文按单词边界，避免 `for` 命中 `format` |
+| 题库语言变体（v0.11） | `problem_variant(problem_id, lang, starter/reference/wrong, hints_json)`：同一道题一套题面与用例，起手代码、4 级提示、判题运行时随语言切换；100 个新增变体先跑内容脚本 5/5 用例校验，再入库 |
 | SQLite | 首版无服务端，避免过早引入 Postgres |
 | 内容工作台：Node 自带 `node:sqlite` | 本机 Web 工作台不占桌面端工期；不用 `npm install`，只绑 127.0.0.1 |
 | DeepSeek（OpenAI 兼容） | 4.7 秒生成 1 关草稿（A3）；W6 工作台已接入，无 key 时明确拒绝生成 |
@@ -151,6 +155,8 @@ m0\a1-juejin-collector\README.md   :: 掘金可得性结论与脚本
 
 ## 下一步（最终验收）
 
+- **v0.11 已落地的四件事先按 [v0.11 试用反馈迭代](docs/v0.11-试用反馈迭代.md) 复查**：章节导读 / 关键词 / 逐行说明、实验室语言切换、阅读自测、题库统一与三语言变体；桌面冒烟已覆盖 `reading-quiz`、`chapter-guide`、`problem-multilang`、`lab-lang-switch`、`variant-selftest`
+- **v0.11 未做 / 待验**：手机端数据仍是 v0.10 导出（缺 `lead_md` / `level_quiz` / `problem.kind` / `problem_variant`）；安装包已重打为 **v0.11.0（189.8 MB）**，但还没在干净 Windows 上做安装/卸载/首启冒烟。Docker gcc:13 仍需本机 Docker，不可用时走本机 gcc 并在实验室写清原因
 - 按 [14 天验收清单](docs/验收清单-14天.md) 在正常桌面做真实使用验收：Day 0 安装、每天 ≥1 小时记录、Day 7 / Day 14 检查点；重点验证干净 Windows 双击安装、长课阅读（表格 / 提示框 / 漫画 / 图解）、Monaco、Docker、SmartScreen、内置 Python（pandas / FastAPI / requests / SQLAlchemy / Flask / pytest / bs4 / rich）与内置 Node.js（express / lodash / zod / react / vue / typescript）在关卡与题目里真跑
 - 已知性能数字（v0.8）：开发冒烟 60 关长课实验 `course-levels` 约 19 s，安装后约 21 s；C 30 题自检约 44 s；Python 15 题自检开发库约 45 s、安装后冷缓存约 139 s；JavaScript 15 题自检约 18 s；Python 关卡示例开发库约 7 s、安装后约 22 s；Node 关卡示例约 3 s（均属冒烟成本，不在用户路径上）
 - v0.8 课程：[docs/v0.8-课程重建.md](docs/v0.8-课程重建.md)；3 章 60 关长课（`v8.c.01`–`v8.js.20`）、正文 53.4 万字、77 幅原创 PNG、旧 60 短关退役保留；内置库与迁移细节见该文档

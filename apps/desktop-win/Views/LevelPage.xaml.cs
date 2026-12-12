@@ -28,6 +28,19 @@ public sealed partial class LevelPage : Page
     private string? _nextId;
     private string? _nextTitle;
     private bool _readingOnly;
+    private string _chapterId = string.Empty;
+    private string _leadMd = string.Empty;
+    private List<Database.LevelQuizInfo> _quiz = [];
+    private readonly List<RadioButton[]> _quizOptions = [];
+    private readonly List<TextBlock> _quizWhyBlocks = [];
+    private bool _quizPassed;
+    private Button? _markButton;
+
+    /// <summary>冒烟：阅读关自测题数量（0 = 非阅读关或没有自测）。</summary>
+    public int QuizCount => _quiz.Count;
+
+    /// <summary>冒烟：本关关键词数量。</summary>
+    public int KeywordCount { get; private set; }
 
     /// <summary>冒烟：是否为阅读型关卡（没有可运行示例，靠「标记已读」完成）。</summary>
     public bool IsReadingOnly => _readingOnly;
@@ -91,9 +104,17 @@ public sealed partial class LevelPage : Page
             ArticleMeta.Text = $"正文 {level.BodyMd.Length} 字   /   预计 {minutes} 分钟";
             PlaceholderBanner.Visibility = level.IsPlaceholder ? Visibility.Visible : Visibility.Collapsed;
 
+            _chapterId = level.ChapterId;
+            _leadMd = level.LeadMd;
+            ChapterGuideButton.Visibility = string.IsNullOrWhiteSpace(_chapterId)
+                ? Visibility.Collapsed
+                : Visibility.Visible;
+            RenderLead();
+
             BodyHost.Children.Clear();
             Markdown = MarkdownLite.RenderInto(
-                BodyHost, level.BodyMd, System.IO.Path.Combine(AppContext.BaseDirectory, "wwwroot"));
+                BodyHost, level.BodyMd, System.IO.Path.Combine(AppContext.BaseDirectory, "wwwroot"),
+                annotateCode: true);
 
             var runnable = Runnable.Parse(level.RunnableJson);
             _readingOnly = string.IsNullOrWhiteSpace(runnable.Code);
@@ -106,6 +127,10 @@ public sealed partial class LevelPage : Page
             ExpectedBlock.Visibility = _readingOnly || string.IsNullOrWhiteSpace(runnable.ExpectedOutput)
                 ? Visibility.Collapsed
                 : Visibility.Visible;
+
+            RenderKeywords(level.BodyMd + "\n" + runnable.Code);
+            BuildCodeExplain(runnable);
+            BuildQuiz(level);
 
             var sources = Database.GetLevelSources(_levelId);
             ArticleMeta.Text += $"   /   来源 {sources.Count} 个";
@@ -127,7 +152,8 @@ public sealed partial class LevelPage : Page
             SmokeOk = level.BodyMd.Trim().Length > 0;
             SmokeSummary = $"id={_levelId} 正文={level.BodyMd.Length}字 代码={runnable.Code.Length}字 来源={sources.Count} " +
                            $"mode={(_readingOnly ? "reading" : "runnable")} " +
-                           $"块={Markdown.Blocks} 图={Markdown.Images} 表={Markdown.Tables} 框={Markdown.Callouts} 进度={progress}";
+                           $"块={Markdown.Blocks} 图={Markdown.Images} 表={Markdown.Tables} 框={Markdown.Callouts} " +
+                           $"关键词={KeywordCount} 自测={_quiz.Count} 进度={progress}";
             Logging.Write("run.log", $"LevelPage 加载完成: {SmokeSummary}");
         }
         catch (Exception ex)
@@ -135,6 +161,300 @@ public sealed partial class LevelPage : Page
             ShowError(ex.Message);
             Logging.Write("run.log", $"LevelPage 加载失败: {ex}");
         }
+    }
+
+    /// <summary>v0.11：阅读型关卡开头的导读（Markdown），和知识库的纯原文区分开。</summary>
+    private void RenderLead()
+    {
+        LeadHost.Children.Clear();
+        if (string.IsNullOrWhiteSpace(_leadMd))
+        {
+            LeadHost.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        LeadHost.Visibility = Visibility.Visible;
+        LeadHost.Children.Add(SectionCaption("本关导读 · 先看这里"));
+        MarkdownLite.RenderInto(LeadHost, _leadMd,
+            System.IO.Path.Combine(AppContext.BaseDirectory, "wwwroot"));
+    }
+
+    /// <summary>v0.11：本关关键词。只列正文/示例代码里真的出现过的词，按出现次数排序。</summary>
+    private void RenderKeywords(string text)
+    {
+        KeywordHost.Children.Clear();
+        var guide = SeedChapterGuides.Find(_chapterId);
+        var preferred = guide?.Keywords.Select(k => k.Term).ToList();
+        var hits = KeywordGlossary.Detect(text, CategoryOf(_chapterId), 6, preferred);
+        KeywordCount = hits.Count;
+        if (hits.Count == 0)
+        {
+            KeywordHost.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        KeywordHost.Visibility = Visibility.Visible;
+        KeywordHost.Children.Add(SectionCaption("本关关键词 · 读之前先懂这几个词"));
+        var intro = new TextBlock
+        {
+            Text = "每个词一句话；正文里遇到再回来看也来得及。点开代码块下的「逐行说明」还能按行看。",
+            FontSize = 12,
+            Foreground = R("MutedBrush"),
+            TextWrapping = TextWrapping.Wrap,
+        };
+        KeywordHost.Children.Add(intro);
+
+        var grid = new Grid { ColumnSpacing = 12, RowSpacing = 8 };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        for (var i = 0; i < hits.Count; i++)
+        {
+            var (term, count) = hits[i];
+            var card = new Border
+            {
+                Background = R("SurfaceBrush"),
+                BorderBrush = R("LineBrush"),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(3),
+                Padding = new Thickness(12, 8, 12, 8),
+                Child = new StackPanel
+                {
+                    Spacing = 3,
+                    Children =
+                    {
+                        new TextBlock
+                        {
+                            Text = $"{term.Term}  ·  出现 {count} 次",
+                            FontFamily = Mono,
+                            FontSize = 11,
+                            Foreground = R("AccentTextBrush"),
+                        },
+                        new TextBlock
+                        {
+                            Text = term.Meaning,
+                            FontSize = 12,
+                            Foreground = R("TextBrush"),
+                            TextWrapping = TextWrapping.Wrap,
+                            LineHeight = 20,
+                        },
+                    },
+                },
+            };
+            Grid.SetRow(card, i / 2);
+            Grid.SetColumn(card, i % 2);
+            grid.Children.Add(card);
+        }
+        KeywordHost.Children.Add(grid);
+    }
+
+    /// <summary>v0.11：可运行示例的逐行说明（默认折叠）。</summary>
+    private void BuildCodeExplain(Runnable runnable)
+    {
+        CodeExplainHost.Children.Clear();
+        if (string.IsNullOrWhiteSpace(runnable.Code)) return;
+
+        var notes = CodeExplainer.Explain(runnable.Code, runnable.Lang);
+        if (notes.Count == 0) return;
+
+        var panel = new StackPanel { Spacing = 10, Padding = new Thickness(0, 4, 0, 4) };
+        foreach (var note in notes)
+        {
+            var row = new StackPanel { Spacing = 2 };
+            var head = new TextBlock
+            {
+                FontFamily = Mono,
+                FontSize = 11.5,
+                Foreground = R("FaintBrush"),
+                TextWrapping = TextWrapping.Wrap,
+            };
+            head.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = $"第 {note.Line} 行  " });
+            head.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = note.Code, Foreground = R("MutedBrush") });
+            row.Children.Add(head);
+            row.Children.Add(new TextBlock
+            {
+                Text = note.Note,
+                FontSize = 12.5,
+                Foreground = R("TextBrush"),
+                TextWrapping = TextWrapping.Wrap,
+                LineHeight = 21,
+            });
+            panel.Children.Add(row);
+        }
+
+        CodeExplainHost.Children.Add(new Expander
+        {
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            IsExpanded = false,
+            Header = new TextBlock
+            {
+                Text = $"逐行看懂这段代码（{notes.Count} 行）",
+                FontSize = 12,
+                Foreground = R("MutedBrush"),
+            },
+            Content = panel,
+        });
+    }
+
+    /// <summary>v0.11：阅读关自测；答对 2/3 才允许标记完成。</summary>
+    private void BuildQuiz(Database.LevelDetail level)
+    {
+        QuizBlock.Visibility = Visibility.Collapsed;
+        QuizQuestionsHost.Children.Clear();
+        _quizOptions.Clear();
+        _quizWhyBlocks.Clear();
+        _quiz = _readingOnly ? Database.GetLevelQuiz(level.Id) : [];
+        if (_quiz.Count == 0)
+        {
+            _quizPassed = false;
+            return;
+        }
+
+        var (score, passed) = Database.GetLevelQuizState(level.Id);
+        _quizPassed = passed;
+        QuizBlock.Visibility = Visibility.Visible;
+        QuizStateText.Text = score < 0 ? "还没测过" : $"上次 {score}/{_quiz.Count}{(passed ? " · 已通过" : " · 未通过")}";
+
+        for (var i = 0; i < _quiz.Count; i++)
+        {
+            var quiz = _quiz[i];
+            var panel = new StackPanel { Spacing = 8 };
+
+            panel.Children.Add(new TextBlock
+            {
+                Text = $"{i + 1}. {quiz.Question}",
+                FontSize = 13.5,
+                Foreground = R("TextStrongBrush"),
+                TextWrapping = TextWrapping.Wrap,
+                LineHeight = 22,
+            });
+
+            var options = new RadioButton[quiz.Options.Count];
+            for (var o = 0; o < quiz.Options.Count; o++)
+            {
+                var radio = new RadioButton
+                {
+                    GroupName = $"quiz-{level.Id}-{i}",
+                    Content = new TextBlock
+                    {
+                        Text = quiz.Options[o],
+                        FontSize = 12.5,
+                        Foreground = R("TextBrush"),
+                        TextWrapping = TextWrapping.Wrap,
+                        LineHeight = 20,
+                    },
+                    Margin = new Thickness(0, -2, 0, -2),
+                };
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetAutomationId(
+                    radio, $"quiz-{i}-{o}");
+                options[o] = radio;
+                panel.Children.Add(radio);
+            }
+            _quizOptions.Add(options);
+
+            var why = new TextBlock
+            {
+                Text = string.Empty,
+                FontSize = 12,
+                Foreground = R("MutedBrush"),
+                TextWrapping = TextWrapping.Wrap,
+                Visibility = Visibility.Collapsed,
+                LineHeight = 20,
+            };
+            _quizWhyBlocks.Add(why);
+            panel.Children.Add(why);
+
+            QuizQuestionsHost.Children.Add(new Border
+            {
+                BorderBrush = R("LineBrush"),
+                BorderThickness = new Thickness(0, 0, 0, 1),
+                Padding = new Thickness(0, 0, 0, 12),
+                Child = panel,
+            });
+        }
+
+        QuizResultText.Text = passed
+            ? "已通过：可以点下方「标记已读」完成；也可以改答案重做。"
+            : "提交后才能看到解释；答对 2 道以上解锁「标记已读」。";
+    }
+
+    private void SubmitQuizButton_Click(object sender, RoutedEventArgs e) => SubmitQuiz();
+
+    /// <summary>供冒烟调用：按给定答案提交（答案取每题正确选项）。</summary>
+    public void SubmitCorrectQuizForSmoke()
+    {
+        for (var i = 0; i < _quizOptions.Count && i < _quiz.Count; i++)
+        {
+            var answer = _quiz[i].Answer;
+            if (answer >= 0 && answer < _quizOptions[i].Length)
+                _quizOptions[i][answer].IsChecked = true;
+        }
+        SubmitQuiz();
+    }
+
+    private void SubmitQuiz()
+    {
+        if (_quiz.Count == 0 || _quizOptions.Count != _quiz.Count) return;
+
+        var unanswered = 0;
+        var score = 0;
+        for (var i = 0; i < _quiz.Count; i++)
+        {
+            var selected = Array.FindIndex(_quizOptions[i], r => r.IsChecked == true);
+            if (selected < 0) { unanswered++; continue; }
+            var correct = selected == _quiz[i].Answer;
+            if (correct) score++;
+
+            var why = _quizWhyBlocks[i];
+            why.Visibility = Visibility.Visible;
+            why.Text = (correct ? "✓ 答对了。" : $"✗ 正确答案是第 {_quiz[i].Answer + 1} 项。")
+                       + " " + _quiz[i].Why;
+            why.Foreground = correct ? R("OkBrush") : R("WarnBrush");
+        }
+
+        if (unanswered > 0)
+        {
+            QuizResultText.Text = $"还有 {unanswered} 题没选，先选完再提交。";
+            QuizResultText.Foreground = R("WarnBrush");
+            return;
+        }
+
+        var passed = score * 3 >= _quiz.Count * 2;
+        Database.MarkLevelQuiz(_levelId, score, _quiz.Count);
+        _quizPassed = passed;
+        QuizStateText.Text = $"本次 {score}/{_quiz.Count}{(passed ? " · 通过" : " · 未通过")}";
+        QuizResultText.Text = passed
+            ? $"答对 {score}/{_quiz.Count}，通过。「标记已读」已解锁。"
+            : $"答对 {score}/{_quiz.Count}，还差一点：把错题的解释看一遍，再读对应小节后重做。";
+        QuizResultText.Foreground = passed ? R("OkBrush") : R("WarnBrush");
+
+        var progress = Database.GetLevelProgress(_levelId);
+        BuildCompletion(progress);
+        Logging.Write("run.log", $"阅读自测: level={_levelId} score={score}/{_quiz.Count} passed={passed}");
+    }
+
+    private static string? CategoryOf(string chapterId) => chapterId switch
+    {
+        "c" => "c",
+        "py" => "python",
+        "js" => "javascript",
+        "v9.html" => "html",
+        "v9.nodejs" => "nodejs",
+        "v9.react" => "react",
+        "v9.vue" => "vue",
+        "v9.nextjs" => "nextjs",
+        "v9.fastapi" => "fastapi",
+        "v9.docker" => "docker",
+        "v9.linux" => "linux",
+        "v9.flutter" => "flutter",
+        _ => null,
+    };
+
+    private TextBlock SectionCaption(string text)
+    {
+        var block = Text(text, 11, "MutedBrush", mono: true);
+        block.CharacterSpacing = 80;
+        return block;
     }
 
     private static string BuildGutter(string code)
@@ -156,28 +476,35 @@ public sealed partial class LevelPage : Page
         var done = progress == "done";
         if (_readingOnly)
         {
+            var quizOk = _quiz.Count == 0 || _quizPassed;
             CompletionHost.Children.Add(Step("读正文", true));
+            CompletionHost.Children.Add(Step("自测", quizOk));
             CompletionHost.Children.Add(Step("标记已读", done));
-            CompletionHost.Children.Add(Step("完成", done));
 
             if (!done)
             {
                 var mark = new Button
                 {
-                    Content = "标记已读",
+                    Content = quizOk ? "标记已读" : "先完成自测",
                     Style = (Style)Application.Current.Resources["PrimaryButtonStyle"],
                     Height = 28,
                     Padding = new Thickness(12, 0, 12, 0),
                     Margin = new Thickness(8, 0, 0, 0),
+                    IsEnabled = quizOk,
                 };
                 mark.Click += MarkReadingDone_Click;
+                _markButton = mark;
                 CompletionHost.Children.Add(mark);
                 CompletionHost.Children.Add(new TextBlock
                 {
-                    Text = "阅读型关卡：读完正文后点「标记已读」完成",
+                    Text = quizOk
+                        ? "自测已通过，可以标记完成"
+                        : "读完正文后做上方 3 道自测，答对 2 道以上才能标记完成",
                     FontSize = 12,
                     Foreground = R("MutedBrush"),
                     VerticalAlignment = VerticalAlignment.Center,
+                    TextWrapping = TextWrapping.Wrap,
+                    MaxWidth = 360,
                 });
             }
             else
@@ -210,6 +537,13 @@ public sealed partial class LevelPage : Page
     {
         try
         {
+            if (_readingOnly && _quiz.Count > 0 && !_quizPassed)
+            {
+                QuizResultText.Text = "先完成上面的自测（答对 2 道以上）再标记已读。";
+                QuizResultText.Foreground = R("WarnBrush");
+                return;
+            }
+
             var newly = Database.MarkLevelDone(_levelId);
             var progress = Database.GetLevelProgress(_levelId);
             BuildCompletion(progress);
@@ -220,6 +554,11 @@ public sealed partial class LevelPage : Page
         {
             Logging.Write("run.log", $"阅读关标记完成失败: {_levelId} {ex.Message}");
         }
+    }
+
+    private void ChapterGuideButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!string.IsNullOrWhiteSpace(_chapterId)) Frame?.Navigate(typeof(ChapterPage), _chapterId);
     }
 
     private UIElement Step(string label, bool done)

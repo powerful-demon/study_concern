@@ -1,10 +1,12 @@
 using System.Text.Json;
 using HongJiInn.Desktop.Data;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Navigation;
 using Microsoft.UI.Xaml.Shapes;
+using Windows.UI;
 
 namespace HongJiInn.Desktop.Views;
 
@@ -28,6 +30,11 @@ public sealed partial class ProblemPage : Page
     private Database.ProblemDetail? _problem;
     private List<Database.ProblemHintInfo> _hints = [];
     private int _revealedHints;
+    private List<string> _languages = [];
+    private string _selectedLang = "c";
+
+    /// <summary>冒烟：本题可选语言（"c,python" 这种顺序）。</summary>
+    public string LanguageSummary => string.Join(",", _languages);
 
     public ProblemPage()
     {
@@ -69,6 +76,7 @@ public sealed partial class ProblemPage : Page
     {
         try
         {
+            _languages = Database.GetProblemLanguages(_problemId);
             _problem = Database.GetProblemDetail(_problemId);
             if (_problem is null)
             {
@@ -76,9 +84,15 @@ public sealed partial class ProblemPage : Page
                 return;
             }
 
+            _selectedLang = _languages.Contains(_problem.Lang) ? _problem.Lang
+                : _languages.FirstOrDefault() ?? _problem.Lang;
+            if (!string.Equals(_selectedLang, _problem.Lang, StringComparison.OrdinalIgnoreCase))
+                _problem = Database.GetProblemDetail(_problemId, _selectedLang) ?? _problem;
+
             EyebrowText.Text = $"PROBLEM · {_problem.Id}";
             TitleText.Text = _problem.Title;
             BuildMeta(_problem);
+            BuildLanguagePicker();
 
             StatementHost.Children.Clear();
             MarkdownLite.RenderInto(StatementHost, _problem.StatementMd, System.IO.Path.Combine(AppContext.BaseDirectory, "wwwroot"));
@@ -87,15 +101,16 @@ public sealed partial class ProblemPage : Page
             var tests = Database.GetProblemTests(_problem.Id);
             BuildExamples(tests);
             BuildInfo(_problem, tests);
-            BuildHints(_problem.Id);
+            BuildHints(_problem.Id, _selectedLang);
             BuildSource(_problem);
             BuildProgress(_problem.Progress);
 
             OpenLabButton.Content = _problem.Progress == "solved" ? "再做一次 →" : "在实验室做题 →";
-            SmokeOk = !string.IsNullOrWhiteSpace(_problem.StatementMd) && tests.Count >= 5 && _hints.Count == 4;
+            SmokeOk = !string.IsNullOrWhiteSpace(_problem.StatementMd) && tests.Count >= 5 && _hints.Count == 4
+                      && _languages.Count > 0;
             SmokeSummary =
-                $"id={_problem.Id} lang={_problem.Lang} 题面={_problem.StatementMd.Length}字 用例={tests.Count} " +
-                $"边界={tests.Count(t => t.IsEdge)} 提示={_hints.Count} 进度={_problem.Progress}";
+                $"id={_problem.Id} 语言={string.Join("/", _languages)} 当前={_selectedLang} 题面={_problem.StatementMd.Length}字 " +
+                $"用例={tests.Count} 边界={tests.Count(t => t.IsEdge)} 提示={_hints.Count} 进度={_problem.Progress}";
             Logging.Write("run.log", $"ProblemPage 加载完成: {SmokeSummary}");
         }
         catch (Exception ex)
@@ -105,19 +120,77 @@ public sealed partial class ProblemPage : Page
         }
     }
 
+    /// <summary>v0.11：语言切换条。切换后起手代码、提示、判题运行时都跟着换，题面不变。</summary>
+    private void BuildLanguagePicker()
+    {
+        LanguageHost.Children.Clear();
+        foreach (var lang in _languages)
+        {
+            var selected = string.Equals(lang, _selectedLang, StringComparison.OrdinalIgnoreCase);
+            var label = lang switch
+            {
+                "python" => "Python",
+                "javascript" => "JavaScript",
+                _ => "C",
+            };
+            var button = new Button
+            {
+                Content = label,
+                Style = (Style)Application.Current.Resources["GhostButtonStyle"],
+                Height = 26,
+                Padding = new Thickness(10, 0, 10, 0),
+                Tag = lang,
+                Background = selected ? R("Surface2Brush") : new SolidColorBrush(Colors.Transparent),
+            };
+            button.Foreground = R(selected ? "TextStrongBrush" : "MutedBrush");
+            AutomationProperties.SetAutomationId(button, $"problem-lang-{lang}");
+            button.Click += (_, _) => SwitchLanguage(lang);
+            LanguageHost.Children.Add(button);
+        }
+
+        if (_languages.Count == 1)
+        {
+            LanguageHost.Children.Add(new TextBlock
+            {
+                Text = "本题只提供这一种语言",
+                FontSize = 11,
+                Foreground = R("FaintBrush"),
+                VerticalAlignment = VerticalAlignment.Center,
+            });
+        }
+    }
+
+    private void SwitchLanguage(string lang)
+    {
+        if (string.Equals(lang, _selectedLang, StringComparison.OrdinalIgnoreCase)) return;        _selectedLang = lang;
+        _problem = Database.GetProblemDetail(_problemId, lang) ?? _problem;
+        if (_problem is null) return;
+
+        BuildMeta(_problem);
+        BuildLanguagePicker();
+        BuildHints(_problemId, _selectedLang);
+        OpenLabButton.Content = _problem.Progress == "solved" ? "再做一次 →" : "在实验室做题 →";
+        Logging.Write("run.log", $"ProblemPage 切换语言: problem={_problemId} lang={lang}");
+    }
+
+    /// <summary>冒烟用：切到目标语言并刷新提示，返回是否成功。</summary>
+    public bool SwitchLanguageForSmoke(string lang)
+    {
+        SwitchLanguage(lang);
+        return string.Equals(_selectedLang, lang, StringComparison.OrdinalIgnoreCase)
+               && _hints.Count == 4;
+    }
+
     private void BuildMeta(Database.ProblemDetail problem)
     {
         MetaHost.Children.Clear();
         MetaHost.Children.Add(Chip(DifficultyLabel(problem.Difficulty), "AccentTextBrush", "AccentBrush"));
         foreach (var topic in Topics(problem.TopicsJson)) MetaHost.Children.Add(Chip(topic, "MutedBrush", "LineStrongBrush"));
+        var isAlgorithm = problem.Kind == SeedProblems.KindAlgorithm;
+        MetaHost.Children.Add(Chip(isAlgorithm ? "算法题" : "解法题",
+            isAlgorithm ? "AccentTextBrush" : "OkBrush",
+            isAlgorithm ? "AccentBrush" : "OkBrush"));
         MetaHost.Children.Add(Chip(problem.SourceType == "original" ? "原创" : "改编", "MutedBrush", "LineStrongBrush"));
-        var (langLabel, langBorder) = problem.Lang switch
-        {
-            "python" => ("Python", "AccentBrush"),
-            "javascript" => ("JavaScript", "OkBrush"),
-            _ => ("C", "LineStrongBrush"),
-        };
-        MetaHost.Children.Add(Chip(langLabel, "MutedBrush", langBorder));
     }
 
     private UIElement Chip(string text, string foreground, string border)
@@ -172,15 +245,15 @@ public sealed partial class ProblemPage : Page
             11, "MutedBrush", mono: true, wrap: true));
     }
 
-    /// <summary>PB-6（收窄）：4 级提示逐级解锁，不做 AI 动态提示。</summary>
-    private void BuildHints(string problemId)
+    /// <summary>PB-6（收窄）：4 级提示逐级解锁，不做 AI 动态提示；v0.11 按当前语言取提示。</summary>
+    private void BuildHints(string problemId, string lang)
     {
-        _hints = Database.GetProblemHints(problemId);
+        _hints = Database.GetProblemHints(problemId, lang);
         _revealedHints = 0;
         RevealedHintHost.Children.Clear();
         HintSection.Visibility = _hints.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         UpdateHintUi();
-        Logging.Write("run.log", $"ProblemPage 提示: problem={problemId} 共{_hints.Count}级");
+        Logging.Write("run.log", $"ProblemPage 提示: problem={problemId} lang={lang} 共{_hints.Count}级");
     }
 
     private void UpdateHintUi()
@@ -365,6 +438,6 @@ public sealed partial class ProblemPage : Page
     private void OpenLabButton_Click(object sender, RoutedEventArgs e)
     {
         if (!string.IsNullOrWhiteSpace(_problemId))
-            Frame?.Navigate(typeof(LabPage), new LabRequest(ProblemId: _problemId));
+            Frame?.Navigate(typeof(LabPage), new LabRequest(ProblemId: _problemId, Lang: _selectedLang));
     }
 }

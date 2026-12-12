@@ -1,4 +1,4 @@
-// 红极客栈 v0.9.1 安装程序（W17）。
+﻿// 红极客栈 v0.11.0 安装程序（W17）。
 //
 // 编译方式见 installer\build-setup.ps1：用 Windows 自带的 .NET Framework 4.8 csc 编译，
 // 把 payload.zip 作为嵌入资源打进同一个 exe；Windows 10/11 自带 Framework，目标机器
@@ -26,7 +26,7 @@ namespace HongJiInn.Setup
     {
         private const string AppExeName = "HongJiInn.Desktop.exe";
         private const string PayloadResourceName = "payload.zip";
-        private const string Version = "0.9.1";
+        private const string Version = "0.11.0";
 
         private static int Main(string[] args)
         {

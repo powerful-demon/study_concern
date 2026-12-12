@@ -13,7 +13,7 @@
                     <TextBlock Text="PROBLEMS · W5" Style="{StaticResource EyebrowTextStyle}" />
                 </StackPanel>
                 <TextBlock Text="题集" Style="{StaticResource PageTitleTextStyle}" Margin="0,4,0,0" />
-                <TextBlock Text="判题服务已接入：Docker 参数固定，Docker 不可用时显式降级本机 gcc。"
+                <TextBlock Text="一套题库，只分算法题和解法题；同一道题可以在 C / Python / JavaScript 之间切换编译器练习。"
                            Style="{StaticResource PageSubTextStyle}" />
             </StackPanel>
 
@@ -31,9 +31,9 @@
                     </StackPanel>
                     <TextBlock x:Name="BannerText" TextWrapping="Wrap" FontSize="12" LineHeight="22"
                                Foreground="{StaticResource MutedBrush}" />
-                    <TextBlock Text="现在显示的是 5 道样例题，不冒充 30 题；正式题库按 v0.7 在 W9–W11 产出并人工终审。"
+                    <TextBlock Text="判题：C 走 Docker / 本机 gcc，Python 与 JavaScript 走安装包内置运行时；单用例 5 s 超时、输出截断 64 KB，不静默。"
                                FontSize="11" FontFamily="{StaticResource MonoFont}"
-                               Foreground="{StaticResource FaintBrush}" />
+                               Foreground="{StaticResource FaintBrush}" TextWrapping="Wrap" />
                 </StackPanel>
             </Border>
 
@@ -43,6 +43,21 @@
                     <TextBlock x:Name="ListMeta" Style="{StaticResource MonoMetaTextStyle}"
                                HorizontalAlignment="Right" VerticalAlignment="Center" />
                 </Grid>
+
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Button x:Name="FilterAllButton" Tag="all" Click="Filter_Click"
+                            Style="{StaticResource GhostButtonStyle}" Height="26" Padding="12,0"
+                            Content="全部" AutomationProperties.AutomationId="ProblemFilterAll" />
+                    <Button x:Name="FilterAlgorithmButton" Tag="algorithm" Click="Filter_Click"
+                            Style="{StaticResource GhostButtonStyle}" Height="26" Padding="12,0"
+                            Content="算法题" AutomationProperties.AutomationId="ProblemFilterAlgorithm" />
+                    <Button x:Name="FilterSolutionButton" Tag="solution" Click="Filter_Click"
+                            Style="{StaticResource GhostButtonStyle}" Height="26" Padding="12,0"
+                            Content="解法题" AutomationProperties.AutomationId="ProblemFilterSolution" />
+                    <TextBlock x:Name="FilterNote" Style="{StaticResource MonoMetaTextStyle}"
+                               VerticalAlignment="Center" Margin="10,0,0,0" />
+                </StackPanel>
+
                 <StackPanel x:Name="ListHost" Spacing="0" />
             </StackPanel>
 

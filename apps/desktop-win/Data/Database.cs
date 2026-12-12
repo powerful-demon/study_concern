@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using System.Text;
+using System.Text.Json;
 
 namespace HongJiInn.Desktop.Data;
 
@@ -27,6 +28,10 @@ public static class Database
             cmd.ExecuteNonQuery();
         }
         EnsureProblemLangColumn(conn);
+        EnsureProblemKindColumn(conn);
+        EnsureLevelLeadColumn(conn);
+        EnsureProgressQuizColumns(conn);
+        EnsureLevelQuizWhyColumn(conn);
         Seed(conn);
         MigrateContent(conn);
         MigrateProblems(conn);
@@ -145,18 +150,22 @@ public static class Database
         return chapters;
     }
 
-    public sealed record LevelDetail(string Id, string Node, string Title, string ChapterTitle, string BodyMd, string RunnableJson)
+    public sealed record LevelDetail(
+        string Id, string Node, string Title, string ChapterTitle, string BodyMd, string RunnableJson, string LeadMd,
+        string ChapterId)
     {
         /// <summary>W3 之前种下的占位正文；阅读器据此显示「开发占位」横幅。</summary>
         public bool IsPlaceholder => BodyMd.Contains("开发占位", StringComparison.Ordinal);
     }
+
+    public sealed record LevelQuizInfo(int Order, string Question, List<string> Options, int Answer, string Why);
 
     public static LevelDetail? GetLevelDetail(string levelId)
     {
         using var conn = Open();
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
-            SELECT l.id, l.node, l.title, c.title, l.body_md, l.runnable_json
+            SELECT l.id, l.node, l.title, c.title, l.body_md, l.runnable_json, l.lead_md, c.id
             FROM level l
             JOIN chapter c ON c.id = l.chapter_id
             WHERE l.id = $id AND l.status IN ('approved', 'published')
@@ -164,8 +173,66 @@ public static class Database
         cmd.Parameters.AddWithValue("$id", levelId);
         using var r = cmd.ExecuteReader();
         return r.Read()
-            ? new LevelDetail(r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetString(4), r.GetString(5))
+            ? new LevelDetail(r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3),
+                r.GetString(4), r.GetString(5), r.GetString(6), r.GetString(7))
             : null;
+    }
+
+    /// <summary>v0.11 阅读自测题；没有自测的关卡返回空列表。</summary>
+    public static List<LevelQuizInfo> GetLevelQuiz(string levelId)
+    {
+        var list = new List<LevelQuizInfo>();
+        using var conn = Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            SELECT sort_order, question, options_json, answer, why
+            FROM level_quiz
+            WHERE level_id = $id
+            ORDER BY sort_order, id
+            """;
+        cmd.Parameters.AddWithValue("$id", levelId);
+        using var r = cmd.ExecuteReader();
+        while (r.Read())
+        {
+            List<string> options;
+            try { options = JsonSerializer.Deserialize<List<string>>(r.GetString(2)) ?? []; }
+            catch { options = []; }
+            list.Add(new LevelQuizInfo(r.GetInt32(0), r.GetString(1), options, r.GetInt32(3), r.GetString(4)));
+        }
+        return list;
+    }
+
+    /// <summary>自测成绩：分数（-1 = 未测）与是否通过（≥2/3）。</summary>
+    public static (int Score, bool Passed) GetLevelQuizState(string levelId)
+    {
+        using var conn = Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT quiz_score, quiz_passed FROM progress_level WHERE user_id = $u AND level_id = $id";
+        cmd.Parameters.AddWithValue("$u", DefaultUserId);
+        cmd.Parameters.AddWithValue("$id", levelId);
+        using var r = cmd.ExecuteReader();
+        if (!r.Read()) return (-1, false);
+        return (r.GetInt32(0), r.GetInt32(1) != 0);
+    }
+
+    /// <summary>记一次自测成绩；分数更高才覆盖，避免重读后分数变低。</summary>
+    public static void MarkLevelQuiz(string levelId, int score, int total)
+    {
+        var passed = total > 0 && score * 3 >= total * 2;
+        using var conn = Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            INSERT INTO progress_level (user_id, level_id, status, completed_at, quiz_score, quiz_passed)
+            VALUES ($u, $id, 'reading', NULL, $score, $passed)
+            ON CONFLICT(user_id, level_id) DO UPDATE SET
+              quiz_score = CASE WHEN $score > progress_level.quiz_score THEN $score ELSE progress_level.quiz_score END,
+              quiz_passed = CASE WHEN $passed = 1 OR progress_level.quiz_passed = 1 THEN 1 ELSE 0 END
+            """;
+        cmd.Parameters.AddWithValue("$u", DefaultUserId);
+        cmd.Parameters.AddWithValue("$id", levelId);
+        cmd.Parameters.AddWithValue("$score", score);
+        cmd.Parameters.AddWithValue("$passed", passed ? 1 : 0);
+        cmd.ExecuteNonQuery();
     }
 
     public sealed record LevelSourceInfo(string Url, string Title, string UsedFor);
@@ -346,12 +413,15 @@ public static class Database
 
     public sealed record ProblemListItem(
         string Id, string Title, string Difficulty, string TopicsJson, string Progress, int CaseCount,
-        string SourceType, string? OriginUrl, string Lang);
+        string SourceType, string? OriginUrl, string Lang, string Kind, string[] Languages);
 
     public sealed record ProblemDetail(
         string Id, string Title, string Difficulty, string TopicsJson, string StatementMd,
         string InputFormat, string OutputFormat, string StarterJson, string SourceType,
-        string? OriginUrl, string? OriginNote, string Progress, string Lang);
+        string? OriginUrl, string? OriginNote, string Progress, string Lang, string Kind);
+
+    public sealed record ProblemVariantInfo(
+        string Lang, string StarterCode, string ReferenceCode, string WrongCode, string[] Hints);
 
     public sealed record ProblemTestInfo(int Order, string Input, string Expected, bool IsEdge);
 
@@ -361,7 +431,7 @@ public static class Database
         int Total, int Solved, int Original, int Adapted, int Easy, int Medium, int Hard,
         int CaseCount, int EdgeCaseCount);
 
-    /// <summary>题集列表：只读已发布题目，附当前进度与用例数。</summary>
+    /// <summary>题集列表：只读已发布题目，附当前进度、用例数、分类与可用语言。</summary>
     public static List<ProblemListItem> GetProblems()
     {
         var list = new List<ProblemListItem>();
@@ -371,7 +441,8 @@ public static class Database
             SELECT p.id, p.title, p.difficulty, p.topics_json,
                    COALESCE(pp.status, 'new') AS progress,
                    (SELECT COUNT(*) FROM problem_test t WHERE t.problem_id = p.id) AS cases,
-                   p.source_type, p.origin_url, p.lang
+                   p.source_type, p.origin_url, p.lang, p.kind,
+                   (SELECT group_concat(pv.lang) FROM problem_variant pv WHERE pv.problem_id = p.id) AS langs
             FROM problem p
             LEFT JOIN progress_problem pp ON pp.problem_id = p.id AND pp.user_id = $u
             WHERE p.status = 'published'
@@ -383,19 +454,64 @@ public static class Database
         {
             list.Add(new ProblemListItem(
                 r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetString(4), r.GetInt32(5),
-                r.GetString(6), r.IsDBNull(7) ? null : r.GetString(7), r.GetString(8)));
+                r.GetString(6), r.IsDBNull(7) ? null : r.GetString(7), r.GetString(8), r.GetString(9),
+                NormalizeLanguages(r.IsDBNull(10) ? string.Empty : r.GetString(10))));
         }
         return list;
     }
 
-    public static ProblemDetail? GetProblemDetail(string problemId)
+    /// <summary>v0.11：可用语言按 C / Python / JavaScript 固定顺序展示。</summary>
+    public static string[] NormalizeLanguages(string commaSeparated)
+    {
+        var set = commaSeparated.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var ordered = new List<string>();
+        foreach (var lang in new[] { "c", "python", "javascript" })
+        {
+            if (set.Contains(lang)) ordered.Add(lang);
+        }
+        return ordered.ToArray();
+    }
+
+    public static List<string> GetProblemLanguages(string problemId)
+    {
+        using var conn = Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            SELECT group_concat(lang) FROM problem_variant WHERE problem_id = $id
+            """;
+        cmd.Parameters.AddWithValue("$id", problemId);
+        var raw = cmd.ExecuteScalar()?.ToString() ?? string.Empty;
+        return NormalizeLanguages(raw).ToList();
+    }
+
+    public static ProblemVariantInfo? GetProblemVariant(string problemId, string lang)
+    {
+        using var conn = Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            SELECT lang, starter_code, reference_code, wrong_code, hints_json
+            FROM problem_variant
+            WHERE problem_id = $id AND lower(lang) = lower($lang)
+            """;
+        cmd.Parameters.AddWithValue("$id", problemId);
+        cmd.Parameters.AddWithValue("$lang", lang);
+        using var r = cmd.ExecuteReader();
+        if (!r.Read()) return null;
+        string[] hints;
+        try { hints = JsonSerializer.Deserialize<string[]>(r.GetString(4)) ?? []; }
+        catch { hints = []; }
+        return new ProblemVariantInfo(r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3), hints);
+    }
+
+    public static ProblemDetail? GetProblemDetail(string problemId, string? lang = null)
     {
         using var conn = Open();
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
             SELECT p.id, p.title, p.difficulty, p.topics_json, p.statement_md,
                    p.input_format, p.output_format, p.starter_json, p.source_type,
-                   p.origin_url, p.origin_note, COALESCE(pp.status, 'new') AS progress, p.lang
+                   p.origin_url, p.origin_note, COALESCE(pp.status, 'new') AS progress, p.lang, p.kind
             FROM problem p
             LEFT JOIN progress_problem pp ON pp.problem_id = p.id AND pp.user_id = $u
             WHERE p.id = $id AND p.status = 'published'
@@ -404,12 +520,38 @@ public static class Database
         cmd.Parameters.AddWithValue("$id", problemId);
         using var r = cmd.ExecuteReader();
         if (!r.Read()) return null;
+
+        var id = r.GetString(0);
+        var title = r.GetString(1);
+        var difficulty = r.GetString(2);
+        var topics = r.GetString(3);
+        var statement = r.GetString(4);
+        var inputFormat = r.GetString(5);
+        var outputFormat = r.GetString(6);
+        var nativeStarter = r.GetString(7);
+        var sourceType = r.GetString(8);
+        var originUrl = r.IsDBNull(9) ? null : r.GetString(9);
+        var originNote = r.IsDBNull(10) ? null : r.GetString(10);
+        var progress = r.GetString(11);
+        var nativeLang = r.GetString(12);
+        var kind = r.GetString(13);
+        r.Close();
+
+        var starterJson = nativeStarter;
+        var effectiveLang = nativeLang;
+        if (!string.IsNullOrWhiteSpace(lang) && !string.Equals(lang, nativeLang, StringComparison.OrdinalIgnoreCase))
+        {
+            var variant = GetProblemVariant(problemId, lang);
+            if (variant is not null)
+            {
+                effectiveLang = variant.Lang;
+                starterJson = JsonSerializer.Serialize(new { lang = variant.Lang, code = variant.StarterCode });
+            }
+        }
+
         return new ProblemDetail(
-            r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetString(4),
-            r.GetString(5), r.GetString(6), r.GetString(7), r.GetString(8),
-            r.IsDBNull(9) ? null : r.GetString(9),
-            r.IsDBNull(10) ? null : r.GetString(10),
-            r.GetString(11), r.GetString(12));
+            id, title, difficulty, topics, statement, inputFormat, outputFormat, starterJson, sourceType,
+            originUrl, originNote, progress, effectiveLang, kind);
     }
 
     public static List<ProblemTestInfo> GetProblemTests(string problemId)
@@ -432,9 +574,21 @@ public static class Database
         return list;
     }
 
-    public static List<ProblemHintInfo> GetProblemHints(string problemId)
+    /// <summary>v0.11：按语言取提示；有变体时用变体的 4 级提示，否则回落到原语言的 problem_hint。</summary>
+    public static List<ProblemHintInfo> GetProblemHints(string problemId, string? lang = null)
     {
         var list = new List<ProblemHintInfo>();
+        if (!string.IsNullOrWhiteSpace(lang))
+        {
+            var variant = GetProblemVariant(problemId, lang);
+            if (variant is not null && variant.Hints.Length > 0)
+            {
+                for (var i = 0; i < variant.Hints.Length; i++)
+                    list.Add(new ProblemHintInfo(i + 1, variant.Hints[i]));
+                return list;
+            }
+        }
+
         using var conn = Open();
         using var cmd = conn.CreateCommand();
         cmd.CommandText = "SELECT level, text FROM problem_hint WHERE problem_id = $id ORDER BY level";
@@ -863,8 +1017,9 @@ public static class Database
         var approvedSkipped = 0;
         foreach (var (id, node, title, status) in levels)
         {
-            // 已终审的关卡是 W6 内容管线的产出，种子升级不能把人工终审过的正文覆盖回占位
-            if (status == "approved")
+            // 已终审 / 已发布 / 已归档的关卡是正式内容，种子升级不能把正文覆盖回占位。
+            // （v0.11 修正：之前只跳过 approved，会把 retired 的旧短关正文冲成占位。）
+            if (status is "approved" or "published" or "retired")
             {
                 approvedSkipped++;
                 continue;
@@ -1076,8 +1231,11 @@ public static class Database
 
         // v0.9：fstudy 其余 9 个方向作为「阅读型关卡」接入学习路径（无 runnable_json）。
         // 章节 sort_order 4..12；关卡 id v9.<book>.<nn>；阅读后由 LevelPage 的「标记已读」完成。
+        // v0.11：每关补导读 lead_md + 3 道自测（level_quiz），和知识库原文区分开。
         var readingChapters = 0;
         var readingLevels = 0;
+        var readingQuizzes = 0;
+        Exec("DELETE FROM level_quiz");
         foreach (var chapter in SeedReadingContent.Chapters)
         {
             Exec("""
@@ -1088,11 +1246,12 @@ public static class Database
             readingChapters++;
             foreach (var level in chapter.Levels)
             {
+                var guide = SeedReadingGuides.Find(level.Id);
                 Exec("""
                     INSERT INTO level (id, chapter_id, node, title, body_md, runnable_json, card_front, card_back,
-                                       status, safety, version, published_at, created_at, updated_at, sort_order)
+                                       status, safety, version, published_at, created_at, updated_at, sort_order, lead_md)
                     VALUES ($id, $chapter, $node, $title, $body, '', $front, $back,
-                            'approved', 0, 1, $now, $now, $now, $order)
+                            'approved', 0, 1, $now, $now, $now, $order, $lead)
                     ON CONFLICT(id) DO UPDATE SET
                       chapter_id = excluded.chapter_id,
                       node = excluded.node,
@@ -1103,13 +1262,32 @@ public static class Database
                       card_back = excluded.card_back,
                       status = 'approved',
                       updated_at = excluded.updated_at,
-                      sort_order = excluded.sort_order
+                      sort_order = excluded.sort_order,
+                      lead_md = excluded.lead_md
                     """,
                     ("$id", level.Id), ("$chapter", chapter.Id), ("$node", level.Id),
                     ("$title", level.Title), ("$body", level.BodyMd),
                     ("$front", level.Title), ("$back", level.Summary),
+                    ("$lead", guide?.LeadMd ?? string.Empty),
                     ("$now", now), ("$order", level.Index));
                 readingLevels++;
+
+                Exec("DELETE FROM level_quiz WHERE level_id = $id", ("$id", level.Id));
+                if (guide is not null)
+                {
+                    for (var q = 0; q < guide.Quizzes.Length; q++)
+                    {
+                        var quiz = guide.Quizzes[q];
+                        Exec("""
+                            INSERT INTO level_quiz (level_id, question, options_json, answer, why, sort_order)
+                            VALUES ($id, $question, $options, $answer, $why, $order)
+                            """,
+                            ("$id", level.Id), ("$question", quiz.Question),
+                            ("$options", JsonSerializer.Serialize(quiz.Options)),
+                            ("$answer", quiz.Answer), ("$why", quiz.Why), ("$order", q + 1));
+                        readingQuizzes++;
+                    }
+                }
             }
         }
 
@@ -1117,9 +1295,9 @@ public static class Database
         tx.Commit();
         Logging.Write("run.log",
             $"种子内容已升级到 v{SeedContent.Version}: 演示关 {demoCount} / 占位 {levels.Count - demoCount - approvedSkipped} / " +
-            $"跳过已终审 {approvedSkipped} / 新增 Python 关 {pythonInserted} / 新增 JavaScript 关 {jsInserted} / " +
+            $"跳过已发布 {approvedSkipped} / 新增 Python 关 {pythonInserted} / 新增 JavaScript 关 {jsInserted} / " +
             $"归档旧短关 {retired} / 写入长课 {courseInserted} / " +
-            $"阅读章节 {readingChapters} / 阅读关 {readingLevels}");
+            $"阅读章节 {readingChapters} / 阅读关 {readingLevels} / 自测 {readingQuizzes}");
     }
 
     /// <summary>
@@ -1146,13 +1324,14 @@ public static class Database
         }
 
         var testCount = 0;
+        var variantCount = 0;
         foreach (var sample in SeedProblems.Samples)
         {
             Exec("""
                 INSERT INTO problem (id, title, difficulty, topics_json, statement_md, input_format, output_format,
-                                     starter_json, source_type, origin_url, origin_note, status, created_at, updated_at, lang)
+                                     starter_json, source_type, origin_url, origin_note, status, created_at, updated_at, lang, kind)
                 VALUES ($id, $title, $difficulty, $topics, $statement, $input, $output,
-                        $starter, $sourceType, $originUrl, $originNote, 'published', $now, $now, $lang)
+                        $starter, $sourceType, $originUrl, $originNote, 'published', $now, $now, $lang, $kind)
                 ON CONFLICT(id) DO UPDATE SET
                   title = excluded.title,
                   difficulty = excluded.difficulty,
@@ -1166,7 +1345,8 @@ public static class Database
                   origin_note = excluded.origin_note,
                   status = 'published',
                   updated_at = excluded.updated_at,
-                  lang = excluded.lang
+                  lang = excluded.lang,
+                  kind = excluded.kind
                 """,
                 ("$id", sample.Id), ("$title", sample.Title), ("$difficulty", sample.Difficulty),
                 ("$topics", SeedProblems.TopicsJson(sample)), ("$statement", sample.StatementMd),
@@ -1176,6 +1356,7 @@ public static class Database
                 ("$originUrl", (object?)sample.OriginUrl ?? DBNull.Value),
                 ("$originNote", (object?)sample.OriginNote ?? DBNull.Value),
                 ("$lang", sample.Lang),
+                ("$kind", SeedProblems.KindOf(sample.Id)),
                 ("$now", now));
 
             Exec("DELETE FROM problem_test WHERE problem_id = $id", ("$id", sample.Id));
@@ -1200,6 +1381,30 @@ public static class Database
                     """,
                     ("$id", sample.Id), ("$level", i + 1), ("$text", sample.Hints[i]));
             }
+
+            // v0.11：三种语言各一份起手/参考/错解；原语言来自 Sample，其余来自 SeedProblemVariants。
+            Exec("DELETE FROM problem_variant WHERE problem_id = $id", ("$id", sample.Id));
+            Exec("""
+                INSERT INTO problem_variant (problem_id, lang, starter_code, reference_code, wrong_code, hints_json)
+                VALUES ($id, $lang, $starter, $reference, $wrong, $hints)
+                """,
+                ("$id", sample.Id), ("$lang", sample.Lang),
+                ("$starter", sample.StarterCode), ("$reference", sample.ReferenceCode),
+                ("$wrong", sample.WrongCode), ("$hints", JsonSerializer.Serialize(sample.Hints)));
+            variantCount++;
+
+            foreach (var variant in SeedProblems.Variants.Where(v =>
+                         string.Equals(v.ProblemId, sample.Id, StringComparison.Ordinal)))
+            {
+                Exec("""
+                    INSERT INTO problem_variant (problem_id, lang, starter_code, reference_code, wrong_code, hints_json)
+                    VALUES ($id, $lang, $starter, $reference, $wrong, $hints)
+                    """,
+                    ("$id", sample.Id), ("$lang", variant.Lang),
+                    ("$starter", variant.StarterCode), ("$reference", variant.ReferenceCode),
+                    ("$wrong", variant.WrongCode), ("$hints", JsonSerializer.Serialize(variant.Hints)));
+                variantCount++;
+            }
         }
 
         SetSetting(conn, tx, "seed_problem_version", SeedProblems.Version.ToString());
@@ -1207,7 +1412,8 @@ public static class Database
         var original = SeedProblems.Samples.Count(s => s.SourceType == "original");
         var adapted = SeedProblems.Samples.Count(s => s.SourceType == "adapted");
         Logging.Write("run.log",
-            $"题库已写入 v{SeedProblems.Version}: {SeedProblems.Samples.Length} 题 / {testCount} 用例（原创 {original} / 改编 {adapted}）");
+            $"题库已写入 v{SeedProblems.Version}: {SeedProblems.Samples.Length} 题 / {testCount} 用例 / {variantCount} 个语言变体" +
+            $"（原创 {original} / 改编 {adapted}）");
     }
 
     private static int GetSettingInt(SqliteConnection conn, string key)
@@ -1237,26 +1443,72 @@ public static class Database
     /// <summary>W13：老库补 problem.lang 列（新库建表时已包含）。</summary>
     private static void EnsureProblemLangColumn(SqliteConnection conn)
     {
-        var hasLang = false;
-        using (var info = conn.CreateCommand())
-        {
-            info.CommandText = "PRAGMA table_info(problem)";
-            using var r = info.ExecuteReader();
-            while (r.Read())
-            {
-                if (string.Equals(r.GetString(1), "lang", StringComparison.OrdinalIgnoreCase))
-                {
-                    hasLang = true;
-                    break;
-                }
-            }
-        }
-
-        if (hasLang) return;
+        if (ColumnExists(conn, "problem", "lang")) return;
         using var alter = conn.CreateCommand();
         alter.CommandText = "ALTER TABLE problem ADD COLUMN lang TEXT NOT NULL DEFAULT 'c'";
         alter.ExecuteNonQuery();
         Logging.Write("run.log", "problem 表已补 lang 列（W13 Python 题库）");
+    }
+
+    /// <summary>v0.11：题目标记算法题 / 解法题。</summary>
+    private static void EnsureProblemKindColumn(SqliteConnection conn)
+    {
+        if (ColumnExists(conn, "problem", "kind")) return;
+        using var alter = conn.CreateCommand();
+        alter.CommandText = "ALTER TABLE problem ADD COLUMN kind TEXT NOT NULL DEFAULT 'algorithm'";
+        alter.ExecuteNonQuery();
+        Logging.Write("run.log", "problem 表已补 kind 列（v0.11 算法/解法分类）");
+    }
+
+    /// <summary>v0.11：阅读型关卡的导读正文。</summary>
+    private static void EnsureLevelLeadColumn(SqliteConnection conn)
+    {
+        if (ColumnExists(conn, "level", "lead_md")) return;
+        using var alter = conn.CreateCommand();
+        alter.CommandText = "ALTER TABLE level ADD COLUMN lead_md TEXT NOT NULL DEFAULT ''";
+        alter.ExecuteNonQuery();
+        Logging.Write("run.log", "level 表已补 lead_md 列（v0.11 阅读导读）");
+    }
+
+    /// <summary>v0.11：阅读自测成绩（-1 = 未测，≥2/3 视为通过）。</summary>
+    private static void EnsureProgressQuizColumns(SqliteConnection conn)
+    {
+        if (!ColumnExists(conn, "progress_level", "quiz_score"))
+        {
+            using var alter = conn.CreateCommand();
+            alter.CommandText = "ALTER TABLE progress_level ADD COLUMN quiz_score INTEGER NOT NULL DEFAULT -1";
+            alter.ExecuteNonQuery();
+            Logging.Write("run.log", "progress_level 表已补 quiz_score 列（v0.11 阅读自测）");
+        }
+        if (!ColumnExists(conn, "progress_level", "quiz_passed"))
+        {
+            using var alter = conn.CreateCommand();
+            alter.CommandText = "ALTER TABLE progress_level ADD COLUMN quiz_passed INTEGER NOT NULL DEFAULT 0";
+            alter.ExecuteNonQuery();
+            Logging.Write("run.log", "progress_level 表已补 quiz_passed 列（v0.11 阅读自测）");
+        }
+    }
+
+    /// <summary>v0.11：自测题答案解释。</summary>
+    private static void EnsureLevelQuizWhyColumn(SqliteConnection conn)
+    {
+        if (ColumnExists(conn, "level_quiz", "why")) return;
+        using var alter = conn.CreateCommand();
+        alter.CommandText = "ALTER TABLE level_quiz ADD COLUMN why TEXT NOT NULL DEFAULT ''";
+        alter.ExecuteNonQuery();
+        Logging.Write("run.log", "level_quiz 表已补 why 列（v0.11 自测解析）");
+    }
+
+    private static bool ColumnExists(SqliteConnection conn, string table, string column)
+    {
+        using var info = conn.CreateCommand();
+        info.CommandText = $"PRAGMA table_info({table})";
+        using var r = info.ExecuteReader();
+        while (r.Read())
+        {
+            if (string.Equals(r.GetString(1), column, StringComparison.OrdinalIgnoreCase)) return true;
+        }
+        return false;
     }
 
     private static void Seed(SqliteConnection conn)
@@ -1371,7 +1623,8 @@ public static class Database
           retired_at TEXT,
           created_at TEXT NOT NULL,
           updated_at TEXT NOT NULL,
-          sort_order INTEGER NOT NULL DEFAULT 0
+          sort_order INTEGER NOT NULL DEFAULT 0,
+          lead_md TEXT NOT NULL DEFAULT ''
         );
 
         CREATE TABLE IF NOT EXISTS level_source (
@@ -1389,6 +1642,7 @@ public static class Database
           question TEXT NOT NULL,
           options_json TEXT NOT NULL,
           answer INTEGER NOT NULL,
+          why TEXT NOT NULL DEFAULT '',
           sort_order INTEGER NOT NULL DEFAULT 0
         );
 
@@ -1407,7 +1661,18 @@ public static class Database
           status TEXT NOT NULL DEFAULT 'draft',
           created_at TEXT NOT NULL,
           updated_at TEXT NOT NULL,
-          lang TEXT NOT NULL DEFAULT 'c'
+          lang TEXT NOT NULL DEFAULT 'c',
+          kind TEXT NOT NULL DEFAULT 'algorithm'
+        );
+
+        CREATE TABLE IF NOT EXISTS problem_variant (
+          problem_id TEXT NOT NULL REFERENCES problem(id),
+          lang TEXT NOT NULL,
+          starter_code TEXT NOT NULL,
+          reference_code TEXT NOT NULL,
+          wrong_code TEXT NOT NULL,
+          hints_json TEXT NOT NULL,
+          PRIMARY KEY (problem_id, lang)
         );
 
         CREATE TABLE IF NOT EXISTS problem_test (
@@ -1431,6 +1696,8 @@ public static class Database
           level_id TEXT NOT NULL,
           status TEXT NOT NULL,
           completed_at TEXT,
+          quiz_score INTEGER NOT NULL DEFAULT -1,
+          quiz_passed INTEGER NOT NULL DEFAULT 0,
           PRIMARY KEY (user_id, level_id)
         );
 
