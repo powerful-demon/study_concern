@@ -65,7 +65,7 @@ apps\desktop-win\installer\build-setup.cmd            :: → dist\HongJiInn-Setu
 - **知识库**：`wwwroot\kb` 是提交进仓库的生成产物（由 `.dsh\kb-build\build_kb.py` 从 `D:\study_system\fstudy\docs` 生成）；构建前不需要额外步骤，`dotnet publish` 会随 `wwwroot\**` 复制。
 - 仓库根 `.tools\dotnet`（.NET SDK，和 `apps\desktop-win\build.cmd` 相同；只用于发布桌面端）；
 - Node.js 22.5+（`make-seed-db.mjs` 用 `node:sqlite` 清库）；
-- 能写出 `apps\desktop-win\bin\...\publish\data\hongji.db` 的桌面端发布（会随冒烟迁移出 60 长课 / 60 题）；
+- 能写出 `apps\desktop-win\bin\...\publish\data\hongji.db` 的桌面端发布（会随冒烟迁移出 236 关 / 60 题 / 528 道阅读自测 / 160 个语言变体）；
 - Windows 自带 `%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe`（编译安装器壳，**不需要** .NET 8 SDK 打包）；
 - Windows PowerShell 5.1（`build-setup.ps1` 含中文，必须 UTF-8 with BOM 保存；编辑后若丢失 BOM 会报「字符串没有结束符」）。
 
