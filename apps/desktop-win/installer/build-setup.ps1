@@ -1,8 +1,8 @@
-﻿# 红极客栈 v0.11.0 安装包构建
+﻿# 红极客栈 v0.11.1 安装包构建
 #
-# 产物：installer\dist\HongJiInn-Setup-v0.11.0.exe
+# 产物：installer\dist\HongJiInn-Setup-v0.11.1.exe
 #   - 单文件 exe（.NET Framework 4.8 csc 编译，Win10/11 自带 Framework，不需要预装 .NET 8）
-#   - 内嵌桌面端发布产物 + 首启内容库（3 章 / 60 关长课 + 9 章 / 176 关阅读课 + 60 题 + 77 幅漫画/图解 + 13 本知识库）+ 内置 Python / Node.js + 第三方库
+#   - 内嵌桌面端发布产物 + 首启内容库（12 章 / 236 关：60 关可运行长课 + 176 关阅读课 + 60 题 + 528 道阅读自测 + 160 个语言变体 + 77 幅漫画/图解 + 13 本知识库）+ 内置 Python / Node.js + 第三方库
 #
 # 依赖：仓库根 .tools 下的 .NET SDK、Node.js 22.5+（node:sqlite）、Windows PowerShell。
 # 用法：双击 build-setup.cmd，或
@@ -132,12 +132,12 @@ $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 if (-not (Test-Path $csc)) { throw "missing csc.exe: $csc" }
 $dist = Join-Path $PSScriptRootPath 'dist'
 if (-not (Test-Path $dist)) { New-Item -ItemType Directory $dist | Out-Null }
-$target = Join-Path $dist 'HongJiInn-Setup-v0.11.0.exe'
+$target = Join-Path $dist 'HongJiInn-Setup-v0.11.1.exe'
 if (Test-Path $target) { Remove-Item $target -Force }
 $source = Join-Path $PSScriptRootPath 'src\HongJiInn.Setup.cs'
-& $csc /nologo /target:exe /platform:anycpu /optimize+ "/out:$target" `
+& $csc /nologo /target:exe /platform:x64 /optimize+ "/out:$target" `
     "/resource:$payload,payload.zip" `
-    /r:System.dll /r:System.Core.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll `
+    /r:System.dll /r:System.Core.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Windows.Forms.dll `
     $source
 if ($LASTEXITCODE -ne 0) { throw "csc failed: $LASTEXITCODE" }
 if (-not (Test-Path $target)) { throw "setup exe missing: $target" }
@@ -145,7 +145,9 @@ if (-not (Test-Path $target)) { throw "setup exe missing: $target" }
 Write-Host '[5/5] 计算校验和并清理临时文件…'
 $hash = (Get-FileHash $target -Algorithm SHA256).Hash
 $size = (Get-Item $target).Length
-"$hash  HongJiInn-Setup-v0.11.0.exe" | Set-Content (Join-Path $dist 'SHA256SUMS.txt') -Encoding ASCII
+"$hash  HongJiInn-Setup-v0.11.1.exe" | Set-Content (Join-Path $dist 'SHA256SUMS.txt') -Encoding ASCII
+# 安装说明与绿色版说明一起放进 dist，方便打包发给别人
+Copy-Item (Join-Path $PSScriptRootPath 'assets\安装说明.txt') $dist -Force
 Remove-Item $stage -Recurse -Force
 Remove-Item $payload -Force
 

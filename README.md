@@ -86,14 +86,15 @@ build.cmd        :: 首次约 1–2 分钟（自包含发布 + 复制 python\ / 
 run.cmd          :: 启动
 ```
 
-安装包（W19，v0.11.0，self-contained 单文件，Win10/11 自带 .NET Framework；内置 13 本知识库、Python + 常用第三方库、Node.js + express/vue/react 等，首启内容含 236 关 / 60 题 / 528 道阅读自测 / 160 个语言变体）：
+安装包（W19，v0.11.1，self-contained 单文件，Win10/11 自带 .NET Framework；内置 13 本知识库、Python + 常用第三方库、Node.js + express/vue/react 等，首启内容含 236 关 / 60 题 / 528 道阅读自测 / 160 个语言变体；另附免安装绿色版 zip）：
 
 ```cmd
 :: 构建（需要 .tools 里的 .NET SDK + Node 22.5+）
 apps\desktop-win\installer\build-setup.cmd
-:: → apps\desktop-win\installer\dist\HongJiInn-Setup-v0.11.0.exe
+:: → apps\desktop-win\installer\dist\HongJiInn-Setup-v0.11.1.exe
 :: 双击安装到 %LOCALAPPDATA%\HongJiInn\app，首启写入 236 关 / 60 题内容库（含内置运行时与 13 本知识库）
-:: 189.8 MB（199,041,024 字节），SHA256 32BF42207235DD5FAA197918241739BB5E950F6862AD6259A5BEF845DC2D64BC
+:: 189.8 MB（199,045,120 字节），SHA256 C4E1D6933F3269B38201286C5FBB8D97658874FE9593C17E293EC395FC2D4D1A
+:: 免安装版：installer\dist\HongJiInn-Portable-v0.11.1.zip（解压后双击「启动红极客栈.cmd」）
 ```
 
 手机端（W18，离线 PWA，零额外依赖，不部署公网）：
@@ -156,7 +157,7 @@ m0\a1-juejin-collector\README.md   :: 掘金可得性结论与脚本
 ## 下一步（最终验收）
 
 - **v0.11 已落地的四件事先按 [v0.11 试用反馈迭代](docs/v0.11-试用反馈迭代.md) 复查**：章节导读 / 关键词 / 逐行说明、实验室语言切换、阅读自测、题库统一与三语言变体；桌面冒烟已覆盖 `reading-quiz`、`chapter-guide`、`problem-multilang`、`lab-lang-switch`、`variant-selftest`
-- **v0.11 未做 / 待验**：手机端数据仍是 v0.10 导出（缺 `lead_md` / `level_quiz` / `problem.kind` / `problem_variant`）；安装包已重打为 **v0.11.0（189.8 MB）**，但还没在干净 Windows 上做安装/卸载/首启冒烟。Docker gcc:13 仍需本机 Docker，不可用时走本机 gcc 并在实验室写清原因
+- **v0.11 未做 / 待验**：手机端数据仍是 v0.10 导出（缺 `lead_md` / `level_quiz` / `problem.kind` / `problem_variant`）；安装包已重打为 **v0.11.1（189.8 MB）**，并附免安装绿色版；v0.11.0 的「双击一闪就关」已修（见 [v0.11 文档](docs/v0.11-试用反馈迭代.md) 第六节）。Docker gcc:13 仍需本机 Docker，不可用时走本机 gcc 并在实验室写清原因
 - 按 [14 天验收清单](docs/验收清单-14天.md) 在正常桌面做真实使用验收：Day 0 安装、每天 ≥1 小时记录、Day 7 / Day 14 检查点；重点验证干净 Windows 双击安装、长课阅读（表格 / 提示框 / 漫画 / 图解）、Monaco、Docker、SmartScreen、内置 Python（pandas / FastAPI / requests / SQLAlchemy / Flask / pytest / bs4 / rich）与内置 Node.js（express / lodash / zod / react / vue / typescript）在关卡与题目里真跑
 - 已知性能数字（v0.8）：开发冒烟 60 关长课实验 `course-levels` 约 19 s，安装后约 21 s；C 30 题自检约 44 s；Python 15 题自检开发库约 45 s、安装后冷缓存约 139 s；JavaScript 15 题自检约 18 s；Python 关卡示例开发库约 7 s、安装后约 22 s；Node 关卡示例约 3 s（均属冒烟成本，不在用户路径上）
 - v0.8 课程：[docs/v0.8-课程重建.md](docs/v0.8-课程重建.md)；3 章 60 关长课（`v8.c.01`–`v8.js.20`）、正文 53.4 万字、77 幅原创 PNG、旧 60 短关退役保留；内置库与迁移细节见该文档
