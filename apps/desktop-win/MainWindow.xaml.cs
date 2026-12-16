@@ -356,6 +356,55 @@ public sealed partial class MainWindow : Window
             Logging.Write("run.log", $"smoke judge-env FAILED: {ex.GetType().Name}: {ex.Message}");
         }
 
+        // v0.11.3：实验室 C 运行必须真的跑通（Docker 守护进程未启动时降级本机 gcc）。
+        // 旧实现只认 cannot connect / error during connect，不认 Docker Desktop 的
+        // failed to connect to the docker API，且没按环境体检结果跳过 Docker，C 运行会直接报错。
+        try
+        {
+            ContentFrame.Navigate(typeof(LabPage), null);
+            LabPage? cLab = null;
+            for (var i = 0; i < 48; i++)
+            {
+                await Task.Delay(250);
+                if (ContentFrame.Content is LabPage lab && lab.ReadyForInput)
+                {
+                    cLab = lab;
+                    break;
+                }
+            }
+            if (cLab is null)
+            {
+                failed++;
+                Logging.Write("run.log", "smoke lab-c-run FAILED: WebView2 / 本机编辑器均未就绪");
+            }
+            else
+            {
+                var run = await cLab.RunForSmokeAsync();
+                var stdout = (run.Stdout ?? string.Empty).Trim();
+                var ok = run.ExitCode == 0 && stdout == "5050" && (run.Mode == "docker" || run.Mode == "local");
+                var note = (run.Note ?? string.Empty).Replace("\r", " ").Replace("\n", " ").Trim();
+                if (note.Length > 100) note = note[..100] + "…";
+                var outShort = stdout.Length > 40 ? stdout[..40] : stdout;
+                Logging.Write("run.log",
+                    $"smoke lab-c-run mode={run.Mode} exit={run.ExitCode} out={outShort} ok={ok} note={note}");
+                if (ok)
+                {
+                    Logging.Write("run.log", $"smoke lab-c-run-ok mode={run.Mode} exit=0 out=5050");
+                }
+                else
+                {
+                    failed++;
+                    Logging.Write("run.log",
+                        $"smoke lab-c-run FAILED: mode={run.Mode} exit={run.ExitCode} out={outShort}");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            failed++;
+            Logging.Write("run.log", $"smoke lab-c-run FAILED: {ex.GetType().Name}: {ex.Message}");
+        }
+
         // W9 判题自检：30 题正解全过、30 份错解全拦下、超时 / 截断 / 编译错误机制可用
         JudgeSelfTestReport? judge = null;
         try

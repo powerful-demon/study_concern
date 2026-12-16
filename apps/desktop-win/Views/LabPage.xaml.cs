@@ -69,6 +69,9 @@ public sealed partial class LabPage : Page
         return string.Equals(_lang, lang, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>v0.11.3 冒烟用：走与「运行」按钮相同的 C 执行链路，返回真实结果。</summary>
+    public Task<RunResult> RunForSmokeAsync() => ExecuteAsync(_code);
+
     public string SmokeSummary { get; private set; } = "(未加载)";
 
     public LabPage()
@@ -880,8 +883,19 @@ public sealed partial class LabPage : Page
         await File.WriteAllTextAsync(file, code, new UTF8Encoding(false));
 
         _lastDockerNote = null;
-        var docker = await TryDockerAsync();
-        if (docker is not null) return docker;
+        var env = await JudgeEnvironment.GetAsync();
+        _env = env;
+        if (env.Mode == "docker")
+        {
+            var docker = await TryDockerAsync();
+            if (docker is not null) return docker;
+        }
+        else
+        {
+            // v0.11.3：环境体检已判定 Docker 不可用（守护进程未启动 / 缺镜像 / 权限不足）时
+            // 直接降级本机 gcc，不再先跑一次必然失败的 docker run。
+            _lastDockerNote = env.DockerStatus;
+        }
 
         var local = await TryLocalAsync(file);
         local.Note = _lastDockerNote is null
@@ -890,7 +904,10 @@ public sealed partial class LabPage : Page
         return local;
     }
 
-    /// <summary>单次运行（实验室）：Docker 可用时返回结果；Docker 本身不可用返回 null 交给本机降级。</summary>
+    /// <summary>
+    /// 单次运行（实验室）：Docker 可用时返回结果；Docker 本身不可用返回 null 交给本机降级。
+    /// 基础设施失败判据与判题服务共用 JudgeService.IsInfrastructureFailure（v0.11.3）。
+    /// </summary>
     private async Task<RunResult?> TryDockerAsync()
     {
         var dockerExe = JudgeEnvironment.FindDocker();
@@ -919,14 +936,7 @@ public sealed partial class LabPage : Page
         }
 
         var text = run.Text;
-        var infraFailure = run.ExitCode is 125 or 126 or 127
-                           || text.Contains("permission denied", StringComparison.OrdinalIgnoreCase)
-                           || text.Contains("cannot connect", StringComparison.OrdinalIgnoreCase)
-                           || text.Contains("error during connect", StringComparison.OrdinalIgnoreCase)
-                           || text.Contains("pull access denied", StringComparison.OrdinalIgnoreCase)
-                           || text.Contains("No such image", StringComparison.OrdinalIgnoreCase)
-                           || text.Contains("is not recognized", StringComparison.OrdinalIgnoreCase);
-        if (infraFailure)
+        if (JudgeService.IsInfrastructureFailure(run.ExitCode, text))
         {
             _lastDockerNote = FirstLine(text);
             return null;

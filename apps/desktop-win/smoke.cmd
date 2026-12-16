@@ -180,6 +180,13 @@ if errorlevel 1 (
   if not defined HONGJI_NOPAUSE pause
   exit /b 1
 )
+rem v0.11.3: C run in the lab must succeed via local gcc when Docker daemon is not running.
+findstr /c:"smoke lab-c-run-ok" "%RUNLOG%" >nul 2>&1
+if errorlevel 1 (
+  echo [x] lab C run log missing
+  if not defined HONGJI_NOPAUSE pause
+  exit /b 1
+)
 findstr /c:"learn-page 12" "%RUNLOG%" >nul 2>&1
 if errorlevel 1 (
   echo [x] 12-chapter learn page log missing

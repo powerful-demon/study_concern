@@ -512,7 +512,11 @@ public static class JudgeService
         CompileOutput = string.Empty,
     };
 
-    private static bool IsInfrastructureFailure(int exitCode, string text)
+    /// <summary>
+    /// Docker 命令存在但基础设施不可用（守护进程未启动 / 权限不足 / 镜像缺失）的失败特征。
+    /// 判题与实验室「运行」共用，避免两条链路各写一份标记表导致降级失效（v0.11.3）。
+    /// </summary>
+    public static bool IsInfrastructureFailure(int exitCode, string text)
     {
         if (exitCode is 125 or 126 or 127) return true;
         foreach (var marker in new[]
