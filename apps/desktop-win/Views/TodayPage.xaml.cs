@@ -106,8 +106,8 @@ public sealed partial class TodayPage : Page
             WeekBarsHost.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
         var lineBrush = R("LineBrush");
-        var todayLine = new SolidColorBrush(Color.FromArgb(0x52, 0xC8, 0x40, 0x2F));
-        var barBrush = new SolidColorBrush(Color.FromArgb(0x1A, 0xFF, 0xFF, 0xFF));
+        var todayLine = R("AccentBrush");
+        var barBrush = R("LineStrongBrush");
 
         for (var i = 0; i < 7; i++)
         {

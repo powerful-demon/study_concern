@@ -1,13 +1,13 @@
 namespace HongJiInn.Desktop.Data;
 
 /// <summary>
-/// v0.9 阅读型学习路径：fstudy 其余 9 个方向，176 关。
+/// v0.12 阅读型学习路径：fstudy 13 个方向，256 关（v0.9 的 9 个方向 176 关 + 新增 4 个方向 80 关）。
 /// 正文直接来自 fstudy 手册，关卡没有 runnable_json；阅读后点「标记已读」完成。
 /// 生成脚本：.dsh/reading-build/build_reading.py（gitignored）。
 /// </summary>
 public static class SeedReadingContent
 {
-    public const int Version = 7;
+    public const int Version = 8;
 
     public sealed record Level(string Id, string Title, string BodyMd, string Summary, int Index);
 
@@ -50935,6 +50935,28002 @@ Flutter 的知识点不算多，难的是把「Widget 不可变 → 布局约束
 从第 1 章读到这里，你已经有了全部素材。剩下的就是动手。
 """"",
                     Summary: "20 个高频坑、精选面试题和一页纸速查表，用来查漏补缺和面试前快速回顾。",
+                    Index: 20),
+            ]),
+        new(
+            Id: "v9.cpp",
+            Title: "C++：现代 C++ 与工程实践",
+            SortOrder: 14,
+            Levels:
+            [
+                new(
+                    Id: "v9.cpp.01",
+                    Title: "认识 C++",
+                    BodyMd:
+"""""
+C++ 是那种「学一次、用十年，但每次都能挖出新东西」的语言。它既要贴近硬件（指针、布局、零开销抽象），又要提供高级能力（泛型、面向对象、并发），这两头拉扯出了它的复杂度。这一章先建立整体图景。
+
+## C++ 的定位
+
+**系统级性能 + 高级抽象。** C++ 允许你直接管理内存、控制对象布局、写出和 C 差不多的性能，同时又能用类和模板把复杂度封装起来。
+
+```cpp title="同一个任务的两种写法"
+// 贴近底层：手动管理数组
+int* arr = new int[10];
+for (int i = 0; i < 10; ++i) arr[i] = i;
+delete[] arr;
+
+// 高级抽象：容器和算法
+#include <vector>
+#include <algorithm>
+std::vector<int> v(10);
+std::iota(v.begin(), v.end(), 0);
+```
+
+| 场景 | C++ 适合度 | 说明 |
+| --- | --- | --- |
+| 游戏引擎 / 图形 | 极高 | 性能与直接控制内存 |
+| 高频交易 / 低延迟 | 极高 | 可控的延迟与内存布局 |
+| 嵌入式 / 操作系统 | 极高 | 无 GC，可预测 |
+| 数据库 / 存储引擎 | 极高 | 内存控制与并发 |
+| 浏览器 / 运行时 | 极高 | 大型工程实践的代表 |
+| 桌面应用 | 高 | Qt / ImGui |
+| Web 后端 | 中 | 开发效率不如 Go/Java |
+| 脚本 / 数据处理 | 低 | 用 Python |
+| 移动端 App | 中 | 用 Kotlin/Swift 或跨平台框架 |
+
+::: note 「零开销抽象」是什么意思
+C++ 的设计原则之一：你为抽象付出的代价不应该超过手写底层代码。`std::vector` 的遍历、`std::sort` 的比较，编译后和手写循环/快排几乎一样快。代价是——你得先学会它，而且它不会替你兜底。
+:::
+
+## 标准与演进
+
+```text title="标准版本地图"
+C++98 / 03     第一个标准：STL、模板、异常
+C++11          分水岭：auto、lambda、移动语义、智能指针、线程
+C++14          小修：泛型 lambda、make_unique
+C++17          结构化绑定、optional、filesystem、if constexpr
+C++20          最大一次：concepts、ranges、modules、coroutines
+C++23          expected、print、views::zip、deducing this
+```
+
+| 版本 | 代表特性 |
+| --- | --- |
+| C++11 | `auto`、`nullptr`、lambda、`unique_ptr`、`std::thread` |
+| C++17 | `string_view`、`optional`、`filesystem`、结构化绑定 |
+| C++20 | concepts、ranges、`std::format`、`jthread` |
+| C++23 | `std::expected`、`std::print`、`deducing this` |
+
+::: tip 学习顺序推荐 C++17 起步
+C++11/17 是现代写法的基线，绝大多数项目（含存量代码）都在这个水平。先把 `auto`、范围 for、智能指针、移动语义、lambda、`optional` 用熟，再学 concepts 和 ranges。
+:::
+
+## 编译模型
+
+C++ 的构建分三步，理解它才能看懂「头文件」「链接错误」是怎么回事。
+
+```text title="从源码到可执行文件"
+main.cpp
+  │  预处理   展开 #include、宏替换
+  ▼
+main.i
+  │  编译     语法分析、优化、生成汇编
+  ▼
+main.s
+  │  汇编     汇编器生成目标文件
+  ▼
+main.o
+  │  链接     合并目标文件、解析符号、链接库
+  ▼
+a.out / a.exe
+```
+
+```cpp title="头文件 + 源文件的最小组织"
+// math.h
+#pragma once
+int add(int a, int b);
+
+// math.cpp
+#include "math.h"
+int add(int a, int b) { return a + b; }
+
+// main.cpp
+#include "math.h"
+#include <iostream>
+int main() {
+    std::cout << add(1, 2);
+}
+```
+
+| 概念 | 含义 | 常见错误 |
+| --- | --- | --- |
+| 声明 vs 定义 | 声明告诉编译器「有这个东西」 | 只有声明没有定义 → 链接错误 |
+| 一次定义规则 | 全局函数/变量只能定义一次 | 头文件里定义函数 → 重定义 |
+| 头文件保护 | `#pragma once` 或 include guard | 重复包含 |
+| 链接 | 把符号解析到地址 | `undefined reference` |
+
+::: danger 「链接错误」几乎都是没定义
+`undefined reference to 'foo()'` 表示编译时找到了声明，链接时找不到定义。常见原因：忘了编译某个 `.cpp`、函数声明与定义签名不一致、库没链接（`-lm`、`-lpthread`）。
+:::
+
+## 适合与不适合
+
+| 需求 | 选 C++ | 选别的 |
+| --- | --- | --- |
+| 极致性能与内存控制 | ✅ | — |
+| 大型泛型库（STL/Boost 风格） | ✅ | — |
+| 快速开发 Web 后端 | — | Go / Java / Python |
+| 数据分析与脚本 | — | Python |
+| 内存绝对安全 | — | Rust / Java / C# |
+| 简单 CRUD | — | 任何高级语言 |
+
+## 学习路线
+
+```text title="按投入产出排序"
+第 1 周  编译模型、类型与 const、控制流与函数
+第 2 周  指针、引用、内存与 RAII
+第 3 周  类、构造/析构、运算符重载
+第 4 周  继承、虚函数、多态
+第 5 周  模板与 STL 容器、算法、lambda
+第 6 周  智能指针、移动语义、异常
+第 7 周  并发、IO、现代 C++ 新特性
+长期     性能优化、CMake、坑与面试
+```
+
+三条建议：
+
+1. **边写边编。** C++ 的报错是老师。每个代码块都亲手编译一遍，看错误信息怎么指向真正的问题。
+2. **先学「现代写法」，再知旧写法。** 先学 `std::vector` 和 `unique_ptr`，再知道 `new[]` 和 `delete`；先学 lambda，再知道函数对象。
+3. **理解 UB 比背语法重要。** C++ 很多「能跑」的代码其实是未定义行为，换个编译器/优化级别就崩。第 19 章专门讲这个。
+
+## 小结
+
+- C++ 的定位是「系统级性能 + 高级抽象」，靠零开销抽象把两者缝在一起。
+- 标准从 C++98 走到 C++23，C++11、C++20 是两个大分水岭。
+- 编译分预处理、编译、汇编、链接四步；「未定义引用」几乎都是没定义或没链接。
+- 头文件放声明，源文件放定义；函数定义放头文件会导致重定义错误。
+- 适合引擎、交易、嵌入式、数据库、浏览器这类性能敏感领域；不适合脚本与简单 CRUD。
+- 学习顺序：现代写法优先，先容器与智能指针，再裸指针与手动内存。
+- 未定义行为是 C++ 最大的坑，比语法细节更值得花时间。
+- 报错要读，每个示例都亲手编译一遍，比看十遍强。
+""""",
+                    Summary: "C++ 的定位与设计哲学、从 C++98 到 C++23 的标准演进、编译模型（预处理 / 编译 / 链接）、适合什么与不适合什么，以及一条能走通的学习路线。",
+                    Index: 1),
+                new(
+                    Id: "v9.cpp.02",
+                    Title: "环境、工具链与构建",
+                    BodyMd:
+"""""
+C++ 的第一个门槛不是语法，而是「怎么把这段代码跑起来」。编译器选哪个、头文件和源文件怎么组织、CMake 怎么写、第三方库怎么接——这几件事不顺，后面全是摩擦。
+
+## 编译器
+
+| 编译器 | 平台 | 特点 |
+| --- | --- | --- |
+| GCC (`g++`) | Linux / Windows(MinGW) | Linux 默认，标准支持好 |
+| Clang (`clang++`) | 全平台 | 错误信息友好，工具链强 |
+| MSVC (`cl`) | Windows | Visual Studio 自带，Windows 生态 |
+
+```bash title="命令行编译"
+# 单文件
+g++ -std=c++23 -Wall -Wextra -O2 main.cpp -o demo
+
+# 多文件
+g++ -std=c++23 -O2 main.cpp math.cpp -o demo
+
+# Clang
+clang++ -std=c++23 -Wall -Wextra main.cpp -o demo
+```
+
+| 选项 | 作用 |
+| --- | --- |
+| `-std=c++23` | 指定标准（`c++17`、`c++20`） |
+| `-Wall -Wextra` | 打开常用警告 |
+| `-O2` / `-O3` | 优化级别 |
+| `-g` | 保留调试信息 |
+| `-fsanitize=address` | 地址消毒器（查内存错误） |
+| `-fsanitize=undefined` | 未定义行为检查 |
+| `-I 目录` | 头文件搜索路径 |
+| `-L 目录 -l 库名` | 链接库 |
+
+::: tip 从第一天就开 `-Wall -Wextra`
+不打开警告的 C++ 代码，一半问题要等运行时才暴露。把警告当错误写（`-Werror`），初期多花几分钟，后期少踩很多坑。
+:::
+
+## CMake 项目骨架
+
+CMake 是现代 C++ 的事实标准构建工具：写一次描述，生成各平台的构建文件。
+
+```text title="标准目录结构"
+my-project/
+├── CMakeLists.txt
+├── include/
+│   └── math.h
+├── src/
+│   ├── main.cpp
+│   └── math.cpp
+└── tests/
+```
+
+```cmake title="CMakeLists.txt"
+cmake_minimum_required(VERSION 3.20)
+project(demo LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+add_executable(demo
+    src/main.cpp
+    src/math.cpp
+)
+target_include_directories(demo PRIVATE include)
+target_compile_options(demo PRIVATE -Wall -Wextra)
+```
+
+```bash title="配置、编译、运行"
+cmake -S . -B build          # 生成构建文件到 build/
+cmake --build build          # 编译
+./build/demo                 # 运行
+```
+
+| 命令 | 作用 |
+| --- | --- |
+| `cmake -S . -B build` | 配置（生成 Makefile / Ninja / VS 工程） |
+| `cmake --build build` | 编译 |
+| `cmake --build build -j` | 并行编译 |
+| `ctest` | 跑测试 |
+| `cmake -S . -B build -G Ninja` | 指定生成器 |
+
+::: note 为什么用 CMake 而不是手写 Makefile
+CMake 描述的是「项目结构」，不是「每条命令」；换平台、换编译器、加依赖都是改几行。大型项目的依赖传递（`target_link_libraries`）也只有 CMake 体系能撑住。
+:::
+
+## 多文件组织
+
+```cpp title="include/math.h"
+#pragma once
+
+int add(int a, int b);
+int mul(int a, int b);
+```
+
+```cpp title="src/math.cpp"
+#include "math.h"
+
+int add(int a, int b) { return a + b; }
+int mul(int a, int b) { return a * b; }
+```
+
+```cpp title="src/main.cpp"
+#include "math.h"
+#include <iostream>
+
+int main() {
+    std::cout << add(2, 3) << '\n';
+    std::cout << mul(2, 3) << '\n';
+}
+```
+
+| 规则 | 原因 |
+| --- | --- |
+| 头文件放声明，源文件放定义 | 避免重定义错误 |
+| 头文件加 `#pragma once` | 防重复包含 |
+| 每个 `.cpp` 编译成 `.o`，链接时合并 | 修改一个文件只需重编它 |
+| 声明与定义签名完全一致 | 否则链接找不到符号 |
+
+::: warn 头文件里不要定义全局函数或变量
+除非加 `inline`（C++17 起变量也可以 `inline`），否则每个包含该头文件的 `.cpp` 都会生成一份定义，链接时报重定义。
+:::
+
+## 依赖管理
+
+| 方式 | 适合 | 命令 |
+| --- | --- | --- |
+| 系统包管理器 | Linux 上快速装库 | `apt install libfmt-dev` |
+| vcpkg | 跨平台 | `vcpkg install fmt` |
+| Conan | 大型与多配置 | `conan install .` |
+| FetchContent | 少量头文件库 | CMake 内置，直接拉源码 |
+| 直接拷贝头文件 | header-only 库 | 放 `third_party/` |
+
+```cmake title="FetchContent 拉 header-only 库"
+include(FetchContent)
+
+FetchContent_Declare(
+    fmt
+    GIT_REPOSITORY https://github.com/fmtlib/fmt.git
+    GIT_TAG 11.0.0
+)
+FetchContent_MakeAvailable(fmt)
+
+target_link_libraries(demo PRIVATE fmt::fmt)
+```
+
+::: tip header-only 库直接放 third_party/
+像 nlohmann/json、fmt（部分）这种只有头文件的库，直接放进 `third_party/` 加一个 `target_include_directories` 最省事，不用引入包管理器。
+:::
+
+## 调试：gdb 与 lldb
+
+```bash title="编译带调试信息，再用 gdb"
+g++ -std=c++23 -g -O0 main.cpp -o demo
+gdb ./demo
+# 常用命令：
+#   break main      在 main 打断点
+#   run             运行
+#   next / step     下一行 / 进入函数
+#   print x         打印变量
+#   bt              调用栈
+#   continue        继续
+```
+
+```text title="调试器的三类断点"
+普通断点    break main.cpp:12
+条件断点    break main.cpp:12 if x > 100
+观察点      watch x          （x 被修改时停下）
+```
+
+| 工具 | 用途 |
+| --- | --- |
+| `gdb` / `lldb` | 命令行调试 |
+| VS Code + gdb | 图形化断点与变量查看 |
+| `valgrind --leak-check=full` | 内存泄漏检查 |
+| `-fsanitize=address` | 运行时查越界、UAF、泄漏 |
+| `-fsanitize=thread` | 查数据竞争 |
+| `perf` / `gprof` | 性能分析 |
+
+::: danger 不要用 `cout` 调试代替断点
+`cout` 会改变时序（尤其在多线程里），还会污染输出。用断点看变量、看调用栈，是定位问题最快的方式。
+:::
+
+## 格式化与静态检查
+
+```bash title="clang-format / clang-tidy"
+clang-format -i src/*.cpp include/*.h      # 统一格式
+clang-tidy src/main.cpp -p build           # 静态检查
+```
+
+```text title=".clang-format 片段"
+BasedOnStyle: Google
+IndentWidth: 4
+ColumnLimit: 80
+PointerAlignment: Left
+```
+
+| 工具 | 作用 |
+| --- | --- |
+| `clang-format` | 自动格式化（团队统一风格） |
+| `clang-tidy` | 静态分析（未初始化、多余拷贝、裸 new 等） |
+| `cppcheck` | 轻量静态检查 |
+| `include-what-you-use` | 多余的 include 分析 |
+
+::: note 格式化交给工具
+团队里争论缩进 2 格还是 4 格没有意义，让 `clang-format` 统一格式化，代码评审只看逻辑。
+:::
+
+## 常见编译错误速查
+
+| 错误 | 含义 | 修法 |
+| --- | --- | --- |
+| `undefined reference to ...` | 链接时找不到定义 | 编译上对应的 `.cpp` 或链接库 |
+| `multiple definition of ...` | 重复定义 | 头文件里别定义函数，或加 `inline` |
+| `expected ';' before ...` | 语法错误（常是上一行缺分号） | 看报错行的上一行 |
+| `no matching function for call` | 参数类型不匹配 | 检查类型与重载 |
+| `'x' was not declared in this scope` | 没包含头文件或拼错 | 补 `#include` |
+| `cannot convert ... to ...` | 隐式转换不允许 | 用 `explicit` 的构造或静态转换 |
+
+## 小结
+
+- 编译器按平台选：GCC / Clang / MSVC，务必开 `-std=` 与 `-Wall -Wextra`。
+- CMake 描述项目结构，`cmake -S . -B build` + `cmake --build build` 是标准流程。
+- 头文件放声明、源文件放定义、加 `#pragma once`，否则会重定义。
+- 小依赖用 FetchContent 或 `third_party/`，大依赖用 vcpkg / Conan。
+- 调试用断点而不是 `cout`，`-g -O0` 编译，`gdb` 加条件断点与观察点。
+- 运行时错误用 `-fsanitize=address,undefined`，它比事后排查省十倍时间。
+- 格式化与静态检查交给 `clang-format` 与 `clang-tidy`。
+- 链接错误看「有没有编译/链接对应的定义」，重定义错误看「头文件里是不是写了定义」。
+""""",
+                    Summary: "编译器选型（GCC / Clang / MSVC）、CMake 项目骨架、vcpkg 与 Conan 依赖管理、编译选项与警告、调试器（gdb / lldb）与格式化。",
+                    Index: 2),
+                new(
+                    Id: "v9.cpp.03",
+                    Title: "基础语法与类型",
+                    BodyMd:
+"""""
+写 C++ 时最先遇到的不是「不会写」，而是「类型对不上、隐式转换把值改了、const 传不下去」。这一章把类型系统、const、auto 和转换规则讲清楚。
+
+## 基本类型
+
+```cpp title="基础类型"
+#include <cstdint>
+#include <iostream>
+
+int main() {
+    int a = 42;
+    long long b = 9'000'000'000LL;
+    double c = 3.14;
+    char d = 'x';
+    bool e = true;
+
+    std::int32_t f = 100;          // 固定宽度整型
+    std::size_t n = sizeof(a);     // 无符号，表示大小
+    std::cout << n << '\n';
+}
+```
+
+| 类型 | 典型大小 | 注意 |
+| --- | --- | --- |
+| `int` | 4 字节 | 大小平台相关 |
+| `long` | 4 或 8 | Windows 上 4 字节 |
+| `long long` | 至少 8 | 跨平台稳 |
+| `float` / `double` | 4 / 8 | 默认用 `double` |
+| `char` | 1 | 有符号性平台相关 |
+| `bool` | 1 | `true`/`false` |
+| `size_t` | 指针大小 | `sizeof` 的结果类型 |
+
+::: warn `int` 和 `size_t` 比较要小心
+`v.size()` 返回 `size_t`（无符号），`int i = 0; i < v.size();` 会触发 `-Wsign-compare` 警告，负数会被当成巨大的无符号数。用 `size_t` 或 `std::ssize(v)`。
+:::
+
+## 初始化
+
+C++ 有四种初始化写法，**优先用花括号**。
+
+```cpp title="四种初始化"
+int a = 42;          // 拷贝初始化
+int b(42);           // 直接初始化（老式）
+int c{42};           // 列表初始化（推荐）
+int d{};             // 值初始化，为 0
+
+// 列表初始化防止窄化转换
+double x = 3.14;
+// int e{x};         // 编译错误：double 到 int 会窄化
+int f = x;           // 不报错（隐式转换）
+```
+
+::: danger 列表初始化不会帮你「偷偷转换」
+`int e{x}` 在 x 是 `double` 时直接报错，这是好事——它拦住了你可能没意识到的精度丢失。`int f = x` 会静默截断。**新代码一律用 `{}` 初始化**。
+:::
+
+## const 与 constexpr
+
+```cpp title="const 的三种位置"
+const int MAX = 100;            // 运行时常量
+int const MAX2 = 100;           // 等价写法
+
+constexpr int SIZE = 100;       // 编译期常量
+constexpr int square(int x) {
+    return x * x;               // 可在编译期求值
+}
+
+int arr[SIZE];                  // 可用于数组长度
+static_assert(square(4) == 16); // 编译期断言
+```
+
+| 关键字 | 含义 |
+| --- | --- |
+| `const` | 只读（可在运行期确定） |
+| `constexpr` | 编译期可求值（也隐含 `const`） |
+| `consteval` | 必须在编译期求值（C++20） |
+| `constinit` | 编译期初始化（C++20） |
+
+::: tip const 尽量往「能加就加」的方向用
+参数、返回值、成员函数都加 `const`，编译器会帮你检查「这里不该改却改了」。const 正确性做得好的代码，读起来不用猜「这个函数会不会改我的对象」。
+:::
+
+## auto 与类型推断
+
+```cpp title="auto 的常见用法"
+#include <map>
+#include <string>
+#include <vector>
+
+int main() {
+    std::vector<int> v{1, 2, 3};
+    auto it = v.begin();                 // iterator
+    auto n = v.size();                   // size_t
+
+    std::map<std::string, int> m;
+    m["a"] = 1;
+
+    for (const auto& [key, value] : m) { // 结构化绑定（C++17）
+        (void)key;
+        (void)value;
+    }
+}
+```
+
+| 写法 | 推导结果 |
+| --- | --- |
+| `auto x = expr;` | 丢掉引用与顶层 const |
+| `const auto& x = expr;` | 常量引用，不拷贝 |
+| `auto&& x = expr;` | 转发引用（第 12 章） |
+| `decltype(expr)` | 精确类型（保留引用与 const） |
+
+::: warn `auto` 会丢掉引用
+`auto x = vec[0];` 拷贝了一份；想引用要写 `auto& x = vec[0];`，想只读写 `const auto& x = vec[0];`。这个坑在循环里尤其常见：`for (auto x : v)` 每个元素都拷贝一次。
+:::
+
+## 类型转换
+
+```cpp title="显式转换"
+double d = 3.14;
+int i = static_cast<int>(d);           // 静态转换（推荐）
+const char* s = "hello";
+auto p = reinterpret_cast<const void*>(s);  // 重解释（少用）
+const int x = 1;
+const_cast<int&>(x) = 2;                // 去掉 const（危险）
+
+// C 风格转换：能用但不好搜，不推荐
+int j = (int)d;
+```
+
+| 转换 | 用途 | 风险 |
+| --- | --- | --- |
+| `static_cast` | 数值转换、继承体系向下转换 | 向下转换不检查 |
+| `dynamic_cast` | 多态类型向下转换（运行期检查） | 有运行时开销 |
+| `reinterpret_cast` | 位模式重解释 | 极易未定义行为 |
+| `const_cast` | 去掉 const | 改真正的常量是 UB |
+| C 风格 `(T)x` | 以上四种的混合 | 难搜索、难发现 |
+
+::: danger 别用 `const_cast` 改真正的常量
+对象本身是 `const` 时，通过 `const_cast` 修改它是未定义行为。`const_cast` 只应该在「接口不完善但对象本来非 const」的场合临时用。
+:::
+
+## 枚举
+
+```cpp title="普通枚举与 enum class"
+enum Color { Red, Green, Blue };          // 会污染外层作用域
+Color c = Red;
+
+enum class Status { Pending, Done };      // 枚举类，不污染作用域
+Status s = Status::Pending;
+
+int v = static_cast<int>(s);              // 显式转换
+```
+
+| 对比 | 普通枚举 | `enum class` |
+| --- | --- | --- |
+| 作用域 | 泄漏到外层 | 限定在枚举内 |
+| 隐式转 int | 允许 | 不允许（要 cast） |
+| 可前向声明 | 困难 | 可以 |
+| 推荐 | 少用 | 优先用 |
+
+## 引用与 const 正确性
+
+```cpp title="传参的四种选择"
+void f1(std::vector<int> v);              // 拷贝（除非确实要副本）
+void f2(const std::vector<int>& v);       // 只读引用（推荐）
+void f3(std::vector<int>& v);             // 要修改原对象
+void f4(std::vector<int>&& v);            // 拿走所有权（移动）
+```
+
+| 传参 | 含义 |
+| --- | --- |
+| `T` | 拷贝（小对象可以） |
+| `const T&` | 只读，不拷贝 |
+| `T&` | 可修改原对象 |
+| `T&&` | 绑定右值，通常用于移动 |
+
+::: note 小对象的传值比引用好
+`int`、`double`、指针、`std::string_view` 这类很小或根本不该拷贝的对象，按值传反而更快（寄存器传递），也避免别名问题。
+:::
+
+## 作用域与生命周期
+
+```cpp title="作用域与遮蔽"
+int x = 1;                  // 全局
+
+int main() {
+    int x = 2;              // 遮蔽全局 x
+    {
+        int x = 3;          // 块作用域
+        std::cout << x;     // 3
+    }
+    std::cout << x;         // 2
+}
+```
+
+| 概念 | 含义 |
+| --- | --- |
+| 块作用域 | 离开 `{}` 即销毁 |
+| 生命周期 | 构造函数执行到析构函数结束 |
+| 存储期 | 自动、静态、动态、线程 |
+| 名字查找 | 由内向外，找到即停 |
+
+::: tip 缩小变量作用域
+变量声明得越晚、作用域越小，越不容易误用和泄漏。循环里用完就销毁的对象，把声明放循环内。
+:::
+
+## 小结
+
+- `int` 大小与 `char` 签名因平台而异，跨平台用 `std::int32_t` 这类固定宽度类型。
+- 初始化优先用 `{}`，它阻止窄化转换；`int x = 3.14` 会静默截断。
+- `const` 是只读，`constexpr` 是编译期可求值，`consteval` 是必须编译期。
+- `auto` 会丢掉引用与顶层 const，只读遍历用 `const auto&`。
+- 转换用 `static_cast` 等命名转换，不要用 C 风格，更不要用 `const_cast` 改真常量。
+- 枚举优先 `enum class`，不污染作用域且不隐式转 int。
+- 传参：大对象用 `const T&`，要修改用 `T&`，要转移所有权用 `T&&`，小对象可按值。
+- 缩小变量作用域，生命周期越短越不容易出问题。
+""""",
+                    Summary: "基本类型与字面量、auto 与类型推断、const 与 constexpr、运算符与类型转换、枚举、引用与 const 正确性、作用域与生命周期。",
+                    Index: 3),
+                new(
+                    Id: "v9.cpp.04",
+                    Title: "流程控制、函数与命名空间",
+                    BodyMd:
+"""""
+函数是 C++ 里承载抽象的基本单位。除了「定义与调用」，重载、默认参数、作用域、命名空间与 ADL 这些细节决定了 C++ 代码怎么组织、为什么会报「ambiguous」。
+
+## 函数定义与声明
+
+```cpp title="声明在前，定义在后"
+#include <iostream>
+
+int add(int a, int b);          // 声明
+
+int main() {
+    std::cout << add(1, 2) << '\n';
+}
+
+int add(int a, int b) {         // 定义
+    return a + b;
+}
+```
+
+| 成分 | 作用 |
+| --- | --- |
+| 声明 | 告诉编译器签名，可多次出现 |
+| 定义 | 提供实现，全局只能一次 |
+| 默认实参 | 声明时指定，只能写一次 |
+| `inline` | 允许在多个翻译单元定义（不是「必然内联」） |
+
+::: tip 把声明放头文件、定义放源文件
+大函数放 `.cpp`，只把声明放 `.h`。头文件里定义函数会导致重定义（除非加 `inline`）。小函数（几行）在头文件里写 `inline` 也可以。
+:::
+
+## 重载与默认参数
+
+```cpp title="重载与默认值"
+void print(int x) { std::cout << x << '\n'; }
+void print(double x) { std::cout << x << '\n'; }
+void print(const std::string& s) { std::cout << s << '\n'; }
+
+// 默认参数：只能写在声明里
+void log(const std::string& msg, int level = 1);
+
+void log(const std::string& msg, int level) {
+    std::cout << "[" << level << "] " << msg << '\n';
+}
+```
+
+| 规则 | 说明 |
+| --- | --- |
+| 重载靠签名 | 参数类型/个数不同（返回类型不算） |
+| 默认参数只写一次 | 声明或定义，不要两处都写 |
+| 默认参数靠后 | 有默认值的参数必须放最后 |
+| 二义性 | `f(1)` 在 `f(int)` 和 `f(double)` 同时存在时选 `int`，但 `f(long)` 与 `f(double)` 之间会报歧义 |
+
+::: warn 重载不要过度
+参数只差一个 `int`/`long` 的重载很容易让调用者看懂，但 `f(char*)` 与 `f(bool)` 这种会埋坑：字符串字面量可能匹配到 `bool`。需要明确时用强类型或模板约束。
+:::
+
+## inline 与链接性
+
+```cpp title="inline 函数的正确用法"
+// 头文件里
+inline int square(int x) { return x * x; }
+
+// 头文件里定义全局变量（C++17 起）
+inline constexpr int kMaxSize = 1024;
+```
+
+| 术语 | 含义 |
+| --- | --- |
+| `inline` | 允许多个 TU 中有相同定义（ODR 例外） |
+| 内联展开 | 编译器的优化决策，`inline` 只是建议 |
+| `static` 函数 | 内部链接，只在本 TU 可见 |
+| 匿名命名空间 | 同样实现内部链接（现代写法） |
+
+::: note `inline` 不再是「强制内联」
+现代编译器自己决定是否内联，`inline` 的实际意义变成「这个函数可以有多个相同定义（放在头文件里）」。把「想内联」当成主要目的会误导。
+:::
+
+## 参数传递
+
+```cpp title="五种传参方式"
+void f1(int x);                       // 按值拷贝
+void f2(int& x);                      // 引用，可修改
+void f3(const std::string& s);        // 只读引用
+void f4(std::string&& s);             // 右值引用
+void f5(const char* s);               // 指针（C 风格接口）
+```
+
+| 类型 | 说明 |
+| --- | --- |
+| 按值 | 小对象最快；大对象会拷贝 |
+| `T&` | 修改调用方的对象 |
+| `const T&` | 只读、不拷贝 |
+| `T&&` | 接受右值并可能移动 |
+| 指针 | 可空、可改指向 |
+
+## 递归
+
+```cpp title="递归与尾递归"
+long long fact(int n) {
+    if (n <= 1) return 1;
+    return n * fact(n - 1);
+}
+
+int fib(int n) {
+    if (n < 2) return n;
+    return fib(n - 1) + fib(n - 2);   // 指数级，别这么写
+}
+```
+
+::: warn C++ 标准不保证尾调用优化
+很多编译器在 `-O2` 下会做尾调用优化，但语言标准不保证。深度递归（十万级）可能栈溢出，改用迭代或显式栈。
+:::
+
+## 命名空间
+
+```cpp title="命名空间的使用"
+namespace app {
+    namespace detail {
+        int helper();
+    }
+
+    class User {
+    public:
+        void greet() const;
+    };
+}
+
+// 让某个名字可见
+using app::User;
+```
+
+```cpp title="匿名命名空间：内部链接"
+namespace {
+    int counter = 0;       // 只在本翻译单元可见
+}
+```
+
+| 写法 | 作用 |
+| --- | --- |
+| `namespace X {}` | 定义命名空间 |
+| `using X::name;` | 引入一个名字 |
+| `using namespace X;` | 引入整个命名空间（头文件里禁用） |
+| 匿名命名空间 | 内部链接，替代 `static` 全局 |
+| 嵌套命名空间 `A::B` | C++17 起可写 `namespace A::B {}` |
+
+::: danger 头文件里别写 `using namespace std`
+在头文件里 `using namespace std;` 会污染所有包含它的文件，可能让 `count`、`distance`、`size` 这类名字产生歧义。代码里可以局部用，头文件里绝对别用。
+:::
+
+## 作用域解析与 ADL
+
+```cpp title="作用域解析符 ::"
+int value = 10;
+
+namespace ns {
+    int value = 20;
+}
+
+int main() {
+    std::cout << ::value;        // 全局的 10
+    std::cout << ns::value;      // 命名空间里的 20
+}
+```
+
+```cpp title="ADL：参数依赖查找"
+#include <string>
+
+namespace my {
+    struct Data {};
+    void run(Data d);          // 与 Data 同命名空间
+}
+
+int main() {
+    my::Data d;
+    run(d);                    // 不用写 my::run，ADL 会找到
+}
+```
+
+| 概念 | 说明 |
+| --- | --- |
+| `::name` | 从全局作用域找 |
+| `A::B::name` | 从指定命名空间找 |
+| ADL | 函数调用时按实参类型的命名空间查找，`std::cout << s` 就是靠它 |
+
+::: tip 重载运算符用 ADL
+把 `operator<<` 和类型放在同一个命名空间里，调用方写 `std::cout << myObj` 就能自动找到，不用写 `std::operator<<`。这是个有用的约定。
+:::
+
+## 条件与循环（速览）
+
+```cpp title="现代 C++ 的循环写法"
+#include <vector>
+
+int main() {
+    std::vector<int> v{1, 2, 3};
+
+    for (int x : v)             std::cout << x;      // 拷贝
+    for (int& x : v)            x *= 2;              // 可改
+    for (const auto& x : v)     std::cout << x;      // 只读不拷贝
+
+    if (auto it = v.begin(); it != v.end()) {        // C++17 if 初始化
+        std::cout << *it;
+    }
+}
+```
+
+| 语句 | 说明 |
+| --- | --- |
+| `for (init; cond; step)` | 经典循环 |
+| `for (auto x : v)` | 范围 for（基于 begin/end） |
+| `while` / `do-while` | 条件在前 / 后 |
+| `if constexpr` | 编译期分支（第 16 章） |
+| `switch` | 整数/枚举分支，注意 `break` |
+
+## 小结
+
+- 声明放头文件、定义放源文件；头文件里定义函数要加 `inline`。
+- 重载靠参数签名，返回类型不参与重载；默认参数只能写一次且放在末尾。
+- `inline` 真正的含义是「允许在多个翻译单元定义」，内联由编译器决定。
+- 传参按大小与语义选：小对象按值，大对象 `const&`，要改 `T&`，要移动 `T&&`。
+- 递归深度大时用迭代，C++ 标准不保证尾调用优化。
+- 匿名命名空间等价于内部链接，现代写法比 `static` 全局函数更直观。
+- 头文件里不要 `using namespace std;`，会污染包含方。
+- ADL 让 `std::cout << obj` 这种写法成立，重载运算符与类型放同一命名空间。
+""""",
+                    Summary: "条件与循环、函数声明与定义、重载与默认参数、内联与链接性、递归、命名空间与匿名命名空间、作用域解析与 ADL。",
+                    Index: 4),
+                new(
+                    Id: "v9.cpp.05",
+                    Title: "指针、引用与内存模型",
+                    BodyMd:
+"""""
+一个函数返回局部数组的首地址，调用方拿到指针后写入数据。这样的程序在调试构建下往往能跑完，换成优化构建、换一个编译器或换一台机器才暴露问题。故障的根源不在优化器：指针所指向的对象在函数返回时已经结束生命，剩下的只是一个数值上仍然有效的地址。
+
+对象占用的**存储**何时存在，与存放在其中的**对象**何时活着，是两个必须分开的概念。指针、引用和值只是访问对象的三条路径，它们在可空性、能否重绑定和生命周期约束上各不相同。把存储、生存期与间接访问放在一起，`new`/`delete`、数组退化和悬垂这些问题才有统一的解释。
+
+## 指针与引用：两种间接访问
+
+指针是一个保存地址的对象，`&` 取得对象地址，`*` 通过地址访问对象。指针可以拷贝、留下悬空的空值、重新指向别的对象，也能做算术。引用是对象的别名，在初始化时绑定，此后每一次使用都等同于使用被绑定的对象；引用不能改成绑定另一个对象，合法代码里也不存在“空引用”。
+
+```cpp title="reference_vs_pointer.cpp"
+#include <iostream>
+
+void bump(int& value) { ++value; }
+void bump_ref(int* value) { ++*value; }
+
+int main() {
+    int a = 1;
+    int b = 2;
+    int& ref = a;          // ref 是 a 的别名
+    ref = b;               // 赋值；不是让 ref 改绑到 b
+    std::cout << a << ' ' << b << '\n';  // 2 2
+
+    int* ptr = &a;
+    ptr = &b;              // 指针可以改指向
+    bump(a);
+    bump_ref(ptr);
+    std::cout << a << ' ' << b << '\n';  // 3 3
+}
+```
+
+| 特性 | `T*` | `T&` |
+| --- | --- | --- |
+| 是否可为空 | 可以 | 不可以（正规代码不构造空引用） |
+| 能否改指其他对象 | 能 | 不能，初始化即绑定 |
+| 是否必须初始化 | 可以延后赋值 | 必须初始化 |
+| 自增 `++p` 的含义 | 指向下一个元素 | 所指对象自增 |
+| `sizeof` | 指针自身大小 | 所指对象大小 |
+| 指针算术 | 支持 | 不支持 |
+| 常见接口语义 | 可选、需要重绑定、C 接口 | 必选对象、输出参数 |
+
+::: tip 参数该用哪种间接访问
+`T&` 表示“必须存在、允许修改”的对象，用于输出参数；`const T&` 表示只读且不拷贝，能同时绑定左值和临时对象；`T*` 表示“可能为空”或“需要换指向”，常见于 C 风格接口和可选的输出参数。为了避开拷贝而随手改用指针，通常只会把空指针检查扩散到调用方。
+:::
+
+## const 与指针的四种组合
+
+`const` 靠近谁，约束的就是谁。从右向左读声明最不容易出错：`const int* const p` 中右边的 `const` 约束指针 `p` 本身，左边的 `const` 约束 `p` 指向的 `int`。`const int* p` 与 `int const* p` 完全等价。
+
+| 写法 | 约束对象 | 能否改所指对象 | 能否改指针 |
+| --- | --- | --- | --- |
+| `int* p` | 无 | 能 | 能 |
+| `const int* p` | 所指对象只读 | 不能 | 能 |
+| `int* const p` | 指针本身只读 | 能 | 不能 |
+| `const int* const p` | 两者都只读 | 不能 | 不能 |
+
+```cpp title="const_pointers.cpp"
+#include <iostream>
+
+int main() {
+    int value = 1;
+    const int* to_const = &value;  // 不能通过它改写 value
+    int* const fixed = &value;     // fixed 永远指向 value
+    const int* const frozen = &value;
+
+    // *to_const = 2;   // 错误：所指对象只读
+    // fixed = nullptr; // 错误：指针本身只读
+    *fixed = 3;
+    std::cout << *to_const << ' ' << *frozen << '\n';
+}
+```
+
+函数参数里的顶层 `const` 会被忽略：`void f(int* const p)` 与 `void f(int*)` 声明的是同一个函数，不能用来区分重载。`const` 成员函数里的 `this` 类型是 `const T*`，这一点在第 06 章展开。
+
+## 栈与堆
+
+局部变量和参数使用自动存储期，通常放在调用栈的栈帧里。进入作用域时获得存储，初始化后对象开始生存，离开作用域时按构造的逆序析构并释放存储。栈的分配只是调整指针，速度很快，但容量有限：常见桌面平台的主线程栈为几 MB，超大局部数组和过深的递归都可能触发栈溢出。大块数据应放进 `std::vector` 等堆上容器。
+
+堆上的对象使用动态存储期，由 `new` 表达式获得。`new T(args)` 先分配足够且对齐的存储，再在该存储上构造 `T`；`delete p` 先调用析构函数，再释放存储。`new` 失败默认抛出 `std::bad_alloc`，也可以用 `new (std::nothrow)` 让失败返回空指针。分配与释放跨越了对象生命周期，所有权落在程序员手里，这正是内存错误的主要来源。
+
+```cpp title="new_delete.cpp"
+#include <iostream>
+
+struct Tracked {
+    int value;
+    explicit Tracked(int v) : value(v) {}
+    ~Tracked() { std::cout << "destroy " << value << '\n'; }
+};
+
+int main() {
+    int* single = new int(42);
+    delete single;
+
+    Tracked* arr = new Tracked[3]{Tracked(1), Tracked(2), Tracked(3)};
+    delete[] arr;   // 必须与 new[] 配对
+}
+```
+
+::: danger 配对规则不是风格建议
+`new` 必须配 `delete`，`new[]` 必须配 `delete[]`，`malloc` 必须配 `free`，三者不可混用。用 `delete` 释放 `new[]` 得到的数组，或对同一地址释放两次，都是未定义行为；很多分配器在错误发生时不报错，只在进程退出时报告堆损坏。删除空指针是安全的，但删除之后继续访问或再次删除并不安全。
+:::
+
+## 数组退化与指针算术
+
+数组名在大多数表达式中会转换成指向首元素的指针，这个转换叫数组退化。函数形参写成 `int a[]` 时，实际类型是指针，函数内部无法从形参得知元素个数。指针算术只在同一个数组（含尾后位置）之内有定义：`p + n` 移动到第 `n` 个元素，两个指针相减得到元素个数，类型为 `std::ptrdiff_t`；尾后指针可以用来比较和求差，但不能解引用。
+
+```cpp title="array_decay.cpp"
+#include <cstddef>
+#include <iostream>
+#include <iterator>
+
+void takes_pointer(int* p) {
+    std::cout << sizeof(p) << '\n';   // 指针自身的大小
+}
+
+int main() {
+    int data[] = {10, 20, 30, 40};
+    std::cout << sizeof(data) << '\n';  // 整个数组的字节数
+    takes_pointer(data);                // 退化为 &data[0]
+
+    int* end = data + std::size(data);  // 尾后指针合法
+    std::cout << end - data << '\n';    // 4
+    std::cout << *(data + 2) << '\n';   // 30
+}
+```
+
+::: note 长度要单独传递
+C++17 起可以用 `std::size` 求内置数组长度，但进入函数后数组已经退化为指针。保留长度和边界的现代做法是 `std::span`（C++20），它同时接受数组和连续容器，不拥有数据。`std::span` 不会检查越界，越界访问依然是未定义行为。
+:::
+
+```cpp title="span_view.cpp"
+#include <iostream>
+#include <span>
+#include <vector>
+
+int sum(std::span<const int> values) {
+    int total = 0;
+    for (int value : values) {
+        total += value;
+    }
+    return total;
+}
+
+int main() {
+    std::vector<int> vec{1, 2, 3, 4};
+    int raw[] = {5, 6};
+    std::cout << sum(vec) << ' ' << sum(raw) << '\n';
+}
+```
+
+## nullptr 与空指针
+
+空指针常量在历史上写成 `0` 或宏 `NULL`，而 `NULL` 在不同平台上可能是 `0` 也可能是 `0L`。这种类型含糊会在重载时选出意料之外的函数：面对 `f(int)` 与 `f(char*)`，传入 `NULL` 往往调用 `f(int)`。C++11 引入的 `nullptr` 类型为 `std::nullptr_t`，能转换为任意指针类型，也能和任意指针比较，不会伪装成整数。
+
+```cpp title="nullptr.cpp"
+#include <cstddef>
+#include <iostream>
+
+void pick(int) { std::cout << "int\n"; }
+void pick(std::nullptr_t) { std::cout << "nullptr\n"; }
+void pick(const char*) { std::cout << "char*\n"; }
+
+int main() {
+    pick(nullptr);  // 明确调用 nullptr 重载
+    pick(0);        // 调用 int 重载
+    int* p = nullptr;
+    if (!p) {
+        std::cout << "null\n";
+    }
+    delete p;       // 删除空指针是安全的
+}
+```
+
+新代码统一写 `nullptr`，判断空指针写 `if (p)`，比较写 `p != nullptr`。不要把 `NULL` 传给模板参数，否则推导出的类型会随平台实现漂移；也不要在删除后保留指针再去访问，删除不会把指针自动清空。
+
+## 地址、对齐与内存布局
+
+每个类型都有对齐要求，即对象地址必须是某个值的倍数。编译器会在结构体成员之间和末尾插入填充字节，让数组中的后继元素仍然满足对齐。`alignof(T)` 查询对齐，`alignas(n)` 提高变量、成员或类型的对齐要求。`sizeof` 包含填充，所以不要假设相邻成员之间没有空隙，也不要指望用 `memcpy` 把结构体直接映射到文件格式。
+
+```cpp title="alignment.cpp"
+#include <cstdint>
+#include <iostream>
+
+struct Plain {
+    char c;
+    int i;
+};
+
+struct alignas(16) Wide {
+    float values[4];
+};
+
+int main() {
+    std::cout << alignof(int) << ' ' << alignof(Plain) << '\n';
+    std::cout << sizeof(Plain) << ' ' << sizeof(Wide) << '\n';
+    alignas(32) unsigned char buffer[64];
+    auto addr = reinterpret_cast<std::uintptr_t>(buffer);
+    std::cout << addr % 32 << '\n';
+}
+```
+
+| 类型 | 常见大小 | 常见对齐 | 说明 |
+| --- | --- | --- | --- |
+| `char` | 1 | 1 | 按定义 `sizeof(char)` 为 1 |
+| `int` | 4 | 4 | 具体值由 ABI 决定 |
+| `long long` | 8 | 8 | 至少 64 位 |
+| `double` | 8 | 8 | 浮点格式随平台变化 |
+| 任意指针 | 8 | 8 | 64 位目标上通常是 8 |
+
+::: warn 不要依赖具体偏移
+`reinterpret_cast` 到 `std::uintptr_t`、用字节指针遍历对象、按固定偏移解析结构体，都只在特定 ABI 上成立。对齐不足的地址上做带类型的访问是未定义行为。需要原始字节时用 `std::byte`；需要在一块既有存储上显式构造对象时用 placement new：`new (buffer) T(args)`，并记得手动调用析构，C++20 的 `std::construct_at` 与 `std::destroy_at` 更安全。各平台的大小与对齐可用 `static_assert` 固定下来。
+:::
+
+## 对象生命周期
+
+存储期描述存储从获得到释放的时间段，生存期描述对象从构造完成到析构开始的阶段。两者不必重合：`alignas` 的字节数组可以先有存储而没有对象，`new` 可以在其中构造对象；`delete` 之后存储已经释放，对象也已经结束。局部对象的生存期到作用域末尾，成员按声明顺序在构造函数体执行前初始化、在析构函数体执行后按逆序销毁。临时对象的默认生存期到完整表达式结束，绑定到局部 `const` 引用或右值引用时会延长到该引用的生存期。
+
+| 存储期 | 获得方式 | 结束时机 | 典型例子 |
+| --- | --- | --- | --- |
+| 自动 | 进入局部作用域 | 离开作用域 | `int x;`、函数参数 |
+| 静态 | 程序启动时或首次执行声明时 | 程序结束时（含 `main` 返回后） | 全局变量、`static` 局部 |
+| 线程 | 线程启动时 | 线程结束时 | `thread_local` 变量 |
+| 动态 | `new` 或分配器 | 显式 `delete` 或所有权对象析构 | `new T` |
+
+```cpp title="lifetime.cpp"
+#include <iostream>
+#include <string>
+#include <utility>
+
+struct Probe {
+    std::string name;
+    explicit Probe(std::string n) : name(std::move(n)) {
+        std::cout << "construct " << name << '\n';
+    }
+    ~Probe() { std::cout << "destroy " << name << '\n'; }
+};
+
+int main() {
+    Probe outer("outer");
+    {
+        Probe inner("inner");
+        std::cout << inner.name << '\n';
+    }
+    std::cout << "block done\n";
+    static Probe shared("static");
+}
+```
+
+## 悬垂指针与悬垂引用
+
+指针或引用仍然指向一块“地址看起来没变”的存储，但那里的对象已经结束或存储已经被复用，这就是悬垂。典型来源有：返回局部变量的地址或引用；`delete` 之后继续访问；容器扩容后仍持有指向旧存储的指针、引用或迭代器；把局部变量的引用存进生命周期更长的对象。
+
+```cpp title="dangling.cpp"
+#include <iostream>
+#include <string>
+#include <vector>
+
+const std::string& bad_name() {
+    std::string local = "temporary";
+    return local;   // 返回后 local 已销毁
+}
+
+int main() {
+    std::vector<int> numbers{1, 2, 3};
+    int* data = numbers.data();
+    std::cout << data[0] << '\n';  // 扩容前有效
+    numbers.reserve(1024);   // 重新分配，data 失效
+    // std::cout << *data;   // 未定义行为
+    // const std::string& name = bad_name();  // 悬垂引用
+    std::cout << numbers[0] << '\n';
+}
+```
+
+避免悬垂靠约定与工具双管齐下：按值返回；容器变动后重新获取指针，或者保存下标与迭代器范围；不要把引用成员绑定到临时对象；对可疑路径开启 AddressSanitizer 或 Dr. Memory。C++ 标准不要求悬垂访问立即崩溃，未定义行为可能表现为读旧值、随机值或看似正常，因此“测试通过”不构成证据。
+
+## 从裸 new 到 RAII
+
+裸 `new` 的问题不只是忘记 `delete`：异常或早退会跳过清理代码，拷贝一个持有裸指针的对象会导致重复释放，所有权在参数之间传递时难以追踪。RAII（资源获取即初始化）把资源的释放绑定到对象析构：资源在构造时取得，在析构或所有权转移时释放，局部对象离开作用域时由语言保证调用析构函数。标准容器、`std::string`、`std::unique_ptr` 都是这一模式的产物。
+
+```cpp title="raii_compare.cpp"
+#include <memory>
+#include <string>
+#include <vector>
+
+void manual_style() {
+    std::string* text = new std::string("hello");
+    if (text->empty()) {
+        delete text;   // 每条路径都要记得释放
+        return;
+    }
+    delete text;
+}
+
+void raii_style() {
+    auto text = std::make_unique<std::string>("hello");
+    std::vector<std::string> names{"a", "b"};
+    if (names.empty()) {
+        return;        // text 与 names 自动清理
+    }
+}
+
+int main() {
+    manual_style();
+    raii_style();
+}
+```
+
+::: ok 现代 C++ 的默认选择
+优先用值语义和标准容器管理动态存储，让 `std::vector` 负责数组扩容、让 `std::string` 负责字符缓冲；确实需要独占的动态对象时用 `std::unique_ptr`，共享所有权才考虑 `std::shared_ptr`。裸 `new`/`delete` 只应出现在自己实现资源封装的最底层，并且要与析构函数、拷贝和移动策略一起设计。智能指针与所有权设计留到第 11 章，移动语义留到第 12 章。
+:::
+
+## 小结
+
+- 指针可空、可重绑定、可做算术；引用初始化后始终绑定同一对象；`const` 的位置决定约束的是所指对象还是指针本身。
+- 栈分配快但容量有限；堆允许对象跨越作用域，代价是管理所有权；`new`/`delete` 与 `new[]`/`delete[]` 必须严格配对，混用和重复释放都是未定义行为。
+- 数组在表达式中退化为指针，函数形参无法保留长度；需要长度时用 `std::size`、`std::span` 或容器。
+- 空指针统一用 `nullptr`；`sizeof` 包含填充，类型的大小与对齐随 ABI 变化；原始字节用 `std::byte`，对齐要求用 `alignof`/`alignas` 明确表达。
+- 生存期由构造和析构界定，与存储的存续不必重合；返回局部对象、跨扩容缓存引用、删除后继续访问都会产生悬垂。
+- 构造和析构期间调用虚函数不会分派到派生类；显式析构与 placement new 必须自己保证恰好析构一次。
+- 默认用容器与智能指针表达所有权，把裸 `new`/`delete` 收拢到资源封装的底层，这是 RAII 与 Rule of Zero 的起点。
+""""",
+                    Summary: "指针与引用、栈与堆、new/delete 与裸指针的风险、数组与指针算术、内存对齐、对象生命周期与 RAII 的动机、悬垂指针与未定义行为。",
+                    Index: 5),
+                new(
+                    Id: "v9.cpp.06",
+                    Title: "类与对象",
+                    BodyMd:
+"""""
+一个只带一个 `int*` 成员的类，不写拷贝构造函数时看起来完全正常：两个对象各自“拥有”一块堆内存，构造、析构和赋值都能通过编译。程序运行到它们离开作用域，同一个堆块被释放两次，堆管理器报错；若两次释放之间夹着构造，问题还可能表现为数据串改。类把数据和行为放进同一个类型，但不会自动替你决定拷贝是什么语义、资源由谁释放、哪些转换可以隐式发生。
+
+对象模型要回答三个问题：对象里有哪些数据、谁有权访问它们；对象怎样被创建、复制、移动和销毁；函数调用时用对象自身还是显式传入的对象。下面的内容围绕这三个问题展开，最后落到一个可维护的类应当遵守的最小规则集。
+
+## 从 struct 到 class
+
+`class` 与 `struct` 的唯一语法差别是默认访问控制：`class` 的成员默认 `private`，`struct` 的成员默认 `public`；默认继承也分别对应 `private` 与 `public`。两者都能有构造函数、成员函数、静态成员和继承关系。常见约定是用 `struct` 表达没有不变式的数据聚合，用 `class` 表达有封装和不变式约束的抽象。
+
+| 项目 | `class` | `struct` |
+| --- | --- | --- |
+| 默认成员访问 | `private` | `public` |
+| 默认继承方式 | `private` | `public` |
+| 典型用途 | 有不变式的抽象、资源管理 | 纯数据聚合、标签类型 |
+
+```cpp title="counter.cpp"
+#include <iostream>
+
+class Counter {
+public:
+    void increment() { ++count_; }
+    int value() const { return count_; }
+private:
+    int count_ = 0;
+};
+
+struct Point { int x = 0; int y = 0; };
+
+int main() {
+    Counter c;
+    c.increment();
+    Point p{3, 4};
+    std::cout << c.value() << ' ' << p.x << ' ' << p.y << '\n';
+}
+```
+
+每个非静态成员函数都隐含一个名为 `this` 的参数，它指向调用该函数的对象。在非 `const` 成员函数里 `this` 的类型是 `Counter*`，在 `const` 成员函数里是 `const Counter*`；`this` 本身是右值，不能赋值，但 `*this` 是左值，可以返回它来实现链式调用，例如 `Counter& reset() { count_ = 0; return *this; }`。成员函数也可以用 `&`、`&&` 限定调用对象是左值还是右值，例如 `std::string& data() &` 与 `std::string data() &&` 可以有不同的返回策略。静态成员函数没有 `this`，因此不能访问非静态成员。
+
+## const 成员函数与 mutable
+
+声明为 `const` 的成员函数承诺不通过 `this` 修改对象的可观察状态。`const` 对象只能调用 `const` 成员函数；对同一个成员函数可以同时提供 `const` 与非 `const` 重载，编译器按调用对象的 `const` 性质选择。`mutable` 成员可以在 `const` 成员函数里修改，用于缓存、日志计数或互斥量这类“对外可见状态不变”的实现细节；如果可变状态会影响逻辑结果，通常说明 `const` 的承诺本身不成立。
+
+```cpp title="const_member.cpp"
+#include <iostream>
+#include <string>
+
+class Cache {
+public:
+    std::string find(int key) const {
+        ++lookups_;                 // mutable 成员允许修改
+        return key == 1 ? value_ : "miss";
+    }
+    int lookups() const { return lookups_; }
+private:
+    std::string value_ = "one";
+    mutable int lookups_ = 0;
+};
+
+int main() {
+    const Cache cache;
+    std::cout << cache.find(1) << ' ' << cache.lookups() << '\n';
+}
+```
+
+## 构造函数与成员初始化列表
+
+构造函数负责建立对象的不变式，在初始化列表里直接初始化成员，再执行函数体。初始化列表优于“先默认初始化、再在函数体里赋值”：后者对类类型成员意味着先构造一次再赋值，且对没有默认构造函数的成员、`const` 成员和引用成员根本无法工作。真正初始化成员的时机是进入函数体之前，初始化顺序由成员的声明顺序决定，与列表的书写顺序无关；编译器通常会对两者不一致给出警告，把列表顺序写成声明顺序可以消除隐患。
+
+花括号初始化还能拒绝窄化转换（例如把 `double` 塞进 `int`），并避免代码里常见的“最令人困惑的解析”：`T t();` 声明的是一个函数而不是对象。构造函数还可以委托给同一类的另一个构造函数，`T() : T(0) {}` 就是这种形式。构造函数没有返回类型，不能声明为 `virtual`；C++11 起可以用 `using Base::Base` 引入基类构造函数，但那仍是在派生类中声明构造函数。虚函数依赖已经完成构造的对象，而构造过程中对象尚未完整。
+
+`explicit` 禁止编译器用单个实参做隐式转换。对于带默认参数或多个参数的构造函数，它同样能阻止花括号的隐式转换列表初始化。把转换构造函数标记为 `explicit` 是默认选择，除非类型之间的隐式转换本身就是需要表达的业务语义。
+
+```cpp title="init_list_explicit.cpp"
+#include <iostream>
+#include <string>
+#include <utility>
+
+class Person {
+public:
+    explicit Person(std::string name, int age = 0)
+        : name_(std::move(name)), age_(age) {}
+    const std::string& name() const { return name_; }
+private:
+    std::string name_;
+    int age_;
+};
+
+int main() {
+    Person p("Ada", 36);
+    Person r{"Grace"};
+    std::cout << p.name() << ' ' << r.name() << '\n';
+    // Person q = "Ada";  // 被 explicit 阻止
+}
+```
+
+::: tip 初始化列表里的顺序
+成员按声明顺序初始化，列表顺序只影响可读性与警告。把依赖其他成员的成员排在它之后，并让列表顺序与声明一致，可以避免“未初始化就读”的隐蔽缺陷。禁止在初始化列表里用 `this` 指向尚未构造完成的成员调用虚函数，构造阶段的多态与运行时不同。
+:::
+
+## 拷贝、移动与特殊成员函数
+
+编译器会按规则隐式生成默认构造、拷贝构造、拷贝赋值、移动构造、移动赋值和析构。默认版本按成员逐个处理：拷贝构造对每个成员执行拷贝构造，移动构造对每个成员执行移动构造，析构对每个成员执行析构。成员自身的类型决定了这些操作是否可用；例如含有不可拷贝成员的类，其隐式拷贝构造会被定义为删除。用户一旦声明了某些特殊成员，其余成员的隐式生成就会受到抑制，这正是“Rule of Three/Five/Zero”存在的理由。
+
+| 成员函数 | 隐式生成的条件 | 相关规则 |
+| --- | --- | --- |
+| 默认构造 | 没有用户声明的构造函数 | 声明任一构造函数后需自行提供 |
+| 拷贝构造 | 没有用户声明的拷贝构造 | 声明移动操作时定义为删除；声明析构或拷贝赋值时弃用 |
+| 拷贝赋值 | 没有用户声明的拷贝赋值 | 声明移动操作时定义为删除；声明析构或拷贝构造时弃用 |
+| 移动构造、移动赋值 | 没有声明拷贝操作、移动操作和析构 | 成员不可移动时定义为删除 |
+| 析构 | 没有用户声明的析构函数 | 多态基类应显式声明为 `virtual` |
+
+用户声明析构函数或拷贝操作会让移动操作不再隐式生成，也会让编译器生成拷贝操作的做法被标记为弃用；这种类往往需要同时声明全部五个操作。若成员自带正确的资源管理（例如 `std::string`、`std::vector`、智能指针），就不该写任何特殊成员，让编译器生成默认版本即可。
+
+默认拷贝只复制成员的值；如果成员是指针，复制的是地址，两个对象随后会操作同一块资源，这叫浅拷贝。深拷贝需要自己分配新存储并复制内容。下面两个例子分别展示默认拷贝的风险和正确的深拷贝实现。
+
+```cpp title="shallow_copy.cpp"
+#include <iostream>
+
+struct Raw {
+    int* data;
+    explicit Raw(int v) : data(new int(v)) {}
+    ~Raw() { delete data; }   // 默认拷贝只复制指针
+};
+
+int main() {
+    Raw a(1);
+    // Raw b = a;  // 两对象析构同一地址，重复释放
+    std::cout << *a.data << '\n';
+}
+```
+
+```cpp title="buffer.cpp"
+#include <cstddef>
+#include <cstring>
+#include <iostream>
+#include <utility>
+
+class Buffer {
+public:
+    explicit Buffer(std::size_t n) : size_(n), data_(new char[n]{}) {}
+    Buffer(const Buffer& other) : size_(other.size_),
+        data_(new char[other.size_]) {
+        std::memcpy(data_, other.data_, size_);
+    }
+    Buffer& operator=(const Buffer& other) {
+        if (this != &other) {
+            Buffer copy(other);
+            std::swap(size_, copy.size_);
+            std::swap(data_, copy.data_);
+        }
+        return *this;
+    }
+    ~Buffer() { delete[] data_; }
+    std::size_t size() const { return size_; }
+private:
+    std::size_t size_;
+    char* data_;
+};
+
+int main() {
+    Buffer a(8);
+    Buffer b = a;
+    std::cout << a.size() << ' ' << b.size() << '\n';
+}
+```
+
+这里的拷贝赋值采用“先构造副本再交换”的写法，复制过程中抛出异常不会留下半修改的对象。`= default` 显式请求编译器生成实现，只能用于特殊成员（C++20 起还包括默认比较运算符）；`= delete` 可用于任何函数，例如删掉某个重载以禁止意外的隐式转换。`= delete` 的删除声明还会参与重载决议，使调用在编译期失败而不是悄悄转换。
+
+```cpp title="default_delete.cpp"
+#include <iostream>
+#include <utility>
+
+class Handle {
+public:
+    Handle() = default;
+    Handle(const Handle&) = delete;
+    Handle& operator=(const Handle&) = delete;
+    Handle(Handle&&) noexcept = default;
+    Handle& operator=(Handle&&) noexcept = default;
+};
+
+int main() {
+    Handle a;
+    // Handle b = a;         // 拷贝已删除
+    Handle c = std::move(a); // 移动可用
+    std::cout << sizeof(c) << '\n';
+}
+```
+
+::: warn 浅拷贝与双释放
+带裸指针成员的类如果依赖默认拷贝，两个对象会持有同一地址，析构时发生重复释放；如果其中一个对象被提前析构，另一个对象立刻变成悬垂。复制语义必须和资源所有权一起设计：或者禁止拷贝，或者实现深拷贝，或者改用能表达所有权的智能指针。只写析构函数而不写拷贝操作，等于默认生成浅拷贝，是最常见的错误组合。
+:::
+
+一句话概括：需要自定义析构、拷贝或移动中的一个，通常要同时考虑另外几个（Rule of Three/Five）；如果成员已经正确管理资源，就一个都不写（Rule of Zero）。五个特殊成员的生成细节与移动语义留到第 12 章展开。
+
+## 运算符重载
+
+运算符重载让用户类型拥有与内置类型相似的表达式写法，但它不改变优先级、结合性与操作数个数，也不能发明新运算符。应当只在语义直观时重载，例如复数加法、容器下标或流输出；让 `+` 做插入、让 `==` 产生随机结果，只会增加阅读成本。重载为成员函数时，左操作数必须是该类的对象，且隐式转换不会作用于左操作数；重载为非成员函数时，两侧都可以进行隐式转换，适合对称的二元运算符。需要访问私有成员的非成员运算符通常声明为友元，或通过公开接口实现。
+
+| 写法 | 左操作数要求 | 两侧隐式转换 | 典型运算符 |
+| --- | --- | --- | --- |
+| 成员函数 | 必须是类对象 | 仅右操作数 | `+=`、`[]`、`()`、`=` |
+| 非成员函数 | 不要求 | 两侧都可以 | `+`、`==`、`<<` |
+
+`operator[]` 应返回引用，否则无法通过下标写回元素；通常成对提供 `const` 与非 `const` 版本。`operator<<` 与 `operator>>` 的左操作数是流对象，不能是成员函数，因此常用友元或普通非成员函数实现。赋值运算符应处理自赋值并返回 `*this`。C++20 起可以 `= default` 生成基于成员比较的 `operator==`，并由此合成 `!=`，手写比较链的需求因此减少了很多。
+
+```cpp title="array_view.cpp"
+#include <cstddef>
+#include <iostream>
+#include <vector>
+
+class IntArray {
+public:
+    explicit IntArray(std::size_t n) : values_(n) {}
+    int& operator[](std::size_t i) { return values_[i]; }
+    const int& operator[](std::size_t i) const {
+        return values_[i];
+    }
+    std::size_t size() const { return values_.size(); }
+private:
+    std::vector<int> values_;
+};
+
+int main() {
+    IntArray a(3);
+    a[0] = 7;
+    const IntArray& ca = a;
+    std::cout << ca[0] << ' ' << a.size() << '\n';
+}
+```
+
+`operator[]` 通常不做边界检查，越界访问是未定义行为；需要检查时使用 `at()` 或标准容器自带的检查接口。下标类型习惯写成 `std::size_t`，它能容纳所有对象大小，避免有符号与无符号混用带来的比较错误。
+
+```cpp title="vec2.cpp"
+#include <iostream>
+
+class Vec2 {
+public:
+    Vec2(double x, double y) : x_(x), y_(y) {}
+    friend Vec2 operator+(const Vec2& a, const Vec2& b) {
+        return Vec2(a.x_ + b.x_, a.y_ + b.y_);
+    }
+    friend std::ostream& operator<<(std::ostream& os,
+                                    const Vec2& v) {
+        return os << '(' << v.x_ << ", " << v.y_ << ')';
+    }
+private:
+    double x_;
+    double y_;
+};
+
+int main() {
+    Vec2 a(1, 2), b(3, 4);
+    std::cout << a + b << '\n';
+}
+```
+
+## 静态成员、友元与嵌套类
+
+静态成员变量属于类而不属于某个对象，所有对象共享同一份存储；静态成员函数没有 `this`，只能访问静态成员，可以用 `类名::成员` 的形式在创建对象之前访问。C++17 之前，非内联的静态数据成员必须在类外定义一次，否则链接器会找不到定义；C++17 起，在类内用 `inline static` 声明并初始化即可，不需要再写类外定义。`static constexpr` 数据成员从 C++17 起也隐式内联。局部静态变量在首次执行声明时初始化，C++11 起该初始化是线程安全的。
+
+```cpp title="static_members.cpp"
+#include <iostream>
+
+class Config {
+public:
+    static constexpr int version = 3;  // 隐式 inline
+    inline static int instances = 0;   // C++17：类内即定义
+    static int limit;                  // 仅声明，下一步定义
+    Config() { ++instances; }
+    static int count() { return instances; }
+};
+
+int Config::limit = 10;
+
+int main() {
+    Config a;
+    std::cout << Config::version << ' ' << Config::limit
+              << ' ' << Config::count() << '\n';
+}
+```
+
+嵌套类是在另一个类内部定义的类，它像普通成员一样受访问控制，类型名写作 `Outer::Inner`。C++11 起，嵌套类可以访问外围类的私有成员，但外围类不会自动获得嵌套类私有成员的访问权，也不能通过嵌套类的对象访问外围类的非静态成员。嵌套类常用于把只在实现中出现的辅助类型隐藏起来，例如迭代器、结点或内部尺寸类型。
+
+```cpp title="nested.cpp"
+#include <iostream>
+
+class Matrix {
+public:
+    class Row {
+    public:
+        explicit Row(int v) : value_(v) {}
+        int value() const { return value_; }
+    private:
+        int value_;
+    };
+};
+
+int main() {
+    Matrix::Row row(7);
+    std::cout << row.value() << '\n';
+}
+```
+
+友元声明允许一个函数或另一个类访问当前类的私有成员。友元关系是单向的：A 声明 B 为友元，不代表 B 的私有成员对 A 开放；友元关系不被继承，也不具有传递性。成员函数运算符无法接受流对象作为左操作数，所以 `operator<<` 通常写成友元非成员函数；测试用辅助函数、序列化器和紧密协作的工厂类也常见友元用法。友元是封装边界的显式例外，应当少而明确，能用公开接口完成的操作不需要它。
+
+::: note 少写特殊成员，多表达不变式
+类设计的重点不是把每个成员函数都写出来，而是让“哪些状态合法、谁能修改、拷贝后所有权如何分布”只有一种容易验证的答案。成员私有化、构造函数建立不变式、`const` 成员函数承诺只读、`explicit` 封住意外转换、删除或默认特殊成员，这些手段共同降低出错面。
+:::
+
+## 小结
+
+- `class` 与 `struct` 只差默认访问控制和默认继承方式；封装的关键在于不变式是否被保持，而不是用哪个关键字。
+- 非静态成员函数隐含 `this`，非 `const` 成员函数中是 `T*`，`const` 成员函数中是 `const T*`；静态成员函数没有 `this`。
+- `const` 成员函数只能读对象，`mutable` 允许修改不影响逻辑状态的实现细节，并让 `const` 重载成为可能。
+- 成员在进入构造函数体之前已初始化；初始化列表直接构造成员，顺序按声明而非书写，花括号能拒绝窄化转换。
+- `explicit` 阻止隐式转换，应当默认使用；默认参数、委托构造和默认成员初始化可以显著简化构造逻辑。
+- 默认拷贝是浅拷贝；持有资源的类需要深拷贝、禁用拷贝或改用智能指针，依赖隐式生成时必须确认成员语义。
+- `= default` 让编译器生成，`= delete` 从重载集合移除；编译器按固定规则生成或抑制特殊成员，声明其中一个往往意味着要审视全部。
+- 运算符重载只用于语义直观的场合，`operator[]` 返回引用并成对提供 `const` 版本；友元是单向、不传递、不继承的访问许可。
+""""",
+                    Summary: "类与成员、构造与析构、成员初始化列表、拷贝与移动、运算符重载、静态成员、友元、this 指针、const 成员函数与 mutable。",
+                    Index: 6),
+                new(
+                    Id: "v9.cpp.07",
+                    Title: "继承与多态",
+                    BodyMd:
+"""""
+一个图形基类声明了 `area()` 虚函数，程序用 `Shape*` 保存圆、矩形，调用 `area()` 时都得到正确结果。可是程序退出时只析构了基类部分：如果基类析构函数没有声明为 `virtual`，通过基类指针删除派生对象只执行基类析构，派生类持有的资源、成员容器全部泄漏，标准还把这种行为定为未定义行为。这个例子说明，多态能否成立不只取决于虚函数，还取决于对象在销毁、复制和按值传递时被如何处理。
+
+继承引入了一个对象内部的“基类子对象”，也引入了两套名字查找和绑定规则：有些调用在编译期按静态类型确定，有些则在运行期按动态类型分派。把访问控制、虚函数、对象布局和构造析构顺序放在一起看，虚析构、对象切片和菱形继承这些经典问题就不再是孤立的规则。
+
+## 继承与访问控制
+
+`public` 继承表达“派生类是一种基类”（is-a）：派生对象包含一个完整的基类子对象，基类的 `public` 接口对使用派生对象的代码可见，`protected` 成员对派生类及其后代可见，`private` 成员只有基类自己能访问。继承方式改变的是基类成员在派生类中的可见级别，基类成员的原始访问级别决定了它们能否被继承进入派生类。
+
+| 基类成员 | `public` 继承后 | `protected` 继承后 | `private` 继承后 |
+| --- | --- | --- | --- |
+| `public` | `public` | `protected` | `private` |
+| `protected` | `protected` | `protected` | `private` |
+| `private` | 不可访问 | 不可访问 | 不可访问 |
+
+`protected` 继承和 `private` 继承用于“按基类的实现来实现派生类”，不是对外表达接口：外界不能把派生对象当作基类使用，派生类内部却可以使用基类的 `public`/`protected` 成员。“私有继承”与“包含一个基类对象”常常都能实现复用，但继承会暴露受保护的接口，让派生类和基类实现永久耦合；多数情况下组合更清晰。接口继承使用公共继承加纯虚函数，对象只用于多态调用，不用于共享实现细节。
+
+## 虚函数与动态分派
+
+成员函数在基类声明为 `virtual` 后，通过指针或引用调用它时，实际执行哪个版本由对象的动态类型决定，这叫动态分派；直接通过对象名调用、非虚函数调用和构造函数内的一些调用则按静态类型在编译期决议。派生类要覆写虚函数，函数名、参数列表、`const` 与引用限定符必须一致；返回类型只在协变返回的情况下可以不同。写 `override` 可以让编译器验证“确实覆写了一个基类虚函数”，否则拼错签名、漏写 `const` 时会悄悄产生一个新函数，造成“明明调用了派生类版本却没有生效”的困惑。
+
+| 项目 | 非虚函数 | 虚函数 |
+| --- | --- | --- |
+| 决议时机 | 编译期，按静态类型 | 运行期，按动态类型 |
+| 调用路径 | 通常直接调用 | 通常经虚表间接调用 |
+| 能否内联 | 容易内联 | 常规较难，可在去虚化后内联 |
+| 额外开销 | 无 | 查虚表、间接跳转，并可能影响优化 |
+
+```cpp title="shape.cpp"
+#include <iostream>
+#include <memory>
+
+class Shape {
+public:
+    virtual ~Shape() = default;
+    virtual const char* name() const = 0;
+    virtual double area() const = 0;
+};
+
+class Circle : public Shape {
+public:
+    explicit Circle(double r) : r_(r) {}
+    const char* name() const override { return "circle"; }
+    double area() const override { return 3.14 * r_ * r_; }
+private:
+    double r_;
+};
+
+int main() {
+    std::unique_ptr<Shape> shape = std::make_unique<Circle>(2.0);
+    std::cout << shape->name() << ' ' << shape->area() << '\n';
+}
+```
+
+::: tip 优先写 override
+`override` 不是运行期机制，而是编译期检查。没有它时，签名不一致会在派生类里建立一个新的虚函数，旧函数继续从基类继承，引发难以察觉的分派错误。工具链还可以开启 `-Wsuggest-override`，让所有覆写都必须显式标注。
+:::
+
+## vtable、vptr 与分派开销
+
+常见实现给每个含虚函数的类生成一张虚函数表（vtable），表中按固定顺序放置各个虚函数的地址以及类型信息；每个对象内部多出一个隐藏的虚表指针（vptr），指向其动态类型对应的表。通过基类指针调用虚函数时，代码从对象里取出 vptr，再按槽位读取函数地址并跳转。虚表本身在同类对象间共享，每个对象只多存一个指针。
+
+标准没有规定虚表的存在、槽位顺序或 vptr 的位置，不同编译器、不同 ABI 的实现细节可能不同，多重继承下对象甚至可能含有多个 vptr。对象大小因此受虚函数影响，但实际数值要按目标平台测量。虚函数调用不能被完全消除时，会带来一次间接跳转，通常还可能阻止内联；在热点循环中大量虚调用时，这个成本会累积。把类或函数标记为 `final` 可以让编译器确认没有后续覆写：当动态类型已知时，编译器可以直接解析到具体函数并内联，这称为去虚化；链接期或全程序优化也能在更广范围内完成这种替换。
+
+```cpp title="vptr_size.cpp"
+#include <iostream>
+
+struct Plain { int value; };
+struct Polymorphic {
+    int value;
+    virtual ~Polymorphic() = default;
+};
+
+int main() {
+    std::cout << sizeof(Plain) << ' '
+              << sizeof(Polymorphic) << '\n';
+}
+```
+
+## 虚析构函数
+
+如果类被设计为多态基类，并且可能通过基类指针或引用删除派生对象，析构函数必须声明为 `virtual`。析构函数是特殊的虚函数：删除基类指针时，运行期先调用最派生类的析构函数，再依次调用基类析构函数；析构函数不是虚函数时，只执行基类版本。对于通过 `std::unique_ptr<Base>` 管理的对象，同样依赖这条规则。
+
+```cpp title="virtual_dtor.cpp"
+#include <iostream>
+#include <memory>
+
+class Base {
+public:
+    virtual ~Base() { std::cout << "Base\n"; }
+};
+
+class Derived : public Base {
+public:
+    ~Derived() override { std::cout << "Derived\n"; }
+};
+
+int main() {
+    std::unique_ptr<Base> p = std::make_unique<Derived>();
+}
+```
+
+::: danger 多态基类删对象的入场条件
+基类析构函数不是 `virtual` 时，通过基类指针 `delete` 派生对象会跳过派生类析构，资源不释放，程序行为未定义。基类一旦有虚函数，就当默认要仔细考虑析构函数：要么声明为 `public virtual` 允许通过基类删除，要么声明为 `protected` 且非虚并禁止外部删除。派生类析构会自动覆写虚基类析构，写上 `override` 可以让编译器检查这一点。
+:::
+
+## override、final 与抽象接口
+
+`final` 可以修饰虚函数，表示它不允许再被覆写；也可以修饰类，表示类不允许被继承。前者让编译器确认后续没有覆盖，后者让编译器确认动态类型不会继续分化，两者都能辅助去虚化。`final` 不是访问控制，使用它之前要确认类型确实不打算扩展，否则会打破下游代码的继承设计。
+
+纯虚函数以 `= 0` 声明，含有纯虚函数的类叫抽象类，不能按值创建对象，只能作为基类被继承。派生类必须实现所有纯虚函数才能变成具体类。接口类通常只有 `public` 纯虚函数和虚析构函数，没有数据成员；它规定调用方需要的能力，不规定实现方式，依赖注入也正是基于这个模式。纯虚函数可以有定义（在类外提供），供派生类显式调用基类版本，但派生类仍必须覆写。
+
+```cpp title="override_final.cpp"
+#include <iostream>
+
+class Base {
+public:
+    virtual ~Base() = default;
+    virtual int id() const { return 1; }
+};
+class Leaf final : public Base {
+public:
+    int id() const override { return 2; }
+};
+
+int main() {
+    Leaf leaf;
+    Base& base = leaf;
+    std::cout << base.id() << '\n';
+}
+```
+
+```cpp title="logger.cpp"
+#include <iostream>
+#include <string>
+
+class Logger {
+public:
+    virtual ~Logger() = default;
+    virtual void log(const std::string& line) = 0;
+};
+
+class ConsoleLogger : public Logger {
+public:
+    void log(const std::string& line) override {
+        std::cout << line << '\n';
+    }
+};
+
+void run(Logger& logger) { logger.log("started"); }
+
+int main() {
+    ConsoleLogger logger;
+    run(logger);
+}
+```
+
+## 构造与析构中的虚调用
+
+派生对象的构造顺序是：虚基类（若有）先初始化，随后按声明顺序初始化直接基类，再初始化非静态数据成员，最后执行构造函数体。析构顺序正好相反：先执行当前类析构函数体，再按相反顺序销毁成员，最后销毁基类。构造期间，对象的动态类型随着每个基类构造函数的进入而逐层变化；基类构造函数里调用虚函数，只会分派到当前正在构造的那一层，不会到达派生类版本。析构函数中同理，派生类部分已经销毁，虚调用也只会落在当前层。
+
+```cpp title="ctor_dtor_order.cpp"
+#include <iostream>
+
+class Base {
+public:
+    Base() { tell(); }
+    virtual ~Base() { tell(); }
+    virtual void tell() const { std::cout << "Base\n"; }
+};
+
+class Derived : public Base {
+public:
+    Derived() { tell(); }
+    ~Derived() override { tell(); }
+    void tell() const override { std::cout << "Derived\n"; }
+};
+
+int main() {
+    Derived d;
+}
+```
+
+::: warn 不要在构造和析构里等待派生行为
+基类构造函数执行时，派生类成员还没有构造；基类析构函数执行时，派生类成员已经销毁。此时调用虚函数只能得到基类版本，这是语言有意保证的正确行为，而不是“没有生效”的 bug。需要依赖完整对象的逻辑，应放到构造完成后的显式初始化步骤或工厂函数中；在构造或析构中通过虚调用命中纯虚函数会导致未定义行为。
+:::
+
+## 多重继承与菱形继承
+
+一个类可以同时继承多个基类，这在接口设计中很常见：一个类可以实现多个纯虚接口，各接口没有状态，不引入共享实现的耦合。每个基类子对象在派生对象中占据独立位置，把派生类指针转换成基类指针时，编译器会按布局做地址调整；接口方法经不同的基类指针调用时都要回到最终覆写者，虚拟继承和动态分派会参与这些地址修正。基类中同名成员在派生类里产生歧义，需要用 `Base::name` 显式限定。
+
+菱形继承发生在两条继承路径汇聚到同一个基类时。普通继承会在最派生对象中生成两份共同基类的子对象，访问共同基类的成员会产生歧义；用 `virtual` 继承让共同基类只保留一份子对象，由最派生类负责初始化。代价是对象布局和构造规则更复杂，虚基类的构造参数需要由最派生类提供，因此只有真正需要共享状态时才使用，接口多重继承通常不需要它。
+
+```cpp title="diamond.cpp"
+#include <iostream>
+
+struct Device { int id = 0; };
+struct Scanner : virtual Device {};
+struct Printer : virtual Device {};
+struct AllInOne : Scanner, Printer {};
+
+int main() {
+    AllInOne unit;
+    unit.id = 7;   // 沿虚继承共享同一个 Device
+    std::cout << unit.id << '\n';
+}
+```
+
+## 对象切片
+
+把派生类对象按值赋给基类对象，或按值把派生类传给以基类为参数类型的函数，会发生对象切片：只有基类子对象被复制，派生类新增的成员被丢弃，虚函数身份也变成基类。切片后的对象是真正的 `Base` 对象，调用虚函数不会再回到派生类版本。含虚函数的类通常不应当按值传递或放进存值的容器，除非确实只需要基类部分的数据。
+
+| 传递方式 | 是否保留派生部分 | 虚调用按谁分派 |
+| --- | --- | --- |
+| `void f(Base b)` | 否，发生切片 | `Base` 版本 |
+| `void f(Base& b)` | 是 | 动态类型 |
+| `void f(Base* b)` | 是 | 动态类型 |
+| `std::vector<Base>` | 否，保存 `Base` 对象 | `Base` 版本 |
+
+```cpp title="slicing.cpp"
+#include <iostream>
+
+struct Base {
+    virtual ~Base() = default;
+    virtual void speak() const { std::cout << "base\n"; }
+};
+struct Derived : Base {
+    int extra = 1;
+    void speak() const override { std::cout << "derived\n"; }
+};
+void by_value(Base b) { b.speak(); }
+void by_ref(const Base& b) { b.speak(); }
+
+int main() {
+    Derived d;
+    by_value(d);
+    by_ref(d);
+    Base sliced = d;
+    sliced.speak();
+}
+```
+
+::: tip 多态对象的传参形式
+需要多态行为时，参数写成 `Base&`、`const Base&` 或 `Base*`，不要写成 `Base`。需要容器保存多种派生类型时，使用 `std::vector<std::unique_ptr<Base>>`；如果值语义更重要，就考虑 `std::variant` 或类型擦除。传递 `Base&&` 也救不了切片，它只绑定基类子对象，依然会复制出一个 `Base`。
+:::
+
+## dynamic_cast 与 RTTI
+
+`dynamic_cast` 在运行期检查指针或引用实际指向的动态类型，用于沿继承层次向下转换、交叉转换或在虚基类之间转换。对指针版本，转换失败返回空指针；对引用版本，失败抛出 `std::bad_cast`。被转换的源类型必须是含虚函数的多态类，否则无法获取运行时类型信息；目标类型还必须与源类型存在继承关系。转换成功只是说明类型关系成立，调用方仍需根据业务检查转换意图。
+
+运行时类型信息（RTTI）通常通过多态类的虚表关联类型描述符，使 `dynamic_cast` 和 `typeid` 能在运行期查询类型。它给每次转换带来查表和遍历继承层次的开销，还会增加二进制体积；在热循环里反复做类型判断通常不是好设计。能用虚函数把行为下放到类型自身时，优先虚函数；确实需要类型判断时，把 `dynamic_cast` 封装在边界处的一次性辅助函数里，而不是散布在核心算法中。某些构建会禁用 RTTI，相关特性随之不可用。
+
+```cpp title="dynamic_cast.cpp"
+#include <iostream>
+#include <memory>
+
+class Animal {
+public:
+    virtual ~Animal() = default;
+};
+
+class Dog : public Animal {
+public:
+    void bark() const { std::cout << "woof\n"; }
+};
+
+int main() {
+    auto owner = std::make_unique<Dog>();
+    Animal* animal = owner.get();
+    if (auto* dog = dynamic_cast<Dog*>(animal)) {
+        dog->bark();
+    }
+    // 指针版本失败返回 nullptr；引用版本失败抛 bad_cast
+}
+```
+
+## 组合优于继承
+
+继承把派生类固定在基类的实现上：基类增加一个成员、修改一个受保护方法的内部行为，或者改变调用约定，都可能影响所有派生类。层次一旦加深，修改一个基类常常需要检查整棵继承树，这被称为脆弱基类问题。组合把“是一个”换成“有一个”：类持有一个组件对象，通过其公开接口完成工作，替换组件、注入测试实现、独立演化组件都比修改继承层次容易。
+
+判断标准是替换性：派生类必须能在任何使用基类的地方正确工作（Liskov 替换原则），否则不适合公共继承。只是复用若干方法而不存在这种关系时，优先把共享实现做成成员对象或接受接口参数的策略对象。继承本身并非坏的机制，它适合表达真正的类型层义和运行时多态；把接口与实现都做成可替换的组件，往往能用更少的继承获得更大的灵活性。
+
+```cpp title="composition.cpp"
+#include <iostream>
+#include <string>
+
+class Engine {
+public:
+    void start() const { std::cout << "engine\n"; }
+};
+
+class Car {
+public:
+    void start() const { engine_.start(); }
+private:
+    Engine engine_;
+};
+
+int main() {
+    Car car;
+    car.start();
+}
+```
+
+::: ok 用组合隔离变化
+组件之间的依赖用成员或接口注入表达，替换行为不需要修改继承树；接口用纯虚基类表达，组件实现用普通类或智能指针成员；只有在类型确实需要被当作基类使用、并且派生类满足替换性时，才采用公共继承。`final` 在确认不再扩展时还能帮助编译器去虚化，但不要让优化成为设计的主要理由。
+:::
+
+## 小结
+
+- 公共继承表达可替换的 is-a 关系；访问级别由基类成员的访问权限和继承方式共同决定，`private` 继承与组合常用于实现复用。
+- 虚函数通过指针或引用按动态类型分派，非虚调用按静态类型决议；覆写签名必须严格一致，`override` 让编译器把关。
+- 常见实现用每类一张虚表和每个多态对象一个 vptr 完成动态分派，布局由 ABI 决定；虚调用有间接跳转和内联受阻的成本。
+- 多态基类若可能被基类指针删除，析构函数必须为 `virtual`；否则派生类析构不会执行，行为未定义。
+- 抽象类由纯虚函数定义，接口类只规定能力；`final` 禁止后续覆写或继承，并为去虚化提供信息。
+- 构造按虚基类、直接基类、成员、函数体的顺序进行，析构逆序；构造和析构期间的虚调用不会分派到派生类。
+- 接口的多重继承很实用；菱形继承需要虚继承；按值传递会切片，`dynamic_cast` 依赖 RTTI，优先用虚函数表达类型相关的行为。
+- 继承与基类实现强耦合，优先组合；仅当派生类满足替换性、需要运行时多态时才使用公共继承。
+""""",
+                    Summary: "继承与访问控制、虚函数与动态分派、vtable 原理、虚析构、override / final、抽象类与接口、多重继承与菱形问题、组合优于继承。",
+                    Index: 7),
+                new(
+                    Id: "v9.cpp.08",
+                    Title: "模板与泛型编程",
+                    BodyMd:
+"""""
+求两个值中较大的那个，可以写成接收一对 `int` 的函数，也可以写成接受 `double` 的函数，还可以对自定义类型重载。相同逻辑反复出现时，模板让编译器为每种具体类型生成一份代码：调用 `my_max<int>` 得到整数版本，调用 `my_max<std::string>` 得到字符串版本。这份“生成”发生在编译期，模板本身不是运行期存在的函数，而是生成函数的规则。
+
+这条规则有三层含义。第一，模板参数必须从调用处推导出来，或由调用方显式写出，推导规则决定了哪些实参能匹配。第二，每实例化一次就是一个独立的函数或类型，类型检查在实例化时进行，错误也往往在此时以很长的上下文暴露出来。第三，模板的完整定义通常必须对被调用处可见，因此它大量出现在头文件中。理解这三点，就能理解泛型编程的能力边界和工程代价。
+
+## 函数模板与类型推导
+
+函数模板以 `template <typename T>` 开头声明类型参数，调用时编译器根据实参推导 `T`，也可以显式写 `f<double>(x)`。推导只依据函数的参数类型，返回类型不参与；两个参数都来自同一模板参数时，类型必须匹配，否则要么显式指定，要么引入第二个模板参数。`auto` 返回类型让编译器从函数体推导，写泛型函数时很常用。
+
+推导中，按值形参 `T` 会丢弃顶层 `const` 和引用，数组实参会退化为指针；`const T&` 能接受左值与临时对象；`T&` 保留被引用对象的 `const`；`T&&` 在模板中通常是转发引用，左值实参推导出 `T` 为左值引用，右值实参推导出非引用类型。转发引用与完美转发留到第 12 章，但它对形参的推导规则是模板最容易出错的部分。
+
+| 形参形式 | 实参 | 推导结果 |
+| --- | --- | --- |
+| `T` | `int` | `T = int` |
+| `T` | `int[4]` | `T = int*`，数组退化 |
+| `const T&` | `const int` | `T = int`，参数为 `const int&` |
+| `T&` | `const int` | `T = const int`，参数为 `const int&` |
+| `T&&` | 左值 `int` | `T = int&`，参数为 `int&` |
+
+```cpp title="max_template.cpp"
+#include <iostream>
+#include <string>
+
+template <typename T>
+T my_max(const T& a, const T& b) {
+    return a < b ? b : a;
+}
+
+int main() {
+    std::cout << my_max(3, 7) << '\n';
+    std::cout << my_max<std::string>("a", "z") << '\n';
+    // my_max(3, 7.0);  // 两参数类型不一致，推导冲突
+}
+```
+
+::: tip 模板形参如何传参
+只读访问对象时写 `const T&`，可以接受左值、右值和不同类型但可比较的值；需要修改调用方对象时写 `T&`；需要复制一份独立值时写 `T`。泛型包装函数若要原样转发参数，才使用 `T&&` 配合 `std::forward`，不要因为“看起来更通用”就默认使用转发引用。
+:::
+
+## 类模板
+
+类模板把类型参数带入整个类，`Box<int>`、`Box<std::string>` 是两个互不兼容的类型，各自拥有一份成员函数实现。类模板的成员函数并非在定义类时就全部生成，而是在被使用时实例化；即便如此，编译器在实例化点需要看到成员函数的完整定义，因为此时才知道 `T` 的具体类型、才能完成类型检查与代码生成。
+
+这是模板一般写在头文件里的原因：每个使用 `Box<T>` 的翻译单元都要独立完成实例化，只声明不定义会导致编译通过而链接失败。对已知全部实例化类型的库，可以用显式实例化把定义移入源文件，并以 `extern template` 在头文件里抑制重复生成；这是一种需要明确维护类型清单的优化，不是默认做法。C++17 起，类模板可以借助构造函数参数做类模板实参推导，`Box box{42}` 能推导出 `Box<int>`，便于对固定类型的使用保持简洁。
+
+```cpp title="box.cpp"
+#include <iostream>
+#include <string>
+#include <utility>
+
+template <typename T>
+class Box {
+public:
+    explicit Box(T value) : value_(std::move(value)) {}
+    const T& get() const { return value_; }
+    void set(T value) { value_ = std::move(value); }
+private:
+    T value_;
+};
+
+int main() {
+    Box<int> number{42};
+    Box<std::string> word{"hi"};
+    std::cout << number.get() << ' ' << word.get() << '\n';
+}
+```
+
+## 模板参数：类型、非类型与默认值
+
+模板参数不只有类型。非类型模板参数在编译期接受一个常量，于是数组长度、固定容量和栈上缓冲区的大小可以由类型携带，不需要动态分配。非类型参数在 C++17 允许 `auto` 推导，C++20 放宽到浮点数和满足结构类型要求的类类型；传入的实参必须是编译期常量，且不能依赖运行期状态。默认模板参数允许调用处省略部分参数，`FixedArray<int>` 即使用默认长度。
+
+```cpp title="fixed_array.cpp"
+#include <cstddef>
+#include <iostream>
+
+template <typename T, std::size_t N = 4>
+class FixedArray {
+public:
+    T& operator[](std::size_t i) { return data_[i]; }
+    constexpr std::size_t size() const { return N; }
+private:
+    T data_[N]{};
+};
+
+int main() {
+    FixedArray<int> a;
+    a[2] = 9;
+    std::cout << a.size() << ' ' << a[2] << '\n';
+}
+```
+
+| 类别 | 写法示例 | 说明 |
+| --- | --- | --- |
+| 类型参数 | `typename T` | 接受任意类型，最常见 |
+| 非类型参数 | `std::size_t N` | 编译期常量，通常是整型、枚举、指针或引用 |
+| 模板模板参数 | `template <typename> class C` | 接受一个类模板作为参数 |
+| 默认参数 | `typename T = int` | 实例化时可省略 |
+| 参数包 | `typename... Ts` | 表示零个或多个类型 |
+
+## 特化与偏特化
+
+模板特化针对特定类型提供专用实现。全特化把主模板的全部参数都确定下来，例如为 `std::string` 单独实现一个字符串处理行为；偏特化只确定一部分参数或对参数形态加限定，例如针对所有指针类型 `T*` 提供一份实现。主模板必须已经声明，所有特化必须在第一次使用之前可见，否则不同的翻译单元可能实例化出不同定义，产生难以诊断的 ODR 违规。类模板支持全特化和偏特化；函数模板只有全特化，没有偏特化，而且函数模板的特化不参与重载决议，通常优先使用普通函数重载。
+
+```cpp title="stringify.cpp"
+#include <iostream>
+#include <string>
+
+template <typename T>
+struct Stringify {
+    static std::string apply(const T& value) {
+        return std::to_string(value);
+    }
+};
+
+template <>
+struct Stringify<std::string> {
+    static std::string apply(const std::string& value) {
+        return value;
+    }
+};
+
+template <typename T>
+struct Stringify<T*> {
+    static std::string apply(T*) { return "pointer"; }
+};
+
+int main() {
+    std::string text = "hi";
+    int number = 3;
+    std::cout << Stringify<int>::apply(number) << ' '
+              << Stringify<std::string>::apply(text) << ' '
+              << Stringify<int*>::apply(&number) << '\n';
+}
+```
+
+::: note 特化是接口的一部分
+类模板的特化必须在所有使用点之前声明，库头文件通常把特化和主模板放在一起。把特化写在某个用户的源文件里，会让该翻译单元与其他翻译单元看到不同的类定义，属于未定义行为。函数模板需要特化行为时，先把需求写成一个普通重载，再判断是否真的需要 `template <>` 形式。
+:::
+
+## 可变参数模板
+
+可变参数模板用参数包接受任意数量、任意类型的实参：类型部分的写法是 `typename... Ts`，函数参数包写作 `Ts... args`。`sizeof...(Ts)` 在编译期给出包中元素个数。包展开出现在初始化列表、函数实参、模板实参和继承列表等上下文中，展开时用 `...` 标记。C++17 的折叠表达式把常见的递归展开压缩成一行：`(args + ... + 0)` 是带初值的二元折叠，`((std::cout << args), ...)` 是逗号折叠，用于对每个参数执行副作用。空包时，带初值的折叠和规定初值的运算符仍合法，无初值的折叠可能不合法，需要根据运算符和场景选择形式。
+
+```cpp title="fold_sum.cpp"
+#include <iostream>
+#include <string>
+
+template <typename... Ts>
+auto sum(const Ts&... values) {
+    return (values + ... + 0);
+}
+
+template <typename... Ts>
+void print_all(const Ts&... values) {
+    ((std::cout << values << ' '), ...);
+    std::cout << '\n';
+}
+
+int main() {
+    std::cout << sum(1, 2, 3) << '\n';
+    print_all(std::string("a"), 1, 2.5);
+}
+```
+
+递归展开是折叠表达式出现之前的标准写法：提供一个处理单个参数和剩余包的重载，以及处理空包的终止重载。现代编译器会内联这些调用，但递归层数会随包大小增长，可能触发递归深度限制；参数很多时折叠表达式更直接。两种写法都要求每个参数可被对应操作接受，模板错误在实例化时才会显现。
+
+```cpp title="pack_recursion.cpp"
+#include <iostream>
+
+void show() { std::cout << '\n'; }
+
+template <typename T, typename... Rest>
+void show(const T& first, const Rest&... rest) {
+    std::cout << sizeof...(Rest) << ':' << first << ' ';
+    show(rest...);
+}
+
+int main() {
+    show(1, "two", 3.0);
+}
+```
+
+## SFINAE、enable_if 与 type traits
+
+SFINAE 指“替换失败不是错误”：模板实参替换到函数声明中时，如果某个候选的失效发生在立即上下文中，编译器只会把这个候选从重载集合中移除，而不是让整个翻译失败。利用这一点，可以在返回类型或模板参数位置放一个条件表达式，让不满足条件的重载不可见。`std::enable_if_t<condition, T>` 在条件为真时等于 `T`，条件为假时没有成员类型，于是触发替换失败。函数体内部发生的错误不属于立即上下文，不会触发 SFINAE。
+
+type traits 是编译期查询和变换类型的模板工具，既用于 `static_assert` 和 `if constexpr`，也用于构造 SFINAE 条件。`std::is_same_v<A, B>` 判断类型相同，`std::is_integral_v<T>` 判断整数类型，`std::remove_cvref_t<T>` 去掉引用与顶层 cv，`std::decay_t<T>` 做数组到指针、函数到指针以及去 cvref 的退化。`_v` 是 C++17 的变量模板，`_t` 是别名模板，写 `if constexpr` 和约束时比老的 `::type`、`::value` 形式更简洁。
+
+```cpp title="enable_if.cpp"
+#include <iostream>
+#include <type_traits>
+
+template <typename T>
+std::enable_if_t<std::is_integral_v<T>, T> twice(T value) {
+    return value + value;
+}
+
+template <typename T>
+std::enable_if_t<std::is_floating_point_v<T>, T> twice(T value) {
+    return value * 2.0;
+}
+
+int main() {
+    std::cout << twice(3) << ' ' << twice(1.5) << '\n';
+}
+```
+
+```cpp title="traits.cpp"
+#include <iostream>
+#include <type_traits>
+
+template <typename T>
+struct is_pointer : std::false_type {};
+
+template <typename T>
+struct is_pointer<T*> : std::true_type {};
+
+static_assert(is_pointer<int*>::value);
+static_assert(!is_pointer<int>::value);
+static_assert(std::is_same_v<int, std::remove_cvref_t<const int&>>);
+
+int main() {
+    std::cout << is_pointer<double*>::value << '\n';
+}
+```
+
+::: warn SFINAE 的可读性成本
+嵌套的 `enable_if` 往往让函数签名变成难以阅读的条件表达式，错误信息也会列出所有被替换失败的候选。C++17 的 `if constexpr` 能处理函数体内部的分支，C++20 的 concepts 能把约束写在接口上并给出清晰的诊断。新代码优先使用 concepts；为兼容 C++17 或实现类型探测工具时才退回到 SFINAE。
+:::
+
+## C++20 concepts
+
+concept 是一个命名的布尔编译期谓词，用来表达模板参数需要满足的条件。`requires` 表达式检查一组操作是否合法，例如某个成员函数是否存在、表达式返回的类型是否满足另一个 concept；`requires` 子句则把 concept 或谓词直接放在模板声明上。`template <typename T> requires Sized<T>` 与 `template <Sized T>` 等价，`std::integral auto` 这种带约束的 `auto` 形式还能用于简写函数模板。concept 不能显式特化，它们不是类型，而是对类型的约束。
+
+约束参与重载决议，编译器会比较哪个候选的约束更严格；两个候选都可行且约束没有包含关系时，调用会产生歧义。concept 失败时，诊断通常会指出具体哪条约束不满足，比 `enable_if` 的替换失败更接近“接口契约”。标准库在 `<concepts>` 中提供 `std::integral`、`std::floating_point`、`std::same_as`、`std::convertible_to` 等常用 concept，可以组合使用，也可以基于它们定义领域特有的概念。
+
+```cpp title="concepts.cpp"
+#include <concepts>
+#include <cstddef>
+#include <iostream>
+#include <string>
+
+template <typename T>
+concept Sized = requires(const T& value) {
+    { value.size() } -> std::same_as<std::size_t>;
+};
+
+template <typename T>
+    requires Sized<T>
+void report(const T& value) {
+    std::cout << value.size() << '\n';
+}
+
+template <std::integral T>
+T square(T value) {
+    return value * value;
+}
+
+void show(std::integral auto value) {
+    std::cout << value << '\n';
+}
+
+int main() {
+    report(std::string("hello"));
+    show(square(5));
+}
+```
+
+| 项目 | SFINAE 与 `enable_if` | concepts |
+| --- | --- | --- |
+| 约束写在哪里 | 返回类型、模板参数等替换位置 | 模板参数或 `requires` 子句 |
+| 失败时的诊断 | 列出替换失败，信息冗长 | 指出未满足的 constraint |
+| 重载选择 | 依赖替换是否成功 | 比较约束的包含关系 |
+| 声明可读性 | 条件表达式嵌套，较难阅读 | 命名谓词，接近接口文档 |
+
+::: key 优先用约束表达接口
+把模板要求写成 concept，既能在调用处给出清晰错误，也能让重载决议依据约束选择更具体的实现。concept 与 `if constexpr` 解决的是不同问题：前者在接口层筛选候选，后者在函数体内部按类型编译分支。类型特征依然有用，它们通常作为 concept 的实现基础。
+:::
+
+## 模板的代价与适用边界
+
+每次实例化都会生成一份独立的代码，类型越多，目标文件中的函数体和符号越多，编译时间、二进制体积和指令缓存压力都随之增加。模板的错误信息在实例化时产生，调试器里看到的类型名可能很长。缓解办法是让模板只承担真正需要泛型的部分，把稳定的算法抽成普通函数，用 concept 约束接口、减少无效实例化，并在知道全部类型时用显式实例化控制代码生成。模板写在头文件中是必要的代价，`export` 在 C++11 被弃用、C++20 被移除，现代方案是模块，但那需要编译器和构建系统的完整支持。
+
+模板与运行期多态不能混为一谈：类模板可以有虚函数，但成员函数模板不能声明为 `virtual`。原因是虚表的大小和槽位在定义类时就必须固定，而模板实例化的数量依赖调用方实际使用的类型；运行期分派需要固定索引，编译期生成需要按需展开，两者机制冲突。需要编译期静态多态时可以用 CRTP——把派生类作为基类的模板参数，在第 17 章展开；需要运行期替换实现时，虚函数、类型擦除或 `std::variant` 更合适。
+
+```cpp title="if_constexpr.cpp"
+#include <iostream>
+#include <type_traits>
+
+template <typename T>
+void describe(const T& value) {
+    if constexpr (std::is_pointer_v<T>) {
+        std::cout << "pointer " << *value << '\n';
+    } else {
+        std::cout << "value " << value << '\n';
+    }
+}
+
+int main() {
+    int number = 5;
+    describe(number);
+    describe(&number);
+}
+```
+
+::: note 头文件与编译时间
+模板定义被每个包含它的源文件解析，一个重模板头文件会把编译时间成本扩散到整个工程。分层头文件、尽量不 include 用不到的重头文件、把非模板逻辑移到源文件，都是控制编译时间的常规手段。模板的抽象应服务于明确的复用需求：只为单一类型写模板，或为每个稍有不同的接口新增一组模板参数，通常只会把复杂度转移给调用方。
+:::
+
+## 小结
+
+- 函数模板由实参推导模板参数，返回类型不参与推导；按值形参会退化并去顶层 cv，`const T&` 与转发引用有不同的推导规则。
+- 类模板的每个实例化都是独立类型，成员函数按需实例化；完整定义必须对每个实例化点可见，因此通常放在头文件中。
+- 模板参数包括类型、非类型、模板模板、默认参数和参数包；非类型参数必须是编译期常量，C++17 起可用 `auto` 推导。
+- 类模板支持全特化与偏特化，函数模板只有全特化且通常应改用重载；特化必须在首次使用前可见。
+- 参数包配合 `sizeof...`、递归展开和 C++17 折叠表达式能写出接受任意数量实参的接口。
+- `enable_if` 利用 SFINAE 在重载集合中筛选候选，type traits 提供类型查询与变换；`if constexpr` 用于函数体内的编译分支。
+- C++20 concepts 用 `concept`、`requires` 表达式、`requires` 子句和带约束的 `auto` 表达接口要求，诊断清晰且参与重载排序。
+- 模板以编译时间、代码膨胀和错误信息可读性为代价；成员函数模板不能是虚函数，`export` 已被移除，编译期多态可用 CRTP。
+""""",
+                    Summary: "函数模板、类模板、模板特化与偏特化、可变参数模板、SFINAE 与 type traits、C++20 concepts 与约束、模板设计原则。",
+                    Index: 8),
+                new(
+                    Id: "v9.cpp.09",
+                    Title: "STL 容器",
+                    BodyMd:
+"""""
+同样存一百万条日志，`std::vector` 的追加通常比 `std::list` 快一个数量级；可一旦要在中间插入元素，`list` 又似乎更合适。真实结论常让人意外：在多数规模下，`vector` 连中间插入都能赢，因为它省掉了逐节点分配和指针追逐。容器的性能差异不在接口，而在底层内存布局。
+
+## 从连续内存到节点
+
+`std::array` 把长度固化在类型里，元素直接嵌在对象内部，没有堆分配。`std::vector` 在堆上拥有一段连续缓冲，容量可以增长。`std::deque` 由若干等长块拼成，两端都能高效插入，代价是访问时多一次间接寻址。`std::list` 是双向链表，每个元素单独分配一个节点并带前后两个指针。`std::forward_list` 是单向链表，只存后继指针，省内存但不支持反向遍历。
+
+| 容器 | 底层结构 | 随机访问 | 内存开销 | 典型场景 |
+| --- | --- | --- | --- | --- |
+| `array` | 内嵌定长数组 | O(1) | 无 | 编译期已知大小 |
+| `vector` | 连续缓冲 | O(1) | 有少量余量 | 默认选择 |
+| `deque` | 分段连续块 | O(1) | 每块少量管理开销 | 两端频繁进出 |
+| `list` | 双向链表 | 不支持 | 每元素两个指针 | 中间频繁插入且需稳定地址 |
+| `forward_list` | 单向链表 | 不支持 | 每元素一个指针 | 只向前遍历的队列 |
+
+| 操作 | `vector` | `deque` | `list` | `forward_list` |
+| --- | --- | --- | --- | --- |
+| 随机访问 | O(1) | O(1) | O(n) | O(n) |
+| 尾部插入 | 均摊 O(1) | 均摊 O(1) | O(1) | 无尾部接口 |
+| 头部插入 | O(n) | O(1) | O(1) | O(1) |
+| 中间插入 | O(n) | O(n) | O(1) | O(1)，需前驱 |
+| 按键查找 | O(n) | O(n) | O(n) | O(n) |
+
+最容易被忽略的是内存局部性。`vector` 插入要挪动元素，但搬移的是相邻字节，CPU 预取器全速工作；`list` 的插入看似 O(1)，却要为新节点分配内存、更新指针，遍历时每次访问都跳到不连续地址。小对象、少数量时，`vector` 的优势往往压过复杂度上的劣势。
+
+## vector 的扩容与预留
+
+`size` 是元素个数，`capacity` 是当前缓冲能容纳的个数。容量不足时 `vector` 会申请更大的缓冲、搬移旧元素、释放旧内存，这是插入变慢的根源。标准只要求新容量大于原容量，实现通常按 1.5 到 2 倍增长：GCC 用 2 倍，MSVC 用 1.5 倍。
+
+```cpp title="vector_capacity.cpp"
+#include <iostream>
+#include <vector>
+
+int main() {
+    std::vector<int> v;
+    for (int i = 0; i < 10; ++i) {
+        v.push_back(i);
+        std::cout << v.size() << '/' << v.capacity()
+                  << '\n';
+    }
+    v.reserve(64);
+    std::cout << v.capacity() << '\n';
+    v.shrink_to_fit();      // 非强制请求
+}
+```
+
+`reserve` 把容量至少提到指定值，元素数量不变。已知最终元素个数时，提前 `reserve` 能把多次重新分配压缩成一次。`shrink_to_fit` 是**非强制**请求，实现可以忽略；老代码里的 `std::vector<int>(v).swap(v)` 才是保证收缩的写法，代价是搬一次元素。
+
+### emplace_back 与 push_back
+
+`push_back` 接收一个已经存在的对象，右值时将其移动进容器；`emplace_back` 接收构造参数，直接在容器存储上原地构造，省掉一次中间对象。对不可移动类型、大对象和带多个参数的构造，`emplace` 更直接。
+
+```cpp title="emplace_demo.cpp"
+#include <string>
+#include <utility>
+#include <vector>
+
+struct Entry {
+    std::string name;
+    int level;
+    Entry(std::string n, int l)
+        : name(std::move(n)), level(l) {}
+};
+
+int main() {
+    std::vector<Entry> v;
+    v.push_back(Entry("a", 1));   // 临时对象 + 移动
+    v.emplace_back("b", 2);       // 原地构造
+    return v.size() == 2 ? 0 : 1;
+}
+```
+
+`emplace` 用圆括号转发实参，显式构造函数同样可用。若容器没来得及 `reserve`，扩容搬移的成本远大于这里省下的一次移动，优先解决扩容才是大头。
+
+### vector<bool> 的代理引用
+
+`std::vector<bool>` 为节省空间做了位压缩，每个元素只占一位。代价是 `v[i]` 不再返回 `bool&`，而返回一个代理对象。取地址、绑定非 const 引用、传给 `bool&` 形参都会失败，多个线程写同一字节里的不同位也不安全。
+
+::: warn 不要把 vector<bool> 当普通容器
+需要大量布尔标志时，`std::vector<char>` 或 `std::bitset` 更省心：前者元素是真实字节，可以取地址；后者长度固定，提供位运算接口。两者都不涉及代理引用。
+:::
+
+## 关联容器：有序的代价
+
+`std::map` 和 `std::set` 是红黑树，元素按键有序，查找、插入、删除都是 O(log n)。有序的好处是范围查询、有序遍历和 `lower_bound`；代价是节点式分配与额外的父指针、颜色位，内存通常比同规模 `vector` 大两到三倍。
+
+`map` 存 `std::pair<const Key, T>`，`set` 只存键。键一旦插入就不允许修改，否则破坏树序；修改值直接改 `it->second`。`std::multimap` 和 `std::multiset` 允许重复键，树序仍然保持。
+
+自定义类型作键需要可比较：写成员 `operator<`，或在模板参数里传比较器。比较器必须满足严格弱序，尤其不能对同一个元素返回真。下面的例子同时演示两种方式，`ByAbs` 按键的绝对值排序。
+
+```cpp title="map_key.cpp"
+#include <cstdlib>
+#include <map>
+#include <tuple>
+
+struct Point {
+    int x, y;
+    bool operator<(const Point& rhs) const {
+        return std::tie(x, y) < std::tie(rhs.x, rhs.y);
+    }
+};
+
+struct ByAbs {
+    bool operator()(int a, int b) const {
+        return std::abs(a) < std::abs(b);
+    }
+};
+
+int main() {
+    std::map<Point, int> m;
+    m[{2, 1}] = 1;
+    std::map<int, int, ByAbs> n;
+    n[-5] = 5;
+    n[3] = 3;
+    return n.begin()->first == 3 ? 0 : 1;
+}
+```
+
+### operator[] 的插入副作用
+
+`map::operator[]` 在键不存在时会**默认构造一个值并插入**，然后返回它的引用。本意是查询却改了容器大小，是很多 bug 的来源。只查询用 `find`，只判断存在用 `contains`（C++20）或 `count`，确定存在才取值用 `at`。
+
+```cpp title="map_lookup.cpp"
+#include <iostream>
+#include <map>
+#include <string>
+
+int main() {
+    std::map<std::string, int> s{{"alice", 90}};
+    int a = s["bob"];             // 插入 bob，值为 0
+    auto it = s.find("carol");    // 不插入
+    bool has = s.count("bob") > 0;
+    std::cout << a << ' ' << has << ' '
+              << s.size() << ' ' << s.at("alice") << '\n';
+}
+```
+
+::: note operator[] 只适合写入
+值类型没有默认构造函数时，`operator[]` 无法编译，只能使用 `insert`、`emplace`、`try_emplace`。C++17 的 `try_emplace` 在键已存在时不构造值，`insert_or_assign` 则会覆盖原有值。
+:::
+
+### multimap 与 multiset
+
+允许重复键的版本把相同键的元素放在相邻位置，`equal_range` 一次返回这对迭代器。它们没有 `operator[]`，因为一个键对应多个值，取哪个值没有唯一答案。
+
+```cpp title="multimap_demo.cpp"
+#include <iostream>
+#include <map>
+#include <string>
+
+int main() {
+    std::multimap<std::string, int> s;
+    s.emplace("alice", 90);
+    s.emplace("alice", 95);
+    s.emplace("bob", 85);
+    auto r = s.equal_range("alice");
+    for (auto it = r.first; it != r.second; ++it) {
+        std::cout << it->second << ' ';
+    }
+    std::cout << s.count("alice") << '\n';
+}
+```
+
+## 无序容器：哈希表
+
+`std::unordered_map` 和 `std::unordered_set` 用哈希函数把键映射到桶，平均查找 O(1)；最坏情况下所有键撞进同一个桶，退化为 O(n)。它们不保证遍历顺序，也没有范围有序查询。
+
+设计要点有三条：元素数量可预估时先 `reserve`，否则反复 rehash 会拖慢插入；负载因子由 `max_load_factor` 控制，默认 1.0；自定义键要提供哈希器（`std::hash` 特化或模板参数）以及一致的 `operator==`。散列函数要混合各个字段，避免键只在一个维度上变化。
+
+```cpp title="unordered_map_demo.cpp"
+#include <iostream>
+#include <string>
+#include <unordered_map>
+
+int main() {
+    std::unordered_map<std::string, int> m;
+    m.max_load_factor(0.7f);
+    m.reserve(100);
+    for (int i = 0; i < 50; ++i) {
+        m["k" + std::to_string(i)] = i;
+    }
+    std::cout << m.size() << ' ' << m.bucket_count() << '\n';
+}
+```
+
+## 容器适配器
+
+`std::stack`、`std::queue`、`std::priority_queue` 不是容器，而是基于某个底层容器封装的接口，默认底层容器依次是 `deque`、`deque`、`vector`，都可以换成 `vector` 或 `list`。它们只暴露受限接口，没有迭代器，因为随机遍历多数场景下没有意义。
+
+`priority_queue` 默认是大顶堆，取最大值 O(1)，进出 O(log n)。要小顶堆就传入 `std::greater<>`。它不提供修改或删除任意元素的接口，需要这些操作时，直接用 `std::make_heap`、`std::push_heap`、`std::pop_heap` 配合 `vector`。
+
+```cpp title="adapters_demo.cpp"
+#include <functional>
+#include <iostream>
+#include <queue>
+#include <stack>
+#include <vector>
+
+int main() {
+    std::stack<int> st;
+    st.push(1);
+    st.push(2);
+    std::cout << st.top() << '\n';
+    std::priority_queue<int> pq;
+    for (int x : {3, 1, 4, 1, 5}) pq.push(x);
+    std::cout << pq.top() << '\n';
+    std::priority_queue<int, std::vector<int>,
+                        std::greater<int>> min_pq;
+    min_pq.push(3);
+    min_pq.push(1);
+    std::cout << min_pq.top() << '\n';
+}
+```
+
+## 轻量类型：pair、tuple 与 optional
+
+`std::pair` 是两个值的聚合，`std::tuple` 是任意个值的聚合，二者都支持结构化绑定；`std::optional<T>` 表示“可能没有值”，用 `has_value()`、`value_or()` 访问，不涉及堆分配。`optional` 接收值语义，没有被误解引用的风险。`span<T>`（C++20）则是连续内存的轻量**视图**，指针加长度，不拥有数据，可同时接收 `vector`、数组和切片，把只读借用写成 `std::span<const T>` 即可。
+
+```cpp title="span_view.cpp"
+#include <span>
+#include <vector>
+
+int sum(std::span<const int> data) {
+    int total = 0;
+    for (int x : data) total += x;
+    return total;
+}
+
+int main() {
+    std::vector<int> v{1, 2, 3};
+    return sum(v) == 6 ? 0 : 1;
+}
+```
+
+## 迭代器失效规则
+
+插删元素会导致某些迭代器、指针、引用失效。表格里的“全部失效”指指向该容器的所有迭代器都不可再用：
+
+| 操作 | `vector` | `deque` | `list` / `map` / `set` | `unordered_*` |
+| --- | --- | --- | --- | --- |
+| 尾部插入 | 不扩容时仅尾后失效 | 仅尾后失效 | 不失效 | 可能 rehash |
+| 中间插入 | 插入点之后失效 | 首尾外全部失效 | 不失效 | 可能 rehash |
+| 扩容或 rehash | 全部失效 | 无此问题 | 无此问题 | 全部失效 |
+| `erase` | 被删及之后失效 | 首尾外全部失效 | 仅被删的元素 | 仅被删的元素 |
+
+`list`、`map`、`set` 的元素地址稳定，插入删除不影响其他元素；`unordered_*` 的迭代器会因 rehash 失效，但元素的引用和指针不会失效；`vector` 的迭代器最“脆”。`span` 的生命周期由调用者负责，把临时容器的视图存下来会留下悬垂视图。
+
+在循环里删除元素要写对。`erase` 返回被删元素之后的位置，把它接回迭代器，再判断是否继续增。**不要**写成 `for (auto it = v.begin(); it != v.end(); ++it)` 再在循环里 `erase(it)`，会跳过元素甚至解引用失效迭代器。
+
+```cpp title="erase_loop.cpp"
+#include <iostream>
+#include <map>
+#include <vector>
+
+int main() {
+    std::vector<int> v{1, 2, 3, 4, 5};
+    for (auto it = v.begin(); it != v.end();) {
+        if (*it % 2 == 0) it = v.erase(it);
+        else ++it;
+    }
+    std::map<int, int> m{{1, 10}, {2, 20}};
+    for (auto it = m.begin(); it != m.end();) {
+        if (it->first == 1) it = m.erase(it);
+        else ++it;
+    }
+    std::cout << v.size() << ' ' << m.size() << '\n';
+}
+```
+
+::: danger 迭代器失效是未定义行为
+失效之后继续解引用、自增或比较，都属于未定义行为，可能当场崩溃，也可能在发布版本里静静地读错数据。持有指向元素的指针或引用时同样受上表约束，之后对容器做过插入，就要重新获取。
+:::
+
+## 范围 for 的引用与 const 引用
+
+范围 for 展开成一对迭代器的循环。循环变量写 `auto` 会拷贝每个元素，写 `auto&` 得到可修改的引用，写 `const auto&` 得到只读引用。遍历 `vector<std::string>` 这类大元素时，`auto` 的逐元素拷贝成本很高。范围 for 期间对容器做插入或删除会让内部迭代器失效；需要边遍历边删除时，回到上文的 `erase` 循环。
+
+```cpp title="range_for.cpp"
+#include <iostream>
+#include <string>
+#include <vector>
+
+int main() {
+    std::vector<std::string> words{"a", "bb", "ccc"};
+    for (const auto& w : words) std::cout << w;
+    for (auto& w : words) w += '!';
+    for (auto w : words) w.clear();   // 拷贝，无效
+    std::cout << '\n' << words[0] << '\n';
+}
+```
+
+## 容器选择决策表
+
+| 需求 | 首选 | 理由 |
+| --- | --- | --- |
+| 默认存一批元素 | `vector` | 连续内存，缓存友好 |
+| 编译期定长 | `array` | 无堆分配，可整体拷贝 |
+| 两端频繁进出 | `deque` | 首尾均摊 O(1) |
+| 按键查找且需有序 | `map` / `set` | 红黑树，O(log n) 且有序 |
+| 按键查找只求快 | `unordered_map` / `unordered_set` | 均摊 O(1) |
+| 中间频繁插入且需稳定地址 | `list` | 节点不搬移 |
+| 取最大或最小 | `priority_queue` | 堆，出入 O(log n) |
+| 只读借用一段连续内存 | `span<T>` | 零拷贝视图 |
+| 位标志 | `vector<char>` 或 `bitset` | 避开 `vector<bool>` 代理 |
+
+::: key 选择原则
+先想清楚三件事：是否要按顺序访问、是否要按键查找、元素地址是否必须稳定。三问的答案基本唯一确定容器。拿不准时从 `vector` 开始，实测之后再替换，而不是为想象中的性能预先选择 `list`。
+:::
+
+## 小结
+
+- 序列容器的差别在内存布局：`vector`、`array`、`deque` 连续或分段连续，`list`、`forward_list` 是节点链接。
+- `vector` 默认是最佳起点；已知数量时先 `reserve`，`shrink_to_fit` 只是非强制请求。
+- `emplace_back` 原地构造，减少一次临时对象；扩容搬移才是更大的开销来源。
+- `map`、`set` 有序且 O(log n)，自定义键需要 `operator<` 或比较器，并满足严格弱序。
+- `unordered_map`、`unordered_set` 均摊 O(1)，预知规模时用 `reserve`，注意最坏 O(n) 与 rehash。
+- `map::operator[]` 会插入不存在的键，查询一律用 `find`、`count` 或 `at`。
+- 容器适配器封装底层容器，接口受限，没有迭代器；`priority_queue` 默认大顶堆。
+- 迭代器失效由容器类型和操作决定，循环中删除用 `erase` 返回值；`vector<bool>` 的元素是代理。
+""""",
+                    Summary: "vector、list、deque、array、map / unordered_map、set / unordered_set、容器适配器（stack / queue / priority_queue）、迭代器失效与选择建议。",
+                    Index: 9),
+                new(
+                    Id: "v9.cpp.10",
+                    Title: "STL 算法、迭代器与 Lambda",
+                    BodyMd:
+"""""
+从一万条订单里挑出金额大于 500 的，按时间排序，取前十条，再映射成报表行。手写三层循环要三十行，拼错一个下标就崩溃，还很难看出意图。标准算法把这些循环拆成积木：查找、排序、变换、汇总各自独立，用迭代器串起来，用 Lambda 描述每一步的规则。理解迭代器的能力和彼此约定，是读懂这套积木的前提。
+
+## 迭代器：容器与算法的契约
+
+算法只接收一对迭代器，既不知道容器类型，也不关心里面存了什么。它只需要知道迭代器能做什么：能不能后移、能不能回头、能不能一次跳 n 步、能不能比较大小。这种能力分级就是迭代器类别，算法据此选择实现，容器据此选择能用的算法。
+
+| 类别 | 能力 | 代表 | 典型算法 |
+| --- | --- | --- | --- |
+| 输入 | 只读、单遍 | `istream_iterator` | `find` |
+| 输出 | 只写、单遍 | `back_inserter` | `copy` |
+| 前向 | 多遍、只增 | `forward_list` | `replace` |
+| 双向 | 可后退 | `list`、`map`、`set` | `reverse` |
+| 随机访问 | 可加整数、可比较 | `vector`、`deque` | `sort` |
+| 连续 | 随机访问且内存连续 | `vector`、`array`、`span` | 取 `data()` |
+
+类别可以用 `std::iterator_traits` 在编译期检查，下面两个断言说明 `vector` 是随机访问迭代器，`list` 是双向迭代器。
+
+```cpp title="iterator_traits.cpp"
+#include <iterator>
+#include <list>
+#include <type_traits>
+#include <vector>
+
+static_assert(std::is_same_v<
+    std::iterator_traits<
+        std::vector<int>::iterator>::iterator_category,
+    std::random_access_iterator_tag>);
+
+static_assert(std::is_same_v<
+    std::iterator_traits<
+        std::list<int>::iterator>::iterator_category,
+    std::bidirectional_iterator_tag>);
+
+int main() {
+    std::vector<int> v{1, 2, 3};
+    auto it = std::next(v.begin(), 2);
+    return *it == 3 ? 0 : 1;
+}
+```
+
+`std::next` 和 `std::distance` 在随机访问迭代器上是 O(1)，在链表上要一步步走。因此 `std::sort` 要求随机访问迭代器，`std::list` 不能直接排序，它有成员函数 `sort`；`std::find` 只要求输入迭代器，链表也能用。写泛型函数时，用 `std::distance` 求距离，而不是假定迭代器相减可用。
+
+## 查找：线性与二分
+
+找不到时返回 `end()`，这是查找类算法的统一约定。`find` 用相等比较，`find_if` 用谓词，`count` 数出现次数，`count_if` 数满足谓词的元素。四者都是 O(n)，适合无序数据；需要逐个执行副作用的场景用 `std::for_each`，它把每个元素依次交给函数对象。
+
+```cpp title="find_count.cpp"
+#include <algorithm>
+#include <iostream>
+#include <vector>
+
+int main() {
+    std::vector<int> v{3, 1, 4, 1, 5, 9};
+    auto it = std::find(v.begin(), v.end(), 5);
+    std::cout << (it - v.begin()) << '\n';
+    std::cout << std::count(v.begin(), v.end(), 1) << '\n';
+    auto is_big = [](int x) { return x > 4; };
+    auto first = std::find_if(v.begin(), v.end(), is_big);
+    std::cout << (first != v.end() ? *first : -1) << '\n';
+    std::cout << std::count_if(v.begin(), v.end(), is_big);
+    std::cout << '\n';
+}
+```
+
+数据已经排序时，用二分家族的 O(log n)。`binary_search` 只回答是否存在；`lower_bound` 找第一个不小于给定值的元素，`upper_bound` 找第一个大于给定值的元素。两者之差正好是相等元素的数量，`equal_range` 一次返回这对位置。
+
+```cpp title="ordered_search.cpp"
+#include <algorithm>
+#include <iostream>
+#include <vector>
+
+int main() {
+    std::vector<int> v{1, 3, 3, 3, 7, 9};
+    bool has = std::binary_search(v.begin(), v.end(), 7);
+    auto lo = std::lower_bound(v.begin(), v.end(), 3);
+    auto hi = std::upper_bound(v.begin(), v.end(), 3);
+    std::cout << has << ' ' << (lo - v.begin()) << ' '
+              << (hi - v.begin()) << '\n';
+}
+```
+
+## 排序、分区与只要前几个
+
+`std::sort` 是内省排序，平均 O(n log n)，最坏也有保证，且不稳定。需要保持等价元素的相对次序时用 `std::stable_sort`，代价通常是额外的 O(n) 内存。只要前 k 个用 `partial_sort`；只要求第 k 个位置上是正确元素，用 `nth_element`，平均 O(n)。
+
+```cpp title="sorting.cpp"
+#include <algorithm>
+#include <iostream>
+#include <vector>
+
+int main() {
+    std::vector<int> v{5, 2, 9, 1, 7, 4};
+    std::sort(v.begin(), v.end());
+    std::nth_element(v.begin(), v.begin() + 3, v.end());
+    std::cout << v[3] << '\n';
+    auto mid = std::partition(
+        v.begin(), v.end(), [](int x) { return x % 2 == 0; });
+    std::cout << *mid << '\n';
+    std::stable_sort(v.begin(), v.end(),
+                     [](int a, int b) { return a > b; });
+    std::cout << v[0] << '\n';
+}
+```
+
+`partition` 把满足谓词的元素放到前面，返回第二段的起点。调用后两段内部分别有序吗？不保证，它只负责分类。对分组内部也有要求时，用 `stable_partition` 或先分区再排序。
+
+::: warn sort 只接受随机访问迭代器
+`std::sort`、`partial_sort`、`nth_element` 都要求随机访问迭代器，传 `list` 或 `forward_list` 的迭代器无法编译。`list::sort` 是成员函数，`forward_list` 也有自己的 `sort`。C++20 的 `std::ranges::sort` 同样只要求随机访问范围，有范围检查版本但不会为链表破例。
+:::
+
+## 变换与删除：erase-remove 惯用法
+
+`std::remove` 和 `std::remove_if` **不删除元素**，也不改变容器大小。它们把不需要删除的元素向前搬，覆盖掉被删的位置，返回新的逻辑结尾；旧结尾到新结尾之间的元素处于有效但未指定的状态。要真正删掉，必须再调用容器的 `erase`。算法只操作迭代器，不知道容器的 `end()` 在哪，这是分隔职责的设计结果。
+
+```cpp title="remove_erase.cpp"
+#include <algorithm>
+#include <iostream>
+#include <iterator>
+#include <vector>
+
+int main() {
+    std::vector<int> v{1, 2, 3, 4, 5, 6};
+    auto last = std::remove(v.begin(), v.end(), 3);
+    std::cout << v.size() << ' ' << (last - v.begin()) << '\n';
+    v.erase(last, v.end());
+
+    auto even = [](int x) { return x % 2 == 0; };
+    v.erase(std::remove_if(v.begin(), v.end(), even), v.end());
+
+    std::vector<int> dst;
+    std::copy_if(v.begin(), v.end(), std::back_inserter(dst),
+                 [](int x) { return x > 1; });
+    std::cout << v.size() << ' ' << dst.size() << '\n';
+}
+```
+
+改写元素的算法同样只写入已有区间：`transform` 把每个输入映射成一个输出并写入目标迭代器，`copy` 原样复制，`copy_if` 复制满足条件的元素。目标区间要提前准备好空间，或者传入 `back_inserter` 让容器自己增长。`unique` 只去掉**相邻**重复，完全去重要先排序再 `unique`，最后照样接上 `erase`。C++20 提供了容器级的 `std::erase` 和 `std::erase_if`，`erase_if(v, pred)` 一步完成“删加擦”。
+
+::: note 为什么 remove 之后必须 erase
+`std::remove` 只返回新结尾，容器自己的 `size` 不变。只写 `std::remove(...)` 而不接 `erase`，元素数量不变，末尾还留着已经失效的旧值。这是语言里最容易遗漏的配对操作之一，所以惯用法被固定成 `v.erase(std::remove(...), v.end())`。
+:::
+
+## 数值算法
+
+`std::accumulate` 是确定性左折叠，返回类型由初始值决定；`std::reduce`（C++17）允许重排结合顺序，可以配合并行执行策略。两者都不做类型提升，初始值写 `0` 时整数溢出就是真的溢出。`std::iota` 往区间里填连续递增的值，`std::inner_product` 计算点积。
+
+```cpp title="numeric_demo.cpp"
+#include <functional>
+#include <iostream>
+#include <numeric>
+#include <vector>
+
+int main() {
+    std::vector<int> v(10);
+    std::iota(v.begin(), v.end(), 1);
+    int sum = std::accumulate(v.begin(), v.end(), 0);
+    int dot = std::inner_product(v.begin(), v.begin() + 3,
+                                 v.begin() + 1, 0);
+    int prod = std::reduce(v.begin(), v.end(), 1,
+                           std::multiplies<int>{});
+    std::cout << sum << ' ' << dot << ' ' << prod << '\n';
+}
+```
+
+## Lambda：捕获、可变与泛型
+
+Lambda 是匿名函数对象，`std::greater<>`、`std::less<>`、`std::plus<>` 是标准库预置的函数对象。无状态的函数对象通常被内联优化掉，没有调用开销；`greater<>` 的模板参数留空是 C++14 的透明比较器，让 `set`、`map` 在异质查找时不必先把参数转成键类型。
+
+Lambda 由捕获列表、参数列表、返回类型和函数体组成，编译后是一个重载了 `operator()` 的类。捕获决定它能看到哪些外部变量，以及这些变量是拷贝还是引用。
+
+| 写法 | 含义 | 注意 |
+| --- | --- | --- |
+| `[]` | 不捕获 | 只能用全局、静态变量 |
+| `[=]` | 按值捕获用到的外层变量 | 拷贝是只读的，除非 `mutable` |
+| `[&]` | 按引用捕获用到的外层变量 | 生命周期由外部决定 |
+| `[x]` | 只按值捕获 x | 独立副本 |
+| `[&x]` | 只按引用捕获 x | 可修改原变量 |
+| `[=, &x]` | 默认按值，x 按引用 | 混合捕获 |
+
+```cpp title="lambda_capture.cpp"
+#include <algorithm>
+#include <iostream>
+#include <vector>
+
+int main() {
+    int limit = 10;
+    std::vector<int> v{3, 12, 7, 20, 5};
+    auto by_value = [limit](int x) { return x < limit; };
+    auto by_ref = [&limit](int x) { return x < limit; };
+    limit = 4;
+    int n1 = std::count_if(v.begin(), v.end(), by_value);
+    int n2 = std::count_if(v.begin(), v.end(), by_ref);
+    std::cout << n1 << ' ' << n2 << '\n';
+}
+```
+
+按值捕获的副本默认是 const，修改它要加 `mutable`；加 `mutable` 不会影响原变量，只是让 Lambda 自身的成员可写。
+
+```cpp title="lambda_mutable.cpp"
+#include <iostream>
+
+int main() {
+    int base = 10;
+    auto next = [base](int x) mutable { return base++ + x; };
+    std::cout << next(0) << ' ' << next(0) << '\n';
+    std::cout << base << '\n';   // 原变量未变
+}
+```
+
+参数写成 `auto` 就是泛型 Lambda，调用时按实参类型实例化。配合 `constexpr`，Lambda 还能在编译期求值；C++20 进一步允许模板参数列表形式的 Lambda。
+
+```cpp title="generic_lambda.cpp"
+#include <iostream>
+#include <string>
+
+int main() {
+    auto add = [](auto a, auto b) { return a + b; };
+    std::cout << add(1, 2) << ' ' << add(std::string("a"), "b")
+              << '\n';
+
+    auto square = [](int x) constexpr { return x * x; };
+    constexpr int s = square(9);
+    static_assert(s == 81);
+    std::cout << s << '\n';
+}
+```
+
+::: warn 悬垂的 Lambda
+按引用捕获的 Lambda 如果比被捕获的变量活得更久，调用时就是悬垂引用。返回 Lambda、把它存进容器、传给异步任务之前，确认它用不到的变量没有被按引用捕获；`[=]` 捕获 `this` 后在对象销毁后再调用同样危险。C++20 起可用 `[=, this]` 显式说明捕获指针。
+:::
+
+## std::function 的类型擦除成本
+
+`std::function` 能装下 Lambda、函数指针、函数对象，代价是类型擦除。模板算法看到 Lambda 的具体类型，能把调用内联；`std::function` 只能通过虚函数或函数指针间接调用，而且捕获数据较大时还会分配堆内存。热路径里不要用它包装 Lambda。
+
+```cpp title="function_cost.cpp"
+#include <chrono>
+#include <functional>
+#include <iostream>
+#include <vector>
+
+int main() {
+    std::vector<int> v(1000000, 3);
+    auto lambda = [](int x) { return x * 2; };
+    std::function<int(int)> f = lambda;
+    long long a = 0, b = 0;
+    auto t0 = std::chrono::steady_clock::now();
+    for (int x : v) a += lambda(x);
+    for (int x : v) b += f(x);
+    auto ms = std::chrono::duration_cast<
+        std::chrono::milliseconds>(
+        std::chrono::steady_clock::now() - t0).count();
+    std::cout << a << ' ' << b << ' ' << ms << '\n';
+}
+```
+
+需要存起来再调用、接口签名固定时才用 `std::function`。只移动的 Lambda 可以放进 C++23 的 `std::move_only_function`；想零成本，就把算法写成模板，直接接收可调用对象。
+
+## C++20 ranges
+
+ranges 把“首尾迭代器对”包装成范围，算法写成 `ranges::sort(v)` 即可。真正的变化是视图：`views::filter`、`views::transform`、`views::take` 都是惰性适配器，组合链上不创建中间容器，元素只在最终遍历时逐个经过各层规则。
+
+```cpp title="ranges_demo.cpp"
+#include <algorithm>
+#include <iostream>
+#include <ranges>
+#include <vector>
+
+int main() {
+    std::vector<int> v{1, 2, 3, 4, 5, 6, 7, 8};
+    auto evens = v
+        | std::views::filter([](int x) { return x % 2 == 0; })
+        | std::views::transform([](int x) { return x * x; })
+        | std::views::take(3);
+    for (int x : evens) std::cout << x << ' ';
+    std::cout << '\n';
+    std::vector<int> w{3, 1, 2};
+    std::ranges::sort(w);
+    std::cout << w[0] << '\n';
+}
+```
+
+视图**不拥有数据**，它持有底层范围的引用。把 `evens` 保存到 `v` 销毁之后再用就是悬垂；需要物化结果时用 `std::ranges::to<std::vector<int>>()`（C++23）或手动 `copy`。
+
+::: tip 惰性求值是双刃剑
+管道只在遍历时计算，`take(10)` 处理一百万个元素时收益巨大；反过来，同一视图遍历两次就会计算两次。需要多次使用时先物化成容器，或者在管道末尾接上物化操作。
+:::
+
+## 算法还是手写循环
+
+标准算法的价值有三层：意图更清楚（`find_if` 一眼看出是找第一个满足条件的元素）、正确性更有保障（迭代器失效、越界等细节由库处理）、性能通常不差（经过充分测试，还能被编译器内联）。手写循环的优势是能一次扫描同时做几件事，或者逻辑复杂到算法表达不清。
+
+| 需求 | 算法 | 复杂度 |
+| --- | --- | --- |
+| 无序查找 | `find`、`find_if` | O(n) |
+| 有序查找 | `binary_search`、`lower_bound` | O(log n) |
+| 全排序 | `sort`、`stable_sort` | O(n log n) |
+| 只要前 k 个 | `partial_sort`、`nth_element` | O(n log k) 或 O(n) |
+| 删除元素 | `remove` 加 `erase` | O(n) |
+| 汇总 | `accumulate`、`reduce` | O(n) |
+| 分组筛选 | `partition` | O(n) |
+
+需要索引参与、同时维护多个结果、或者算法组合后要额外扫描多次时，手写循环更合适。判断标准是：算法的写法能否用一句话说清意图，且没有比手写多做一倍的遍历。
+
+## 小结
+
+- 迭代器类别决定算法能否使用：输入、输出、前向、双向、随机访问，C++20 增加连续类别。
+- `sort`、`partial_sort`、`nth_element` 需要随机访问迭代器，链表用各自的成员 `sort`。
+- 有序数据用二分查找，`lower_bound` 与 `upper_bound` 共同界定相等区间。
+- `remove`、`remove_if` 不删元素，必须接 `erase`；`unique` 只处理相邻重复。
+- `accumulate` 是确定性折叠，`reduce` 允许重排；`iota` 负责填充连续值。
+- Lambda 的捕获方式决定可见范围与生命周期，泛型 Lambda 和 `constexpr` Lambda 让算法更灵活。
+- `std::function` 有类型擦除开销，热路径用模板或 Lambda 直接传参。
+- ranges 的视图惰性、不拥有数据，用管道组合；需要复用或保存时先物化。
+""""",
+                    Summary: "算法分类（排序 / 查找 / 变换 / 数值）、迭代器类别、Lambda 表达式与捕获、函数对象与 std::function、C++20 ranges、algorithm 与手写循环的取舍。",
+                    Index: 10),
+                new(
+                    Id: "v9.cpp.11",
+                    Title: "智能指针与 RAII",
+                    BodyMd:
+"""""
+一个函数先 `new` 出对象，中途抛出异常，后面的 `delete` 就永远执行不到，内存泄漏。资源若是文件句柄、互斥量或数据库连接，后果更直接：句柄耗尽、锁永远不释放、连接池见底。用 `try/catch` 手动补 `delete` 既啰嗦又容易漏，RAII 给出一条不依赖调用者自觉的路线。
+
+## 从异常泄漏说起
+
+把释放动作放进析构函数，异常传播引发栈展开时，局部对象的析构函数一定被调用。下面这个文件包装类在构造时打开文件，析构时关闭；即使 `main` 里随后抛出异常，`f` 的析构函数也会执行。
+
+```cpp title="raii_resource.cpp"
+#include <cstdio>
+#include <stdexcept>
+
+class FileHandle {
+public:
+    explicit FileHandle(const char* path)
+        : fp_(std::fopen(path, "r")) {
+        if (!fp_) throw std::runtime_error("open failed");
+    }
+    ~FileHandle() { if (fp_) std::fclose(fp_); }
+    FileHandle(const FileHandle&) = delete;
+private:
+    std::FILE* fp_;
+};
+
+int main() {
+    try {
+        FileHandle f("data.txt");
+        throw std::runtime_error("read failed");
+    } catch (const std::exception&) {
+    }
+}
+```
+
+## RAII：构造获取，析构释放
+
+RAII 有三层含义：资源在构造函数里获得；资源归对象所有，随对象转移或销毁；释放动作放在析构函数里。对象通常在栈上，由作用域决定生命周期，离开作用域或异常展开都会触发析构，释放动作因此不可能被漏掉。
+
+由此推出几条工程规则。析构函数默认 `noexcept`，不要让异常从析构函数里逃出去，否则栈展开途中再次抛出会直接调用 `std::terminate`。成员按声明顺序构造、按逆序析构，所以用一个 RAII 成员管理资源，类自身就不需要析构函数；多个资源成员中，先声明的后释放。构造过程中若在资源获取后抛出异常，已经构造好的成员会被析构，资源同样不会泄漏。
+
+::: key RAII 的三个问题
+拿到一个资源时问自己：谁拥有它？谁负责释放它？释放动作是否绑定在某个对象的析构函数上？三个问题都有了明确答案，手动 `delete`、`close`、`unlock` 就应当从业务代码里消失。
+:::
+
+## unique_ptr：独占所有权
+
+`std::unique_ptr<T>` 表示同一时刻只有一个拥有者。它不可拷贝、只能移动，默认删除器 `std::default_delete` 用 `delete` 释放对象。它在编译后的大小通常与裸指针相同，没有额外开销，是动态对象的默认选择。
+
+`std::make_unique<T>(args...)` 在 C++14 引入，把对象创建和所有权绑定在一次表达式里，避免 `new` 之后、交给智能指针之前的异常窗口。转移所有权用 `std::move`，转移之后原指针为空。
+
+```cpp title="unique_ptr_basic.cpp"
+#include <iostream>
+#include <memory>
+
+struct Task {
+    int id;
+    explicit Task(int i) : id(i) {}
+    ~Task() { std::cout << "destroy " << id << '\n'; }
+};
+
+int main() {
+    auto p = std::make_unique<Task>(7);
+    auto q = std::move(p);         // 独占权转移
+    std::cout << (p == nullptr) << ' ' << q->id << '\n';
+    q.reset();                     // 释放并置空
+}
+```
+
+`release()` 返回裸指针并放弃所有权，**不会**释放对象；`reset()` 释放当前对象并置空，可以传入新对象；`swap()` 交换两个指针管理的对象。三者中最容易误用的是 `release`：用它拿到指针后必须自己 `delete`，否则就是泄漏。
+
+```cpp title="unique_release.cpp"
+#include <iostream>
+#include <memory>
+
+int main() {
+    auto p = std::make_unique<int>(42);
+    int* raw = p.release();       // 放弃所有权
+    std::cout << *raw << '\n';
+    delete raw;                   // 此后由调用者负责
+    auto a = std::make_unique<int>(1);
+    auto b = std::make_unique<int>(2);
+    a.swap(b);
+    std::cout << *a << '\n';      // 现在 a 管理 2
+}
+```
+
+::: warn release 不是 release-and-delete
+`release()` 的语义是“解除绑定并返回裸指针”，对象仍然活着。只在马上要把它交给另一个拥有者（例如 C API）时使用，并且确保交接失败时也能 delete，否则改用 `reset` 或让智能指针自然析构。
+:::
+
+### 数组版本
+
+`std::make_unique<T[]>(n)` 返回 `unique_ptr<T[]>`，析构时调用 `delete[]`，支持下标访问和 `get()`。注意不能给数组版本的 `make_unique` 传“元素个数加初始值”这样的参数，需要指定初值就先用普通数组再接管。`unique_ptr<T>` 与 `unique_ptr<T[]>` 之间不能互相转换。
+
+```cpp title="unique_array.cpp"
+#include <algorithm>
+#include <iostream>
+#include <memory>
+
+int main() {
+    auto buf = std::make_unique<int[]>(5);
+    for (int i = 0; i < 5; ++i) buf[i] = i * i;
+    std::sort(buf.get(), buf.get() + 5);
+    std::cout << buf[4] << '\n';
+    std::unique_ptr<int[]> zeroed(new int[3]{});
+    std::cout << zeroed[0] << '\n';
+}
+```
+
+### 作为工厂返回值
+
+工厂函数返回 `unique_ptr`，把所有权交给调用方，既清晰又零开销。`unique_ptr<Circle>` 能隐式转换成 `unique_ptr<Shape>`，前提是基类有虚析构函数，否则通过基类指针删除派生对象是未定义行为。多态容器应存 `unique_ptr<Shape>` 而不是 `Shape`，否则会发生对象切片。
+
+```cpp title="factory.cpp"
+#include <iostream>
+#include <memory>
+#include <vector>
+
+struct Shape {
+    virtual ~Shape() = default;
+    virtual int sides() const = 0;
+};
+
+struct Circle : Shape {
+    int sides() const override { return 1; }
+};
+
+std::unique_ptr<Shape> make_shape() {
+    return std::make_unique<Circle>();
+}
+
+int main() {
+    std::vector<std::unique_ptr<Shape>> shapes;
+    shapes.push_back(make_shape());
+    std::cout << shapes[0]->sides() << '\n';
+}
+```
+
+## shared_ptr：共享所有权
+
+`std::shared_ptr<T>` 允许多个指针共同拥有一个对象。每个被管理的对象对应一个控制块，里面存强引用计数、弱引用计数、删除器和分配器信息；拷贝指针时强计数原子加一，销毁或重置时原子减一，减到零就调用删除器。它的对象和智能指针本体是两个内存位置，sizeof 通常等于两个裸指针。
+
+```cpp title="shared_ptr_basic.cpp"
+#include <iostream>
+#include <memory>
+
+struct Item {
+    ~Item() { std::cout << "bye\n"; }
+};
+
+int main() {
+    auto a = std::make_shared<Item>();
+    std::cout << a.use_count() << '\n';     // 1
+    {
+        auto b = a;                         // 拷贝：计数 +1
+        std::cout << a.use_count() << '\n'; // 2
+    }
+    std::cout << a.use_count() << '\n';     // 1
+}
+```
+
+`use_count()` 只用于调试和测试，不要拿它做逻辑判断：它的值在多线程下可能过时，复制一份指针的时机也可能与判断不一致。是否需要共享，应该在设计时由所有权关系决定。
+
+| 维度 | `unique_ptr` | `shared_ptr` |
+| --- | --- | --- |
+| 所有权 | 独占 | 共享 |
+| 大小 | 一个指针（默认删除器） | 两个指针：对象与控制块 |
+| 拷贝 | 不允许 | 允许，原子计数增减 |
+| 删除器 | 属于指针类型 | 存在控制块里，类型擦除 |
+| 性能 | 接近裸指针 | 原子操作、间接访问 |
+| 适用 | 默认选择 | 生命周期确实需要共享 |
+
+### make_shared 与拷贝成本
+
+`std::make_shared<T>(args...)` 一次分配同时放下对象和控制块，比 `std::shared_ptr<T>(new T)` 的两次分配更省，也避免了 `new` 完成到交给智能指针之间的异常窗口。代价是对象和控制块绑定在同一块内存上：只要还有 `weak_ptr` 存在，即使对象已析构，这块内存也不能完全释放。
+
+拷贝一个 `shared_ptr` 要原子地增加强计数，这是跨线程安全的底气，也是成本来源。函数只需要读取对象，不接受所有权时传 `T&` 或 `const T&`；需要共享所有权才按值传 `shared_ptr<T>`，否则不必要地多一次原子操作。
+
+### weak_ptr 与循环引用
+
+`std::weak_ptr<T>` 是 `shared_ptr` 的观察者，不增加强引用计数。它不能直接解引用，用 `lock()` 尝试升级成一个 `shared_ptr`：对象还在就拿到有效指针，否则得到空指针；`expired()` 用来判断对象是否已经销毁。典型用途是观察者列表、缓存、父子节点反向引用。
+
+循环引用是共享所有权最经典的泄漏：两个对象各用一个 `shared_ptr` 指向对方，离开作用域时双方计数都还是 1，永远减不到零。解决办法是让其中一条反向边改用 `weak_ptr`。
+
+```cpp title="cycle_fixed.cpp"
+#include <iostream>
+#include <memory>
+
+struct Node {
+    std::shared_ptr<Node> next;
+    std::weak_ptr<Node> prev;    // 弱引用，不增加计数
+};
+
+int main() {
+    auto a = std::make_shared<Node>();
+    auto b = std::make_shared<Node>();
+    a->next = b;                 // a 强引用 b
+    b->prev = a;                 // b 弱引用 a
+    std::cout << a.use_count() << ' ' << b.use_count() << '\n';
+    if (auto locked = b->prev.lock()) {
+        std::cout << (locked == a) << '\n';
+    }
+    std::cout << b->prev.expired() << '\n';
+}
+```
+
+::: danger 强引用成环就会泄漏
+只要对象图中存在一个由 `shared_ptr` 组成的环，环上每个对象的计数都至少为 1，析构永远不会开始。父节点持有子节点的 `shared_ptr`、子节点持有父节点的 `shared_ptr` 是最常见的形态。排查办法是画所有权图：单向 owns 用 `unique_ptr`，共享节点用 `shared_ptr`，反向或可选的观察用 `weak_ptr` 或裸指针。
+:::
+
+## 自定义删除器
+
+资源不一定是 `new` 出来的。C 库的 `FILE*`、系统句柄、`malloc` 的内存、第三方库的对象都需要对应的释放函数。`unique_ptr<T, Deleter>` 把删除器作为模板参数，删除器为无状态函数对象时能被优化掉；`shared_ptr` 把删除器存在控制块里，类型擦除，因此 `shared_ptr<FILE>` 的删除器不必出现在类型里，但每次销毁多一层间接调用。
+
+```cpp title="unique_deleter.cpp"
+#include <cstdio>
+#include <memory>
+
+struct FileCloser {
+    void operator()(std::FILE* f) const noexcept {
+        if (f) std::fclose(f);
+    }
+};
+
+int main() {
+    std::unique_ptr<std::FILE, FileCloser> f(
+        std::fopen("data.txt", "r"));
+    if (f) std::puts("opened");
+}
+```
+
+```cpp title="shared_deleter.cpp"
+#include <cstdio>
+#include <memory>
+
+int main() {
+    std::shared_ptr<std::FILE> f(
+        std::fopen("data.txt", "r"),
+        [](std::FILE* p) { if (p) std::fclose(p); });
+    std::printf("%d\n", f ? 1 : 0);
+}
+```
+
+## 所有权在接口上的表达
+
+函数签名应当说清楚两件事：参数是否可能为空、调用方是否交出了所有权。`T&` 表示一定存在且不转移所有权；`T*` 表示可能为空且不转移所有权；按值传 `unique_ptr<T>` 表示接管；按值传 `shared_ptr<T>` 表示加入共享；接收 `const T&` 是最常见的只读约定。能用引用就不用指针，能用观察者就不用共享指针。
+
+| 参数形式 | 含义 | 典型场景 |
+| --- | --- | --- |
+| `T&` | 一定存在，可修改，不涉所有权 | 输出参数、原地操作 |
+| `const T&` | 只读，不拷贝，不涉所有权 | 传大对象 |
+| `T*` | 可为空的观察者 | 可选参数、C 风格接口 |
+| `unique_ptr<T>` | 转移独占所有权 | 接管、存入容器 |
+| `shared_ptr<T>` | 共享所有权 | 回调、异步任务延长生命周期 |
+| `const shared_ptr<T>&` | 只想用对象，不想共享 | 旧接口、内部读取 |
+| `T` | 值语义，进入即拥有一份 | 小型可拷贝类型 |
+
+按值传智能指针会产生一次移动或计数操作，语义也更重。接口只需要对象时，传 `T&` 或 `const T&`，把“选择哪种智能指针”的决定留在拥有者手里。工厂函数返回 `unique_ptr` 或 `shared_ptr` 是合理的，调用方可以把它升级或仅作为观察者使用；从 `shared_ptr` 降级回 `unique_ptr` 则做不到，需要重新考虑设计。
+
+## 裸指针何时合理
+
+裸指针并非禁用词。作为**非拥有**的观察者，它完全合理：指向调用方保证存活的栈对象、指向 `vector` 中稳定的元素、实现链表内部的链、与 C API 交互。判断标准是所有权：由谁负责释放、释放几次；这个责任交给智能指针或容器，裸指针只负责“看”。指向容器的裸指针和迭代器一样会失效，需要受前一章那些规则约束。
+
+## 线程安全
+
+`shared_ptr` 的线程安全经常被误解。控制块的引用计数是原子的，所以多个线程各自拷贝、销毁**不同**的 `shared_ptr` 对象，同时指向同一个对象，是安全的。对**同一个** `shared_ptr` 实例并发读写（一侧 `reset`，另一侧拷贝）是数据竞争，需要外部加锁，或改用 C++20 的 `std::atomic<std::shared_ptr<T>>`。对象本身没有任何保护，多个线程读写对象成员仍然需要另配同步。
+
+::: note 线程安全只说了一半
+计数原子只保证控制块不被破坏，不保证对象字段、不保证线程看到同一个对象内容。把这层保证当成“shared_ptr 天生线程安全”是很多并发 bug 的起点。`weak_ptr::lock()` 内部也会原子地检查计数，但对象成员的访问仍需自行同步。
+:::
+
+## enable_shared_from_this
+
+需要从对象内部交出指向自己的 `shared_ptr` 时，继承 `std::enable_shared_from_this<T>` 并调用 `shared_from_this()`。它依赖对象已经由 `shared_ptr` 管理，否则会抛 `std::bad_weak_ptr`；直接 `std::make_shared` 或在 `new` 后立即构造 `shared_ptr` 都是在析构前完成管理，不能在构造函数里调用。
+
+```cpp title="shared_from_this.cpp"
+#include <iostream>
+#include <memory>
+
+struct Session : std::enable_shared_from_this<Session> {
+    std::shared_ptr<Session> self() {
+        return shared_from_this();
+    }
+};
+
+int main() {
+    auto s = std::make_shared<Session>();
+    auto t = s->self();
+    std::cout << s.use_count() << '\n';   // 2
+}
+```
+
+## shared_ptr 与 unique_ptr 的选择
+
+| 场景 | 选择 | 理由 |
+| --- | --- | --- |
+| 独占的动态对象 | `unique_ptr` | 零额外开销，可移动 |
+| 多态对象入容器 | `unique_ptr<Base>` | 所有权清晰，支持转换 |
+| 函数返回新建对象 | `unique_ptr` | 调用方可决定是否共享 |
+| 确实需要延长生命周期 | `shared_ptr` | 引用计数，覆盖回调与异步 |
+| 观察而不拥有，可能失效 | `weak_ptr` | 可升级，避免泄漏 |
+| 栈对象、成员对象 | 直接值或引用 | 不需要堆和指针 |
+| 全局单例 | 函数局部 `static` | 线程安全初始化，销毁有序 |
+| 线程间共享同一句柄 | `shared_ptr` 加锁 | 对象成员仍需同步 |
+
+::: tip 优先 unique_ptr
+新代码默认从 `unique_ptr` 起步，确实需要多处共享生命周期时再改用 `shared_ptr`。反过来降级往往牵动一堆调用方。接口参数优先用引用或裸指针表达“不转移所有权”。
+:::
+
+## 小结
+
+- RAII 把资源获取放进构造函数、释放放进析构函数，异常栈展开时释放仍然执行。
+- 析构函数不应该抛异常；资源成员按声明逆序析构，拥有者通常无需再写析构函数。
+- `unique_ptr` 独占、只能移动、默认删除器无额外开销，是动态对象的默认选择。
+- `make_unique` 与 `make_shared` 避免 raw new 的异常窗口；`release` 只交还指针不释放。
+- `shared_ptr` 通过控制块共享所有权，拷贝有原子计数成本，不要用 `use_count` 做业务逻辑。
+- 强引用成环必然泄漏，反向边用 `weak_ptr`，通过 `lock()` 安全升级。
+- 删除器让智能指针管理 `FILE*`、句柄、`malloc` 内存；`unique_ptr` 的删除器属于类型，`shared_ptr` 的删除器被类型擦除。
+- 接口用 `T&`、`const T&`、`T*` 表达观察，用按值的智能指针表达所有权转移；控制块线程安全不等于对象线程安全。
+""""",
+                    Summary: "RAII 的资源管理思想、unique_ptr、shared_ptr 与引用计数、weak_ptr 与循环引用、make_unique / make_shared、自定义删除器、所有权语义的设计。",
+                    Index: 11),
+                new(
+                    Id: "v9.cpp.12",
+                    Title: "移动语义与右值引用",
+                    BodyMd:
+"""""
+一个按值返回 `std::vector<std::string>` 的函数，看起来每次调用都要复制十万个字符串，实测却几乎是常数时间。答案有两半：一半是移动，一半是拷贝消除。移动把“复制数据”变成“偷走指针”，而 RVO 让很多临时对象连构造函数都不调用。理解这套机制的第一块砖，是区分表达式是左值还是右值。
+
+## 拷贝的代价
+
+拷贝一个 `vector`，要分配同样大小的缓冲并逐个构造元素；如果元素是 `std::string`，每个字符串还要再复制自己的字符数组。数据量越大，代价越接近 O(n) 的堆分配与内存带宽。而移动只需把指针、大小、容量这三样搬过去，再把源对象置空，代价是常数级。
+
+```cpp title="copy_cost.cpp"
+#include <iostream>
+#include <string>
+#include <utility>
+#include <vector>
+
+int main() {
+    std::vector<std::string> a(100000, "hello");
+    std::vector<std::string> b = a;             // 深拷贝
+    std::vector<std::string> c = std::move(a);  // 搬移指针
+    std::cout << b.size() << ' ' << c.size() << '\n';
+    std::cout << a.size() << '\n';  // 有效但未指定
+}
+```
+
+但移动不是总比拷贝快：`std::array<int, 10000>` 没有可偷的指针，它的移动就是逐元素复制；`std::string` 在短字符串优化范围内同样要拷贝字符。移动的优势来自“持有资源、可以转移资源”的类型，而不是名字里带 move。
+
+## 值类别：左值、右值与将亡值
+
+C++ 按“有没有身份”和“能不能移动”两个维度把表达式分为五类。理解这张表，后面所有规则都能推出来。
+
+| 类别 | 说明 | 例子 |
+| --- | --- | --- |
+| lvalue | 有名字、可取地址，如变量与解引用 | `x`、`a[0]`、`*p` |
+| prvalue | 纯右值，临时计算结果 | `42`、`x + 1`、按值返回的函数调用 |
+| xvalue | 将亡值，可以被移动的对象 | `std::move(x)`、返回 `T&&` 的函数调用 |
+| glvalue | lvalue 与 xvalue 的统称，有身份 | 任何可取地址的表达式 |
+| rvalue | prvalue 与 xvalue 的统称，可绑定右值引用 | 临时对象、`std::move(x)` |
+
+左值引用 `T&` 只能绑定左值；右值引用 `T&&` 只能绑定右值；`const T&` 是特例，左右值都能绑定，这也是它成为只读参数默认选择的原因。重载可以根据实参的值类别选择不同版本：前者保留对象，后者允许掏空对象。
+
+```cpp title="refs.cpp"
+#include <iostream>
+#include <string>
+
+void take(std::string& s) { std::cout << "lvalue\n"; }
+void take(std::string&& s) { std::cout << "rvalue\n"; }
+
+int main() {
+    std::string a = "hello";
+    take(a);              // 左值
+    take("world");        // 临时对象，右值
+    take(std::move(a));   // 显式转为右值
+    std::cout << a.size() << '\n';
+}
+```
+
+## 移动构造与移动赋值
+
+移动构造函数接收 `T&&`，从源对象“偷”走资源，并把源对象置为合法状态。移动赋值运算符还要处理自赋值，并释放自己已有的资源。写对这两个函数的关键是 `noexcept` 与置空源对象：前者让容器敢于在扩容时使用移动，后者避免一个资源被两个对象重复释放。
+
+```cpp title="move_ctor.cpp"
+#include <iostream>
+#include <utility>
+
+class Buffer {
+public:
+    explicit Buffer(int n) : n_(n), data_(new int[n]) {}
+    ~Buffer() { delete[] data_; }
+    Buffer(const Buffer&) = delete;
+    Buffer& operator=(const Buffer&) = delete;
+    Buffer(Buffer&& o) noexcept
+        : n_(o.n_), data_(o.data_) {
+        o.data_ = nullptr;
+        o.n_ = 0;
+    }
+    Buffer& operator=(Buffer&& o) noexcept {
+        if (this != &o) {
+            delete[] data_;
+            n_ = o.n_;
+            data_ = std::exchange(o.data_, nullptr);
+            o.n_ = 0;
+        }
+        return *this;
+    }
+    int size() const { return n_; }
+private:
+    int n_;
+    int* data_;
+};
+
+int main() {
+    Buffer a(10), b(std::move(a));
+    Buffer c(1);
+    c = std::move(b);
+    std::cout << a.size() << ' ' << c.size() << '\n';
+}
+```
+
+`std::exchange(o.data_, nullptr)` 一步完成“读出旧值并写入新值”，移动赋值里尤其好用。`noexcept` 不是装饰：标准容器在做扩容和重新排序时，会检查元素的移动构造是否 `noexcept`，否则宁可拷贝。
+
+## std::move 不移动任何东西
+
+`std::move(x)` 的定义是 `static_cast<T&&>(x)`，它只做一次类型转换，把表达式标记为“可以被移动”。真正发生移动，是接收这个右值引用的移动构造函数或移动赋值运算符被调用的时候。单纯写 `std::move(x)` 而不交给任何接收者，对象不会有任何变化。
+
+```cpp title="move_is_cast.cpp"
+#include <utility>
+
+int main() {
+    int x = 42;
+    int&& r = std::move(x);   // 只是类型转换
+    r = 43;                   // 仍在操作 x
+    return x == 43 ? 0 : 1;
+}
+```
+
+::: note 移动之后的对象仍然合法
+标准保证被移动的对象处于“有效但未指定的状态”：可以安全地赋值、销毁、调用不依赖值的不变式成员函数，但不应假设内容。`int` 这类平凡类型移动后仍是原值；`vector` 的移动通常把源清空，但标准没有强制。对同一个对象连续 `std::move` 两次并不会第一次就“偷走”，只是执行两次移动，具体结果取决于类型。
+:::
+
+对 `const` 对象调用 `std::move` 得到 `const T&&`，它无法绑定到 `T&&`，只能绑定 `const T&`，于是调用的还是拷贝构造。给成员函数加 `const` 会让 `std::move(member)` 在返回时失效，这是常见的性能 bug。需要真正转移时，确保对象本身不是 `const`。
+
+## 完美转发与 std::forward
+
+写一个转发函数，把实参原样传给下层函数，同时保留它的值类别，这就是完美转发。形参写 `T&&` 且 `T` 是模板参数时，它是**转发引用**，会根据实参自动推导；函数内部再用 `std::forward<T>(x)` 还原实参原本是左值还是右值。
+
+```cpp title="forwarding.cpp"
+#include <iostream>
+#include <string>
+#include <utility>
+
+void process(std::string&) { std::cout << "lvalue\n"; }
+void process(std::string&&) { std::cout << "rvalue\n"; }
+
+template <class T>
+void relay(T&& x) {
+    process(std::forward<T>(x));   // 保留值类别
+}
+
+int main() {
+    std::string s = "hi";
+    relay(s);                 // 左值
+    relay(std::string("x"));  // 右值
+}
+```
+
+推导规则可以由引用折叠推出：`T` 推导为 `std::string&` 时，`T&&` 折叠成 `std::string&`；`T` 推导为 `std::string` 时，`T&&` 就是右值引用。`std::forward` 仅在转发引用上使用；对非模板的普通 `T&&` 使用它没有意义，直接 `std::move` 反而更清楚。
+
+| 实参 | `T` 推导为 | 形参类型 | `forward<T>(x)` |
+| --- | --- | --- | --- |
+| 左值 `s` | `std::string&` | `std::string&` | 左值 |
+| 右值 `std::string{}` | `std::string` | `std::string&&` | 右值 |
+| `const` 左值 | `const std::string&` | `const std::string&` | `const` 左值 |
+
+::: warn 转发引用的两个前提
+`T&&` 成为转发引用有两个条件：参数必须有模板参数 `T`，并且写法必须正好是 `T&&`。`std::vector<T>&&`、`const T&&` 都不是转发引用，只是普通的右值引用。另外 `forward` 只能转发一次，同一个参数既转发给函数 A 又转发给函数 B 时，第一次可能已经把它移走。
+:::
+
+## 返回局部对象与拷贝消除
+
+返回局部变量时，编译器可以直接在调用方的存储上构造结果，省掉临时对象和移动，这叫 NRVO。C++17 起，返回 prvalue（如 `return std::string("x");`）的拷贝消除是**强制**的，连可观察的拷贝构造都不调用；NRVO 针对有名字的局部变量，是允许但不强制的优化，主流编译器都会做。
+
+```cpp title="return_rvo.cpp"
+#include <iostream>
+#include <string>
+#include <utility>
+
+std::string make_name() {
+    std::string s = "alice";
+    return s;             // NRVO
+}
+
+std::string bad_move() {
+    std::string s = "bob";
+    return std::move(s);  // 阻止 NRVO
+}
+
+int main() {
+    std::cout << make_name() << ' ' << bad_move() << '\n';
+}
+```
+
+::: warn 不要 return std::move(局部变量)
+对局部变量写 `return std::move(s)`，会把本来可以省略的构造变成一个移动构造，阻止 NRVO，还让返回值不再能享受拷贝消除。直接 `return s;` 即可；只有返回成员变量或参数时才需要显式 `std::move`。`std::move_if_noexcept` 在移动可能抛出且类型可拷贝时返回左值，让调用方退回拷贝，容器扩容内部就用它做决策。
+:::
+
+## noexcept：扩容时移动还是拷贝
+
+`vector` 扩容时要把旧元素搬到新缓冲。如果搬运过程中某个移动构造函数抛出异常，旧缓冲已经被破坏、新缓冲又构造了一半，容器无法回到原状。为了保持强异常安全，标准库规定：只有在移动构造不会抛异常，或类型根本不可拷贝时，才使用移动；否则改用拷贝，因为拷贝失败时旧元素原封不动。
+
+```cpp title="noexcept_move.cpp"
+#include <iostream>
+#include <type_traits>
+#include <vector>
+
+struct Good {
+    Good() = default;
+    Good(Good&&) noexcept = default;
+    Good(const Good&) = default;
+};
+
+struct Bad {
+    Bad() = default;
+    Bad(Bad&&) noexcept(false) {}
+    Bad(const Bad&) = default;
+};
+
+int main() {
+    std::cout << std::is_nothrow_move_constructible_v<Good>
+              << ' ' << std::is_nothrow_move_constructible_v<Bad>
+              << '\n';
+    std::vector<Bad> v(2);
+    v.push_back(Bad{});   // 扩容时退回拷贝
+    std::cout << v.size() << '\n';
+}
+```
+
+::: tip 移动操作尽量标 noexcept
+标准容器的容器类本身（如 `std::vector`、`std::string`）的移动都是 `noexcept`，这也是它们能高效地移动进其他容器的原因。自定义类型的移动构造与移动赋值如果确实不抛异常，就加上 `noexcept`；否则一旦放进 `vector`，扩容时可能被悄悄降级成拷贝。C++20 中用 `= default` 声明的移动，只要成员满足条件，会自动带上合适的 `noexcept`。
+:::
+
+## Rule of Three、Five 与 Zero
+
+只要类直接管理裸资源（指针、文件句柄、锁），就需要成套地定义特殊成员。C++11 之后还要考虑移动；而写对的终极形态是让类不直接管理资源，交给标准库的 RAII 成员，特殊成员一个都不写。
+
+| 规则 | 内容 | 适用 |
+| --- | --- | --- |
+| Rule of Three | 析构、拷贝构造、拷贝赋值三者只要有一个自定义，另外两个也要考虑 | 手动管理资源的类 |
+| Rule of Five | 在 Three 基础上再加移动构造与移动赋值 | 资源可转移、需要高效移动 |
+| Rule of Zero | 不声明任何特殊成员，资源交给 RAII 成员 | 绝大多数新代码 |
+
+声明了用户自定义的析构函数、拷贝构造函数或拷贝赋值运算符时，隐式移动构造与移动赋值**不会再被声明**，右值实参于是回退到拷贝；成员不可移动（如 `const` 成员、引用成员）或显式 `= delete` 时，移动才是真正被删除。C++11 曾把这种隐式移动的抑制标为弃用，C++20 后仍建议显式写清意图。
+
+```cpp title="fallback_copy.cpp"
+#include <iostream>
+#include <utility>
+
+struct HasDtor {
+    ~HasDtor() {}
+    HasDtor() = default;
+    HasDtor(const HasDtor&) {
+        std::cout << "copy\n";
+    }
+};
+
+int main() {
+    HasDtor a;
+    HasDtor b = std::move(a);   // 移动构造未声明，选中拷贝
+}
+```
+
+::: key 先想 Rule of Zero
+需要写析构函数时，先问能不能换成 `std::unique_ptr`、`std::vector`、`std::string` 这些成员。能换就换，类里不出现裸 `new`/`delete`，Rule of Five 自然不必手写，也不会漏掉异常安全和自赋值这类边角。
+:::
+
+## 小字符串优化与移动后的状态
+
+`std::string` 的实现普遍带有小字符串优化（SSO）：一定长度以内的字符串直接存放在对象内部，不申请堆内存。因此移动一个短字符串常常只是拷贝内部小缓冲，而不是 O(1) 的指针转移；长字符串的移动才真正只搬指针。SSO 是实现的常见做法，标准没有规定阈值。
+
+```cpp title="sso_demo.cpp"
+#include <iostream>
+#include <string>
+
+int main() {
+    std::string s = "hello";   // 短串通常直接存在对象内
+    std::string t = std::move(s);
+    std::cout << t << ' ' << sizeof(s) << '\n';
+}
+```
+
+移动后的对象处于有效但未指定的状态。要继续使用，先明确地重新赋值或清空；被移走的容器通常为空但不必依赖这一点。标准库容器保证移动后可以安全地 `clear`、赋值、比较或析构，引用、迭代器则不再有效。
+
+```cpp title="moved_from.cpp"
+#include <iostream>
+#include <string>
+#include <utility>
+
+int main() {
+    std::string s = "hello";
+    std::string t = std::move(s);
+    s.clear();              // 重新初始化
+    s += "world";
+    std::cout << t << ' ' << s << '\n';
+    // 标准只保证 s 处于有效但未指定的状态
+}
+```
+
+## 小结
+
+- 移动的收益来自资源转移，拷贝的代价是分配与逐字节复制；平凡类型和小字符串可能没有收益。
+- 表达式分为 lvalue、prvalue、xvalue，glvalue 与 rvalue 是它们的并集；右值引用绑定右值。
+- 移动构造与移动赋值偷取资源并置空源对象，自赋值需要检查，两个操作都应尽量标 `noexcept`。
+- `std::move` 只是转换成右值引用；对 `const` 对象使用会退回拷贝，转发引用之外的 `T&&` 不是转发引用。
+- `std::forward<T>` 在模板中保留实参的值类别，只在转发引用上使用。
+- 返回局部对象直接 `return s`，NRVO 与 C++17 的强制拷贝消除比手写移动更快。
+- 容器扩容只在移动不抛异常或不可拷贝时使用移动；`noexcept` 决定性能路径。
+- Rule of Zero 是默认目标：声明了析构或拷贝会把隐式移动变没，被移动对象处于有效但未指定的状态。
+""""",
+                    Summary: "左值与右值、值类别（lvalue / prvalue / xvalue）、移动构造与移动赋值、std::move 与转发、完美转发、返回值优化与拷贝消除、noexcept 的影响。",
+                    Index: 12),
+                new(
+                    Id: "v9.cpp.13",
+                    Title: "异常与错误处理",
+                    BodyMd:
+"""""
+访问 `std::vector` 的 `operator[]` 越界时，程序往往只是读到一块垃圾内存；换成 `at()`，同样的越界会立刻抛出 `std::out_of_range`。同一个错误，一种写法让它悄悄发生，另一种写法逼着调用方面对。错误处理要回答的正是这个问题：失败由谁发现、由谁清理、由谁决定下一步。
+
+## throw、try 与 catch
+
+`throw` 抛出一个对象，控制流沿调用栈向外寻找类型匹配的 `catch`。找不到匹配时调用 `std::terminate`。异常对象的类型由抛出时的静态类型决定，`catch` 做的是类型匹配而不是字符串比较。
+
+```cpp title="basic_try.cpp"
+#include <iostream>
+#include <stdexcept>
+#include <vector>
+
+int main() {
+    std::vector<int> v{1, 2, 3};
+    try {
+        std::cout << v.at(5) << '\n';
+    } catch (const std::out_of_range& e) {
+        std::cerr << "out_of_range: " << e.what() << '\n';
+    }
+}
+```
+
+匹配规则和函数重载类似，但方向相反：允许派生类到基类的转换，不做普通算术转换。`int` 不会匹配 `long` 的 handler，`const char*` 不会匹配 `bool`（除非确实想捕获指针……）。因此派生异常要写在基类异常前面，否则永远轮不到。捕获时用 `const` 引用，避免拷贝，也避免在 handler 内部改到异常对象。
+
+```cpp title="rethrow.cpp"
+#include <iostream>
+#include <stdexcept>
+
+void load() {
+    throw std::runtime_error("config parse failed");
+}
+
+void call_with_context() {
+    try {
+        load();
+    } catch (const std::exception& e) {
+        std::cerr << "context: while loading config\n";
+        throw;  // 保留原异常的类型与信息
+    }
+}
+
+int main() {
+    try {
+        call_with_context();
+    } catch (const std::runtime_error& e) {
+        std::cerr << e.what() << '\n';
+    } catch (...) {
+        std::cerr << "unknown\n";
+    }
+}
+```
+
+不带表达式的 `throw;` 只能在 `catch` 块里使用，它重新抛出当前异常。写 `throw e;` 会按静态类型重新构造一个对象，很可能把派生异常切成基类，也丢失原始调用栈相关的上下文。`catch (...)` 捕获所有类型，适合最外层的兜底日志，或者在清理后必须重新抛出的边界。
+
+## 栈展开与 RAII
+
+异常离开一个函数时，编译器会沿着作用域逐层销毁自动存储期的对象，这个过程叫栈展开（stack unwinding）。局部对象、临时对象、已经构造完成的成员都会按构造的逆序析构。清理逻辑放在析构函数里，就不再需要为每条失败路径补一段释放代码。
+
+```cpp title="raii_unwind.cpp"
+#include <fstream>
+#include <iostream>
+#include <stdexcept>
+
+void save() {
+    std::ofstream out("out.txt");
+    out << "data";
+    throw std::runtime_error("disk full");
+    // 抛出后 out 仍会析构，文件自动关闭
+}
+
+int main() {
+    try {
+        save();
+    } catch (const std::exception& e) {
+        std::cout << e.what() << '\n';
+    }
+}
+```
+
+构造函数的情况更微妙：成员按声明顺序构造，构造函数体执行时所有成员已经构造完毕。如果函数体抛出，已构造成员的析构函数会执行，但这个类自己的析构函数不会执行。手动 `new` 出来的资源如果在构造过程中泄漏，就再也回不去了。
+
+```cpp title="ctor_failure.cpp"
+#include <iostream>
+#include <stdexcept>
+#include <string>
+
+struct Part {
+    std::string name;
+    explicit Part(const char* n) : name(n) {
+        std::cout << "construct " << name << '\n';
+    }
+    ~Part() { std::cout << "destroy " << name << '\n'; }
+};
+
+struct Device {
+    Part first{"cpu"};
+    Part second{"gpu"};
+    Device() { throw std::runtime_error("init failed"); }
+};
+
+int main() {
+    try {
+        Device d;
+    } catch (const std::exception& e) {
+        std::cout << "caught: " << e.what() << '\n';
+    }
+}
+```
+
+输出会先出现两次 `construct`，接着是两次 `destroy`（逆序），最后是 `caught`。如果第二个成员构造时抛出，则第一个成员的析构会执行，第二个成员的析构不会执行——它没有构造成功。构造函数里申请的资源应该立刻交给一个 RAII 成员保管，而不是留到函数体里裸奔。
+
+::: warn 构造函数失败不等于对象存在
+构造没完成的对象不执行自身析构，但已经构造完成的基类和成员会正常析构。构造函数体里的裸指针、文件句柄必须在成员里用 RAII 托管，否则抛异常时必然泄漏。
+:::
+
+## 三个异常安全等级
+
+讨论异常安全时，先要标明「什么保证」。业界通常分三级：不抛、强保证、基本保证。标准库容器的大多数操作至少提供基本保证；提交式的 `push_back`、`swap`、`clear` 等在条件满足时提供强保证或不抛保证。
+
+| 等级 | 失败后的状态 | 典型手段 |
+| --- | --- | --- |
+| no-throw | 操作不抛异常，否则直接终止 | `swap`、`vector::empty`、析构函数 |
+| strong | 对象保持操作前的状态 | copy-and-swap、先构造后交换 |
+| basic | 对象仍有效、无泄漏，但内容可能改变 | 标准容器的大多数失败情形 |
+
+```cpp title="strong_guarantee.cpp"
+#include <iostream>
+#include <vector>
+
+void assign(std::vector<int>& dst, const std::vector<int>& src) {
+    std::vector<int> copy(src);  // 可能抛异常的工作先做
+    dst.swap(copy);              // 交换本身不抛异常
+}
+
+int main() {
+    std::vector<int> v{1, 2, 3};
+    assign(v, {4, 5});
+    std::cout << v.size() << '\n';
+}
+```
+
+强保证常用「先复制、后交换」实现：新内容在临时对象里做完所有可能失败的步骤，最后用不抛异常的交换提交。代价是额外的分配与拷贝，不总是值得。很多时候只要保证对象仍处于可析构、可继续使用的状态（基本保证）就够了。
+
+## noexcept 与异常边界
+
+`noexcept` 是对调用方的承诺：这个函数不会让异常穿出去。违反承诺的后果是 `std::terminate`，不会给上层任何补救机会。`noexcept(expr)` 则是运算符，回答「表达式是否可能抛异常」。
+
+```cpp title="noexcept_move.cpp"
+#include <iostream>
+#include <memory>
+#include <type_traits>
+#include <utility>
+#include <vector>
+
+struct Buf {
+    std::unique_ptr<int[]> data;
+    Buf() = default;
+    Buf(Buf&&) noexcept = default;
+    Buf& operator=(Buf&&) noexcept = default;
+    Buf(const Buf&) = delete;
+};
+
+static_assert(std::is_nothrow_move_constructible_v<Buf>);
+static_assert(noexcept(std::declval<Buf&>() = std::declval<Buf&&>()));
+
+int main() {
+    std::vector<Buf> v;
+    v.emplace_back();
+    v.emplace_back();
+    std::cout << noexcept(Buf(std::declval<Buf&&>())) << '\n';
+}
+```
+
+这个承诺会影响性能：`std::vector` 扩容时，如果元素的移动构造是 `noexcept`，就放心地移动元素；否则它宁可复制元素来保留强异常保证。所以移动构造和移动赋值应当尽可能声明 `noexcept`。
+
+析构函数默认也是 `noexcept(true)`。这是合理的：栈展开过程中再抛异常，通常意味着撤销逻辑本身失败，继续展开也无从收拾，标准选择直接调用 `std::terminate`。确实有失败可能的清理操作，要在析构函数内部捕获并记录。
+
+需要关闭的连接、需要 flush 的网络缓冲，应当提供显式的 `close()` 或 `flush()`，让调用方在正常路径上检查结果；析构函数只做不会失败的最后清理。把失败报告延迟到析构阶段，调用方既没法选择重试，也没法记录有意义的上下文。
+
+::: danger 析构函数不得向外抛异常
+从析构函数抛出的异常若发生在栈展开期间会立刻终止程序；即使不在展开期间，调用方也很难安全地处理一个「对象已经半销毁」的错误。需要报告失败就提供显式的 `close()` / `flush()`，让调用方自己检查。
+:::
+
+## 标准异常体系
+
+标准库以 `std::exception` 作为异常根类，`what()` 返回一段说明文字。常见分支按「谁的问题」划分：`logic_error` 表示调用方违反了前置条件，通常在发版前就应当修掉；`runtime_error` 表示运行环境给出的失败，调用方需要准备应对。
+
+| 类型 | 含义 | 常见来源 |
+| --- | --- | --- |
+| `std::exception` | 所有标准异常的基类 | `what()` 返回错误描述 |
+| `std::logic_error` | 程序逻辑或前置条件错误 | `invalid_argument`、`out_of_range` |
+| `std::runtime_error` | 运行环境导致的失败 | 文件、网络、解析 |
+| `std::bad_alloc` | 内存分配失败 | `new`、容器扩容 |
+| `std::system_error` | 携带 `std::error_code` 的异常 | 系统调用、线程创建 |
+| `std::bad_cast` | 错误的向下类型转换 | `dynamic_cast` 引用形式 |
+
+自定义异常通常继承 `std::runtime_error`，这样既保留 `what()`，又能让调用方按具体类型区分。
+
+```cpp title="custom_error.cpp"
+#include <iostream>
+#include <stdexcept>
+#include <string>
+#include <utility>
+
+class ConfigError : public std::runtime_error {
+public:
+    ConfigError(std::string key, const std::string& reason)
+        : std::runtime_error("config '" + key + "': " + reason),
+          key_(std::move(key)) {}
+    const std::string& key() const noexcept { return key_; }
+private:
+    std::string key_;
+};
+
+int main() {
+    try {
+        throw ConfigError("timeout", "must be positive");
+    } catch (const ConfigError& e) {
+        std::cerr << e.what() << " [key=" << e.key() << "]\n";
+    } catch (const std::exception& e) {
+        std::cerr << "other: " << e.what() << '\n';
+    }
+}
+```
+
+## 用类型表达「可能失败」
+
+异常适合罕见、无法就地处理的失败。参数错误、查找未命中、解析失败这类可预期的结果，用返回值表达往往更清楚，也更容易在性能敏感的路径上使用。C++17 的 `std::optional` 表示「可能有值，也可能没有」，但不携带失败原因。
+
+```cpp title="optional_result.cpp"
+#include <iostream>
+#include <optional>
+#include <string>
+
+std::optional<int> parse_int(const std::string& s) {
+    try {
+        std::size_t pos = 0;
+        int v = std::stoi(s, &pos);
+        if (pos != s.size()) return std::nullopt;
+        return v;
+    } catch (...) {
+        return std::nullopt;
+    }
+}
+
+int main() {
+    if (auto v = parse_int("42")) {
+        std::cout << *v << '\n';
+    }
+    std::cout << parse_int("4x").value_or(-1) << '\n';
+}
+```
+
+C++23 的 `std::expected<T, E>` 把成功值和错误值放进同一个返回类型，适合需要错误原因的场合，且避免了异常。`std::variant` 也能表达「成功值或某几种错误」的和类型，但访问时要用 `std::get_if` 或 `std::visit` 区分分支。三者的取舍见后文。
+
+```cpp title="expected_result.cpp"
+#include <expected>
+#include <iostream>
+#include <string_view>
+
+enum class ParseError { invalid };
+
+std::expected<int, ParseError> parse(std::string_view s) {
+    if (s.empty()) return std::unexpected(ParseError::invalid);
+    int value = 0;
+    for (char c : s) {
+        if (c < '0' || c > '9') {
+            return std::unexpected(ParseError::invalid);
+        }
+        value = value * 10 + (c - '0');
+    }
+    return value;
+}
+
+int main() {
+    auto ok = parse("123");
+    if (ok) std::cout << "ok " << *ok << '\n';
+    auto bad = parse("12x");
+    if (!bad) std::cout << "error\n";
+}
+```
+
+系统级 API 则常用 `std::error_code`：它包含一个整数错误值和一个分类（category），可以按值传递、不依赖异常。这类接口通常有「抛异常」和「传入 error_code」两个重载，例如 `std::filesystem` 的操作。
+
+`std::system_error` 是携带 `error_code` 的异常类型，`std::thread` 构造失败、`std::mutex` 的某些操作都可能抛出它。捕获后可用 `e.code()` 取出错误码做进一步判断。`std::filesystem::file_size(p, ec)` 这类带 `error_code&` 参数的重载不会因为文件不存在而抛异常，而是把状态写进 `ec` 并返回一个无效值，适合把错误交给调用方自己决定的场合。
+
+| 机制 | 优点 | 代价 |
+| --- | --- | --- |
+| 异常 | 不污染返回类型，构造失败也能报告 | 抛出昂贵，要求调用链上允许异常 |
+| `error_code` / `expected` | 局部、显式、易于嵌入性能热点 | 每层都要转发和检查 |
+| `variant` | 可携带多种错误负载 | 访问需要分支或 `visit` |
+
+## 异常与错误码的取舍
+
+选择机制时看三个问题：失败是否可预期、失败后能否就地处理、调用链上是否允许异常传播。可预期的失败（查找未命中、输入格式不对）用返回值；无法返回错误码的构造函数、运算符重载、深层调用中的环境故障用异常。二者混用不是罪过，重要的是同一层接口的约定保持一致。
+
+异常的运行时成本要分清两件事：进入 `try` 块与正常返回路径，在零成本异常模型下基本不产生额外指令，编译器只生成元数据表；真正昂贵的是 `throw` 本身——分配异常对象、查表、展开栈、调用析构。异常被用于正常控制流时，代价才显著。
+
+编译选项也会影响体积与能力：`-fno-exceptions` 可以让编译器去掉展开相关的元数据，但使用 `throw`、`try`、`catch` 的代码无法编译，标准库的某些边界行为也需要重新评估。嵌入式或禁用异常的工程常配合 `error_code`、`expected` 风格的接口。
+
+```bash title="build-options.sh"
+# 常规构建，保留异常
+g++ -std=c++23 -O2 app.cpp -o app
+
+# 关闭异常（源码中不能出现 throw / try / catch）
+g++ -std=c++23 -O2 -fno-exceptions app.cpp -o app_noeh
+```
+
+::: note 零成本的是「进入 try」
+现代实现用表驱动展开：不抛异常时，`try` 块的正常路径几乎没有运行时代价。抛出一个异常则要走分配、类型查找、栈展开等一系列步骤，量级通常是微秒。结论是「用异常表达异常情况」，而不是「禁止使用异常」。
+:::
+
+## 小结
+
+- `throw` 抛出对象，`catch` 按类型匹配；捕获用 `const` 引用，派生类写在基类前，`catch (...)` 只做兜底。
+- `throw;` 重新抛出当前异常并保留原始类型与信息；`throw e;` 可能触发对象切片。
+- 栈展开会自动析构已构造完成的局部对象与成员；异常安全的根基是 RAII，而不是成排的 `catch`。
+- 异常安全分 no-throw、strong、basic 三级；copy-and-swap 是强保证的典型手法，但要权衡拷贝开销。
+- `noexcept` 是接口承诺；析构函数默认 `noexcept`，移动构造尽量 `noexcept`，以便容器优先移动。
+- 自定义异常通常继承 `std::runtime_error`；`std::exception` 体系提供了 `what()` 与类型区分的共同基础。
+- `optional` 表示缺失，`expected` / `variant` 携带失败原因，`error_code` 面向系统错误；接口约定要统一。
+""""",
+                    Summary: "throw / try / catch、异常安全等级、noexcept、栈展开与 RAII、标准异常体系、错误码与 std::optional / expected、异常与性能的权衡。",
+                    Index: 13),
+                new(
+                    Id: "v9.cpp.14",
+                    Title: "并发与多线程",
+                    BodyMd:
+"""""
+两个线程各自把同一个 `int` 加一 100000 次，程序结束后却打印出 143872。语句没有少写，编译也没有报错，问题在于 `++counter` 既读又写，两个线程的操作交错进行，互相覆盖了结果。这类由交错执行引发的错误正是并发编程的主战场。
+
+## 线程的创建与收尾
+
+`std::thread` 构造后立刻开始执行。对象析构前必须调用 `join()` 等待结束，或者调用 `detach()` 与线程脱钩，否则析构函数会直接调用 `std::terminate`。`join` 会阻塞当前线程，因此结果和错误都能在 join 之后安全读取。
+
+```cpp title="basic_thread.cpp"
+#include <iostream>
+#include <thread>
+
+int main() {
+    auto work = [](int id) {
+        std::cout << "worker " << id << " on "
+                  << std::this_thread::get_id() << '\n';
+    };
+    std::thread a(work, 1);
+    std::thread b(work, 2);
+    a.join();
+    b.join();
+}
+```
+
+C++20 的 `std::jthread` 把「析构时请求停止并 join」做成了语言层面的默认行为。它的构造参数可以接收 `std::stop_token`，线程通过它检查停止请求，而不是靠一个不安全的布尔标志。
+
+```cpp title="jthread_stop.cpp"
+#include <chrono>
+#include <iostream>
+#include <stop_token>
+#include <thread>
+
+void worker(std::stop_token st) {
+    while (!st.stop_requested()) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    }
+}
+
+int main() {
+    std::jthread t(worker);
+    std::this_thread::sleep_for(std::chrono::milliseconds(220));
+    t.request_stop();  // 析构时还会自动 join
+}
+```
+
+| 方式 | 收尾行为 | 适用场景 |
+| --- | --- | --- |
+| `join` | 阻塞等待线程结束 | 明确知道线程何时完成 |
+| `detach` | 分离线程，之后无法等待 | 生命周期与进程一致的守护任务 |
+| `std::jthread` | 析构时 `request_stop` 并 `join` | 作用域内可协作停止的线程 |
+
+::: danger detach 最容易埋下悬垂引用
+线程函数如果按引用捕获局部变量，或持有局部对象的指针，函数返回后线程仍在运行就会访问已销毁的内存。detach 之前要确认所有数据的生命周期都长于线程，或者把数据按值移入闭包。
+:::
+
+## 数据竞争、互斥量与锁
+
+数据竞争的定义很明确：两个线程访问同一内存位置，至少一个线程在写，且两者之间没有同步关系（happens-before）。发生数据竞争就是未定义行为，不是「偶尔算错」而已。竞态条件（race condition）范围更宽，指的是结果依赖调度顺序，即使每个共享访问都被锁保护，程序逻辑也可能仍然有竞态。
+
+```cpp title="mutex_counter.cpp"
+#include <iostream>
+#include <mutex>
+#include <thread>
+
+std::mutex mtx;
+long counter = 0;
+
+int main() {
+    auto add = [] {
+        for (int i = 0; i < 100000; ++i) {
+            std::lock_guard lk(mtx);
+            ++counter;
+        }
+    };
+    std::thread a(add), b(add);
+    a.join();
+    b.join();
+    std::cout << counter << '\n';
+}
+```
+
+同时需要两把锁时，按不同顺序加锁会形成死锁：线程 A 持有锁 1 等锁 2，线程 B 持有锁 2 等锁 1。C++17 的 `std::scoped_lock` 可以一次锁多个互斥量，内部使用避免死锁的算法（例如按地址顺序加锁）。
+
+```cpp title="scoped_lock.cpp"
+#include <iostream>
+#include <mutex>
+
+struct Account {
+    std::mutex mtx;
+    int balance = 0;
+};
+
+void transfer(Account& from, Account& to, int amount) {
+    std::scoped_lock lk(from.mtx, to.mtx);  // 一次锁两把，避免顺序死锁
+    from.balance -= amount;
+    to.balance += amount;
+}
+
+int main() {
+    Account a{{}, 100}, b{};
+    transfer(a, b, 30);
+    std::cout << a.balance << ' ' << b.balance << '\n';
+}
+```
+
+| 工具 | 能力 | 典型用途 |
+| --- | --- | --- |
+| `lock_guard` | 构造加锁、析构解锁 | 短小的临界区 |
+| `unique_lock` | 可延迟加锁、手动解锁、移动转移 | 条件变量、需要跨作用域持锁 |
+| `timed_mutex` | `try_lock_for` / `try_lock_until` | 等待有上限的路径 |
+
+`std::timed_mutex` 的 `try_lock_for` 在超时后返回 `false`，适合「拿不到锁就走降级路径」的设计；`unique_lock` 通过 `try_lock_for` 也能做到同样的事。读写分离的场景可以用 C++17 的 `std::shared_mutex`，读共享、写独占；但要注意读锁也不等于无同步，写期间仍不能读。
+
+## 条件变量
+
+条件变量让线程在某个条件不满足时睡眠，直到另一个线程改变条件并发出通知。它必须和互斥量一起使用：判断谓词、修改谓词都在锁内完成。`wait` 可能被虚假唤醒，所以标准用法是带谓词的循环等待。
+
+```cpp title="condition_variable.cpp"
+#include <chrono>
+#include <condition_variable>
+#include <iostream>
+#include <mutex>
+#include <thread>
+
+std::mutex mtx;
+std::condition_variable cv;
+bool ready = false;
+
+int main() {
+    std::thread worker([] {
+        std::unique_lock lk(mtx);
+        cv.wait(lk, [] { return ready; });
+        std::cout << "worker woke\n";
+    });
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    {
+        std::lock_guard lk(mtx);
+        ready = true;
+    }
+    cv.notify_one();
+    worker.join();
+}
+```
+
+```text title="wait 的等价展开"
+while (!pred()) {
+    cv.wait(lock);  // 解锁并睡眠，醒来后重新加锁
+}
+```
+
+`notify_one` 唤醒一个等待者，`notify_all` 唤醒全部。通知时不必持有锁，但修改谓词的步骤必须在锁内，否则会出现「检查完条件、还没睡下，通知已经发出去」的丢失唤醒。谓词 lambda 每次醒来都会重新评估，这才是抵御虚假唤醒与竞争的关键。
+
+::: warn 条件变量必须配谓词
+`cv.wait(lock)` 不带谓词的写法只应出现在极少数底层封装里。业务代码一律用 `cv.wait(lock, predicate)`，并且在持锁时修改谓词。把通知当作「条件已经成立」的保证是错的。
+:::
+
+## 原子操作与内存序
+
+`std::atomic<T>` 的读写不可分割，并提供「修改对其他线程何时可见」的控制。默认的 `std::memory_order_seq_cst` 最直观：所有线程看到一致的全序。掌握四个常用顺序即可：`relaxed` 只保证原子性，适合统计计数；`acquire` / `release` 成对使用，建立发布与订阅关系；`seq_cst` 保证全局顺序，是默认值。
+
+```cpp title="atomic_orders.cpp"
+#include <atomic>
+#include <cassert>
+#include <iostream>
+#include <string>
+#include <thread>
+
+std::string payload;
+std::atomic<bool> ready{false};
+
+void writer() {
+    payload = "hello";
+    ready.store(true, std::memory_order_release);
+}
+
+void reader() {
+    while (!ready.load(std::memory_order_acquire)) {
+        std::this_thread::yield();
+    }
+    assert(payload == "hello");
+}
+
+int main() {
+    std::thread a(writer), b(reader);
+    a.join();
+    b.join();
+    std::cout << payload << '\n';
+}
+```
+
+`writer` 对 `payload` 的写入发生在 `release` 之前，`reader` 的 `acquire` 读到 `true` 之后能看到它，二者之间建立了 happens-before。这就是发布-订阅模式的最小版本。把这里换成 `relaxed`，断言可能失败，数据竞争依然存在。
+
+| 顺序 | 保证 | 适合的场合 |
+| --- | --- | --- |
+| `relaxed` | 只保证原子性，不建立跨线程同步 | 统计计数、无需排序的标志 |
+| `acquire` | 之后的读写不会重排到该读之前 | 读端订阅 |
+| `release` | 之前的读写不会重排到该写之后 | 写端发布 |
+| `seq_cst` | 所有线程一致的全局顺序 | 默认值、普通同步逻辑 |
+
+`volatile` 不是同步工具。它只阻止编译器优化掉可见的访问，不保证原子性，也不建立 happens-before，无法替代 `std::atomic`。C++20 起 `atomic` 还支持 `wait()` / `notify_one()`，可以在原子变量上实现更轻量的等待，但复杂同步仍应优先考虑互斥量与条件变量。
+
+## future、promise 与异步
+
+`std::async` 启动一个异步任务并返回 `std::future`。指定 `std::launch::async` 明确要求新线程执行；`std::launch::deferred` 表示延迟执行，等到 `get()` 或 `wait()` 时才在当前线程运行；不指定时实现可以自行选择，因此「它到底开不开线程」没有保证。
+
+```cpp title="async_future.cpp"
+#include <chrono>
+#include <future>
+#include <iostream>
+#include <thread>
+
+int compute(int x) {
+    std::this_thread::sleep_for(std::chrono::seconds(1));
+    return x * x;
+}
+
+int main() {
+    std::future<int> f = std::async(std::launch::async, compute, 7);
+    std::cout << "working...\n";
+    std::cout << f.get() << '\n';  // get 只能调用一次
+    std::future<int> d = std::async(std::launch::deferred, compute, 3);
+    std::cout << d.get() << '\n';  // 延迟到 get 才执行
+}
+```
+
+`future::get()` 取走结果后 future 失效，再次调用会抛出 `std::future_error`（`future_already_retrieved`）。任务里抛出的异常会被保存，在 `get()` 时重新抛出，因此异步错误不会悄悄消失。`std::async` 返回的 future 析构时会等待任务完成，而 `std::launch::deferred` 的任务如果不调用 `get()`/`wait()`，生命周期结束时不会执行。
+
+`std::promise` 是手动设置结果的另一侧：`set_value` 或 `set_exception` 之后，对应的 `future` 才能取到结果。它适合「线程池里的任务将来才完成」这类场景，异常同样可以通过 `std::current_exception` 转交给等待方。`std::packaged_task` 把可调用对象打包成任务，调用它即可产生对应的 future，是线程池提交接口的常用零件。
+
+`std::this_thread::sleep_for` 让当前线程至少睡指定时长，`std::this_thread::yield` 提示调度器让出时间片；两者都不会释放互斥量，持锁睡眠是典型的性能与死锁隐患。
+
+## 线程池的简单实现
+
+每次任务都新建线程，开销会随任务数线性增长。线程池预先启动固定数量的 worker，从共享队列中取任务执行。这个最小实现包含任务队列、互斥量、条件变量、停止标志和一组 `std::thread`。
+
+```cpp title="thread_pool.cpp"
+#include <condition_variable>
+#include <functional>
+#include <iostream>
+#include <mutex>
+#include <queue>
+#include <thread>
+#include <vector>
+
+class ThreadPool {
+public:
+    explicit ThreadPool(int n) {
+        for (int i = 0; i < n; ++i)
+            workers_.emplace_back([this] { run(); });
+    }
+    ~ThreadPool() {
+        { std::lock_guard lk(mtx_); stop_ = true; }
+        cv_.notify_all();
+        for (auto& w : workers_) w.join();
+    }
+    void submit(std::function<void()> task) {
+        { std::lock_guard lk(mtx_); tasks_.push(std::move(task)); }
+        cv_.notify_one();
+    }
+private:
+    void run() {
+        while (true) {
+            std::function<void()> task;
+            {
+                std::unique_lock lk(mtx_);
+                cv_.wait(lk, [this] { return stop_ || !tasks_.empty(); });
+                if (stop_ && tasks_.empty()) return;
+                task = std::move(tasks_.front());
+                tasks_.pop();
+            }
+            task();  // 在锁外执行，避免阻塞其他 worker
+        }
+    }
+    std::mutex mtx_;
+    std::condition_variable cv_;
+    std::queue<std::function<void()>> tasks_;
+    std::vector<std::thread> workers_;
+    bool stop_ = false;
+};
+
+int main() {
+    ThreadPool pool(4);
+    for (int i = 0; i < 8; ++i)
+        pool.submit([i] { std::cout << "task " << i << '\n'; });
+}
+```
+
+析构时先设置停止标志并唤醒所有 worker，再逐个 join；worker 在停止且队列为空时退出。任务返回值与异常传播可以用 `std::packaged_task` 包装成 `std::function<void()>` 后提交，返回对应的 `future`。真实项目还要考虑任务优先级、拒绝策略、动态扩容与停机时限。
+
+## 常见并发缺陷
+
+- **数据竞争**：共享变量没有同步就被并发读写，属于未定义行为；工具只能帮你发现问题，不能替你设计同步。
+- **死锁**：多把锁顺序不一致、持锁时回调外部代码、持锁等待另一个线程 join 都是常见来源。能用 `scoped_lock` 就一次锁完，并明确全局锁顺序。
+- **忘记 join / detach**：`std::thread` 析构时仍可 join 会直接终止程序；优先使用 `jthread`。
+- **迭代器与引用失效**：一个线程修改 `std::vector`，另一个线程仍持有其元素引用或迭代器，扩容后访问即悬垂。
+- **`shared_ptr` 的边界**：引用计数与控制块是线程安全的，但指向对象本身不线程安全；多个线程写 `*sp` 仍需原子操作或锁。引用计数归零时的析构也只发生在一个线程，析构函数的线程安全仍需自己保证。
+- **初始化顺序**：函数内的静态局部变量初始化是线程安全的（magic static），但全局对象的动态初始化顺序在跨翻译单元时无法保证，应避免依赖。
+
+## 用工具定位问题
+
+数据竞争难以靠阅读代码发现，需要借助动态检测工具。ThreadSanitizer（TSan）在运行时记录内存访问的向量时钟，发现并报告数据竞争、锁顺序倒置等问题。
+
+```bash title="run-tsan.sh"
+g++ -std=c++20 -fsanitize=thread -g -O1 race.cpp -o race
+./race
+```
+
+TSan 只能发现实际执行到的竞争，没有报告不等于没有竞争。它与 AddressSanitizer 通常不能同时启用；构建时要保留调试信息，否则报告里的栈很难读。MSVC 对应的是 `/fsanitize=address`，TSan 主要依赖 Clang/GCC 工具链。
+
+::: tip 先同步，再优化
+先用互斥量和条件变量把正确性写对、用 TSan 验证，再考虑原子操作和无锁结构。`relaxed` 只适合明确知道不需要跨线程可见性的计数；省下的那点开销，往往不值得承担推理成本。
+:::
+
+## 小结
+
+- `std::thread` 必须 `join` 或 `detach`；`jthread` 析构时自动请求停止并等待结束，`stop_token` 提供协作式取消。
+- 数据竞争指无同步的并发读写且至少一个写，属于未定义行为；互斥量、原子操作和锁的封装是基础工具。
+- `lock_guard` 管简单临界区，`unique_lock` 支持延迟与转让，`scoped_lock` 一次锁多把以避免顺序死锁，`timed_mutex` 提供超时获取。
+- 条件变量必须配合互斥量与谓词使用，`wait` 的循环和谓词负责抵御虚假唤醒与丢失通知。
+- `atomic` 默认 `seq_cst`；`relaxed` 只保原子性，`acquire`/`release` 建立发布订阅关系，`volatile` 不能替代同步。
+- `async`/`future` 传递结果与异常，`get()` 只能调用一次；`launch::async` 明确新线程，`deferred` 延迟到首次 `wait`/`get`。
+""""",
+                    Summary: "std::thread、互斥量（mutex / lock_guard / unique_lock）、条件变量、原子操作与内存模型、std::async / future、线程池、竞态与死锁排查。",
+                    Index: 14),
+                new(
+                    Id: "v9.cpp.15",
+                    Title: "I/O、字符串与文件",
+                    BodyMd:
+"""""
+从文件里逐行读取文本时，用 `while (!in.eof())` 做循环条件，最后一行常常被处理两遍；`in.eof()` 只有在下一次读失败之后才会变成真。流式 I/O 的状态、缓冲和格式规则，决定了这类看似简单的代码为什么出错。
+
+## iostream 的层次与标准流
+
+C++ 的流式 I/O 以 `std::istream`（输入）和 `std::ostream`（输出）为两端，`std::iostream` 同时继承两者；`std::ifstream` / `std::ofstream` 把同样的接口接到文件，`std::istringstream` / `std::ostringstream` 接到内存字符串。重载的 `operator<<` / `operator>>` 把类型转换成字符流或从字符流还原，格式可以层层叠加。
+
+```cpp title="iostream_basic.cpp"
+#include <iostream>
+#include <string>
+
+int main() {
+    std::string name;
+    std::cout << "name: " << std::flush;
+    std::getline(std::cin, name);
+    std::cout << "hello " << name << '\n';
+    std::cerr << "diagnostic\n";   // 不缓冲，立即输出
+    std::clog << "log message\n";  // 带缓冲，适合日志
+}
+```
+
+| 流对象 | 默认目标 | 特点 |
+| --- | --- | --- |
+| `std::cin` | 标准输入 | 与 `cout` 绑定，读之前会自动刷新 `cout` |
+| `std::cout` | 标准输出 | 有缓冲，`\n` 不强制刷新 |
+| `std::cerr` | 标准错误 | 不缓冲，适合错误信息，不能重定向到普通日志管道 |
+| `std::clog` | 标准错误 | 带缓冲，适合诊断日志 |
+
+`std::endl` 在换行的同时刷新缓冲区，频繁使用会拖慢输出；需要强制刷新时用 `std::flush`，否则直接用 `'\n'`。对于要立刻展示给用户的错误，写 `std::cerr`；后台运行的日志，写 `std::clog`。
+
+## 格式化输出
+
+`operator<<` 配合 `<iomanip>` 的操纵符可以控制宽度、精度、进制和对齐。这些设置多数是「粘性」的，会一直影响后续输出，`std::setw` 则是例外，只作用于紧接着的一项。
+
+```cpp title="iostream_format.cpp"
+#include <iomanip>
+#include <iostream>
+
+int main() {
+    std::cout << std::fixed << std::setprecision(2) << 3.14159 << '\n';
+    std::cout << std::setw(8) << std::setfill('0') << 42 << '\n';
+    std::cout << std::hex << 255 << std::dec << ' ' << 255 << '\n';
+    std::cout << std::boolalpha << true << '\n';
+}
+```
+
+C++20 的 `std::format` 使用 `{}` 占位符，格式说明与传统 `printf` 风格相近，但类型安全、不依赖可变参数，也不会因为占位符与参数数量不匹配而读到垃圾值。C++23 的 `std::print` / `std::println` 直接把格式化结果写到标准输出，避免先构造 `std::string`。
+
+```cpp title="format_demo.cpp"
+#include <format>
+#include <iostream>
+#include <print>
+
+int main() {
+    std::cout << std::format("{:>8}|{:.2f}\n", "pi", 3.14159);
+    std::cout << std::format("{:#x} {:08}\n", 255, 1000000);
+    std::print("items: {}\n", 3);
+    std::println("pi = {:.4f}", 3.14159);
+}
+```
+
+`:>8` 指定右对齐到 8 列，`:.2f` 保留两位小数，`:#x` 输出带前缀的十六进制，`{:08}` 用零填充到 8 列。`std::format` 返回 `std::string`，可以继续拼接或存进容器；`std::print` 的格式串必须是编译期常量，不要从用户输入里拼出格式串。
+
+::: tip 先确认工具链支持
+`std::format` 需要 C++20 标准库支持，`std::print` / `std::println` 是 C++23 新增。GCC、Clang、MSVC 各版本的支持程度不同，使用前查一下所用版本的 `<format>`、`<print>` 实现状态；不支持时，继续用 `iostream` 或第三方 `{fmt}` 是务实的选择。MinGW-w64 上 `std::print` 可能还需要额外链接 `-lstdc++exp`。
+:::
+
+## 快速 I/O
+
+默认情况下，C++ 的 `cin` / `cout` 与 C 的 `stdin` / `stdout` 保持同步，并且 `cin` 与 `cout` 绑定：每次读 `cin` 前都会刷新 `cout`。在大量读写时，这两项机制会带来可观的额外开销。
+
+```cpp title="fast_io.cpp"
+#include <iostream>
+#include <string>
+
+int main() {
+    std::ios_base::sync_with_stdio(false);
+    std::cin.tie(nullptr);
+    int n;
+    std::cin >> n;
+    std::string word;
+    while (std::cin >> word) {
+        std::cout << word << '\n';
+    }
+}
+```
+
+`sync_with_stdio(false)` 要在任何 I/O 之前调用，关闭后 C 与 C++ 的流缓冲区各自独立，混用 `printf` 与 `cout` 时输出顺序不再有保证。需要同时使用两者时，要么保持同步开启，要么把两者分开并在切换前手动 `flush`。`cin.tie(nullptr)` 取消绑定后，`cin` 不再自动刷新 `cout`，交互式程序需要在提示语后手动刷新。
+
+## std::string 的 SSO 与常用操作
+
+`std::string` 是拥有缓冲区所有权的字节串（通常按字节而非 Unicode 字符计长度）。为了省掉短字符串的堆分配，主流实现采用小字符串优化（SSO）：短内容直接存放在对象内部的缓冲里，长内容才在堆上分配。判断是否发生 SSO 属于实现细节，不要写进业务逻辑，但理解它有助于解释为什么拷贝短字符串很快。
+
+```cpp title="string_ops.cpp"
+#include <iostream>
+#include <string>
+
+int main() {
+    std::string path = "/usr/local/include";
+    std::cout << path.starts_with("/usr/") << '\n';
+    std::cout << path.ends_with("include") << '\n';
+    auto pos = path.find("local");
+    if (pos != std::string::npos) {
+        std::cout << path.substr(pos, 5) << '\n';
+    }
+    path.replace(pos, 5, "share");
+    std::cout << path << '\n';
+}
+```
+
+`substr` 返回新的 `std::string`，会分配并拷贝；只需要查看时可以用 `std::string_view`。`find` 找不到时返回 `std::string::npos`，判断前要确认 `pos` 有效。C++20 新增的 `starts_with` / `ends_with` 比手写 `compare` 更直接。`replace`、`insert`、`erase` 都可能使迭代器失效。
+
+## std::string_view 的零拷贝视图
+
+`std::string_view` 是「指向一段连续字符的指针 + 长度」，不拥有数据，构造和传递都不分配内存。它适合函数参数、解析器和只读的字符串处理，也支持 `starts_with`、`substr`、`find` 等只读操作。
+
+```cpp title="string_view.cpp"
+#include <iostream>
+#include <string>
+#include <string_view>
+
+std::string_view trim(std::string_view s) {
+    while (!s.empty() && s.front() == ' ') s.remove_prefix(1);
+    while (!s.empty() && s.back() == ' ') s.remove_suffix(1);
+    return s;
+}
+
+int main() {
+    std::string text = "  hello  ";
+    std::cout << '[' << trim(text) << "]\n";
+    // 只要底层 string 还活着，视图就安全
+}
+```
+
+视图的生命周期不能超过被引用数据的生命周期。返回 `trim(std::string("tmp"))` 得到的视图会悬垂，因为临时字符串在完整表达式结束时销毁；把视图存进类的成员或异步任务前，要确认底层数据仍然存活。C++23 的 `std::string_view` 还有了 `contains` 等便利接口。
+
+::: danger string_view 不负责内存
+从临时 `std::string`、局部 `char[]` 或已 `clear()` 的字符串上构造的 `string_view`，在数据销毁后就是悬垂指针。函数返回 `string_view` 时，参数与返回值必须有明确的生存期契约，否则返回 `std::string`。
+:::
+
+## 字符串与数值之间的转换
+
+`std::to_string` 和 `std::stoi` / `std::stol` / `std::stod` 是最方便的转换方式。它们会分配内存、受当前 locale 影响，异常与错误码的处理也不同：`stoi` 在越界时抛 `std::out_of_range`，无法解析时抛 `std::invalid_argument`。
+
+```cpp title="string_convert.cpp"
+#include <iostream>
+#include <stdexcept>
+#include <string>
+
+int main() {
+    std::string s = std::to_string(42);
+    std::cout << s << ' ' << s.size() << '\n';
+    try {
+        int n = std::stoi("123abc");
+        std::cout << n << '\n';  // 123，尾部字符被忽略
+    } catch (const std::exception& e) {
+        std::cerr << e.what() << '\n';
+    }
+    std::cout << std::stod("3.5") << '\n';
+}
+```
+
+性能敏感或需要「消费完整个字符串」时，用 `<charconv>` 的 `std::to_chars` / `std::from_chars`。它们不分配内存、不使用 locale，错误通过返回的 `ec` 报告，适合解析协议、配置和高频数值转换。
+
+```cpp title="chars_convert.cpp"
+#include <charconv>
+#include <iostream>
+#include <string_view>
+#include <system_error>
+
+int main() {
+    char buf[16];
+    auto [ptr, ec] = std::to_chars(buf, buf + sizeof buf, 255);
+    if (ec == std::errc{}) {
+        std::cout << std::string_view(buf, ptr - buf) << '\n';
+    }
+    int value = 0;
+    std::string_view input = "1024";
+    auto [end, err] = std::from_chars(input.data(),
+                                      input.data() + input.size(), value);
+    if (err == std::errc{}) {
+        std::cout << value << '\n';
+    }
+}
+```
+
+| 工具 | 分配 | 错误处理 | 适用 |
+| --- | --- | --- | --- |
+| `std::to_string` / `std::stoi` | 会 | 抛异常，受 locale 影响 | 一般业务代码 |
+| `std::to_chars` / `std::from_chars` | 不 | 返回 `std::errc` | 性能敏感、协议解析 |
+| `std::istringstream` | 会 | 检查 `failbit` | 通用解析 |
+| C 的 `strtol` | 不 | `errno` 与 `endptr` | 存量 C 接口 |
+
+## 文件流与二进制 I/O
+
+文本模式读写时，`std::ifstream` / `std::ofstream` 负责换行转换（在 Windows 上 `\n` 与 `\r\n` 自动转换）。按行读取配合 `std::getline`，按字段读取再套一层 `std::istringstream`，把分隔符传给 `getline` 的第三个参数即可切分。
+
+```cpp title="text_lines.cpp"
+#include <fstream>
+#include <iostream>
+#include <sstream>
+#include <string>
+
+int main() {
+    std::ofstream out("data.csv");
+    out << "name,score\n" << "amy,92\n" << "bob,85\n";
+    out.close();
+
+    std::ifstream in("data.csv");
+    std::string line;
+    while (std::getline(in, line)) {
+        std::istringstream row(line);
+        std::string field;
+        while (std::getline(row, field, ',')) {
+            std::cout << '[' << field << ']';
+        }
+        std::cout << '\n';
+    }
+    if (in.eof()) std::cout << "end of file\n";
+}
+```
+
+二进制模式不转换换行，适合结构体、图片、序列化数据。`write` / `read` 以 `const char*` / `char*` 和字节数传输，结构体要用 `reinterpret_cast` 取得地址；注意结构体填充、字节序、整数宽度和平台大小端，跨平台协议应逐字段显式编码。
+
+```cpp title="binary_io.cpp"
+#include <cstdint>
+#include <fstream>
+#include <iostream>
+
+struct Header { std::uint32_t magic, count; };
+
+int main() {
+    const char* path = "data.bin";
+    {
+        std::ofstream out(path, std::ios::binary);
+        Header h{0x434F4445u, 3u};
+        out.write(reinterpret_cast<const char*>(&h), sizeof h);
+        out.write("abc", 3);
+    }
+    std::ifstream in(path, std::ios::binary);
+    in.seekg(0, std::ios::end);
+    std::cout << "size=" << in.tellg() << '\n';
+    in.seekg(0, std::ios::beg);
+    Header h{};
+    char buf[4] = {};
+    in.read(reinterpret_cast<char*>(&h), sizeof h);
+    in.read(buf, sizeof buf - 1);
+    if (!in) { std::cerr << "short read\n"; return 1; }
+    std::cout << h.count << ' ' << buf << '\n';
+}
+```
+
+`seekg` / `tellg` 以字节为单位定位和查询输入位置，`seekp` / `tellp` 对应输出。`tellg` 返回 `std::streamoff`，在文本模式下得到的偏移不一定能直接用于定位，所以计算文件大小要用二进制模式。每次读写后都要检查流状态；`read` 在读取不足时置 `failbit`。
+
+| 状态 | 含义 | 检查与恢复 |
+| --- | --- | --- |
+| `goodbit` | 没有错误 | `good()` 为真 |
+| `eofbit` | 到达输入末尾 | `eof()` 为真，读循环终止 |
+| `failbit` | 格式转换失败、打开失败或读取不足 | `fail()` 为真；`clear()` 后继续，或用 `ignore()` 跳过坏数据 |
+| `badbit` | 底层设备或缓冲区错误 | `bad()` 为真；通常无法恢复 |
+
+`fail()` 在 `failbit` 或 `badbit` 置位时为真，所以判断具体原因时先看 `bad()`、再看 `eof()`、最后看 `fail()`。`while (!in.eof())` 的问题在于最后一次成功读取并不会立刻置 eofbit，循环会多执行一次；正确写法是 `while (std::getline(in, line))` 或 `while (in >> x)`，以读取操作本身作为条件。
+
+::: warn 不要用 eof() 控制循环
+`eof()` 只在尝试读取越过末尾后为真，而且比实际读到的数据晚一步。读循环应当直接判断读取操作是否成功；需要区分「读到末尾」和「数据格式错误」时，循环结束后再检查 `eof()` 与 `fail()`。
+:::
+
+## std::filesystem
+
+C++17 的 `std::filesystem` 把路径、目录遍历和文件操作收进标准库。`path` 负责路径拼接与 Components 访问，`exists` / `is_regular_file` 查询属性，`create_directories` 递归创建目录，`directory_iterator` 遍历一层，`recursive_directory_iterator` 递归遍历，`file_size` 返回字节数，`remove_all` 删除目录树。
+
+```cpp title="filesystem_demo.cpp"
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+
+namespace fs = std::filesystem;
+
+int main() {
+    fs::path dir = fs::temp_directory_path() / "cpp-demo";
+    fs::create_directories(dir);
+    fs::path file = dir / "notes.txt";
+    { std::ofstream out(file); out << "hello\n"; }
+    std::cout << fs::exists(file) << ' ' << fs::file_size(file) << '\n';
+    for (const auto& entry : fs::directory_iterator(dir)) {
+        std::cout << entry.path().filename() << '\n';
+    }
+    fs::remove_all(dir);
+}
+```
+
+多数文件系统操作有两个重载：直接抛 `std::filesystem::filesystem_error`，或接收一个 `std::error_code&` 参数并返回，后者适合不可抛异常的边界。路径在 Windows 上可能有宽字符与代码页问题，跨平台程序应统一用 `path` 处理，而不是把路径当普通字符串拼接。
+
+::: note 权限与错误码
+`create_directories` 在目录已存在时返回 `false` 而不报错；`file_size` 对目录会抛异常或返回错误。删除操作永远要确认目标路径，尤其是 `remove_all` 之前不要拼接来自外部的相对路径。
+:::
+
+## 大文件与编码
+
+读取大文件时，逐行或分块读的内存占用是常数级的；一次性读进 `std::string` 或 `std::vector<char>` 虽然方便，但文件大小会直接变成内存占用，还可能触发大块分配。需要整体处理时，也优先按块读取再处理，而不是无条件 `istreambuf_iterator` 全书读入。只做查找、统计或过滤时，流式读取几乎总是更合适。
+
+宽字符方面，`std::wstring`、`std::wcout` 与宽字符文件名在 Windows 上常见，但 `wchar_t` 的宽度因平台而异（Windows 是 16 位，Linux 多为 32 位），跨平台代码更常用 UTF-8 的 `std::string`，C++20 起还有 `std::u8string` / `char8_t` 表达 UTF-8 文本；编码转换与 locale 是独立话题，不要指望 `std::wcout` 自动解决所有问题。
+
+## 小结
+
+- `istream` / `ostream` 是两端，`fstream` 接文件、`stringstream` 接内存；`cin` 与 `cout` 绑定，`cerr` 不缓冲，`clog` 带缓冲。
+- `operator<<` 加 `<iomanip>` 可控制精度、进制和宽度；`std::format` 提供类型安全的格式化，`std::print` 免去构造字符串，注意工具链支持。
+- 设置 `sync_with_stdio(false)` 与 `cin.tie(nullptr)` 能显著提升大量 I/O 的速度，但会失去与 C 流的自动同步和读前刷新。
+- `std::string` 多数实现有 SSO；`substr` 会拷贝，只读场景用 `std::string_view`，但要保证底层数据生命周期足够长。
+- `stoi` / `to_string` 方便但会分配、抛异常、受 locale 影响；`to_chars` / `from_chars` 不分配、用错误码报告。
+- 文件流要检查 `good` / `eof` / `fail` / `bad`，循环条件用读取操作本身；文本模式做换行转换，二进制模式用于结构化数据并注意字节序与对齐。
+- `std::filesystem` 的 `path`、目录遍历、`create_directories`、`file_size`、`remove_all` 覆盖了多数文件和目录操作。
+- 大文件优先流式分块处理；宽字符的宽度依赖平台，跨平台文本优先考虑 UTF-8 与编码边界。
+""""",
+                    Summary: "iostream 与格式化、文件流、字符串（std::string 与 string_view）、std::format（C++20）、std::filesystem、序列化与二进制 I/O、流状态与错误处理。",
+                    Index: 15),
+                new(
+                    Id: "v9.cpp.16",
+                    Title: "现代 C++ 新特性",
+                    BodyMd:
+"""""
+同一段逻辑，C++98 要手写函数对象、裸指针和 `new`/`delete`；C++11 之后可以用 lambda、智能指针和范围 for 写成一屏。版本特性不只是语法糖清单：类型推导、生命周期、并发模型与编译期计算都在一次次标准演进中改变了写法。按标准版本梳理这些特性，才能知道哪些代码可以放心写、哪些边界需要留意。
+
+## C++11：现代 C++ 的起点
+
+C++11 是分水岭：右值引用与移动语义、lambda、`auto`、智能指针、线程库一起进入标准。下表覆盖这一版的核心特性，代码再挑一部分演示；智能指针、移动语义与并发分别在后续章节展开。
+
+| 特性 | 一句话说明 | 小例 |
+| --- | --- | --- |
+| `auto` | 从初始化表达式推导变量类型 | `auto n = f();` |
+| 范围 for | 遍历有 `begin`/`end` 的序列 | `for (int x : v) sum += x;` |
+| lambda | 就地创建匿名函数对象 | `auto f = [](int x) { return x; };` |
+| `nullptr` | 类型安全的空指针常量 | `int* p = nullptr;` |
+| `constexpr` | 允许变量与函数在编译期求值 | `constexpr int k = 8;` |
+| `override` / `final` | 显式标记重写、禁止再派生或重写 | `void f() override;` |
+| `unique_ptr` / `shared_ptr` | 独占所有权与共享所有权的智能指针 | `std::unique_ptr<T> p(new T);` |
+| `std::thread` | 标准线程对象，需 `join` / `detach` | `std::thread t(f); t.join();` |
+| 移动语义 | 右值引用、移动构造与移动赋值 | `auto b = std::move(a);` |
+| `enum class` | 强类型枚举，不隐式转为整数 | `enum class Mode { on, off };` |
+| `= default` / `= delete` | 显式默认或删除特殊成员函数 | `Widget(const Widget&) = delete;` |
+| `static_assert` | 编译期断言 | `static_assert(sizeof(int) == 4);` |
+| `decltype` | 推导表达式的类型并保留引用/const | `decltype(x) y = x;` |
+| `using` 别名 | 替代 `typedef` 的类型别名语法 | `using Id = std::uint64_t;` |
+| 变参模板 | 参数包与递归展开 | `template <class... Ts> void f(Ts...);` |
+| `std::function` | 类型擦除的可调用对象包装 | `std::function<int(int)> f = g;` |
+
+```cpp title="cpp11_core.cpp"
+#include <iostream>
+#include <vector>
+enum class Color { red, green };
+constexpr int kWidth = 96;
+
+struct Shape {
+    virtual ~Shape() = default;
+    virtual int sides() const { return 0; }
+};
+struct Square final : Shape {
+    int sides() const override { return 4; }
+    Square() = default;
+    Square(const Square&) = delete;
+};
+
+int main() {
+    auto square = [](int x) { return x * x; };
+    for (int x : std::vector<int>{1, 2, 3})
+        std::cout << square(x) << ' ';
+    Square sq;
+    Color c = Color::green;
+    int* p = nullptr;
+    decltype(kWidth) w = kWidth;
+    std::cout << sq.sides() << int(c) << (p == nullptr) << w << '\n';
+}
+```
+
+`auto` 默认按值推导，顶层 `const` 和引用会丢失；`decltype` 则保留表达式的引用与 `const` 属性。`override` 让拼写错误在编译期暴露，`final` 阻止继续重写或派生。智能指针、`std::thread`、变参模板与 `std::function` 也是这一版引入的，分别在第 11、14、08、10 章有完整例子。
+
+## C++14：小步修补
+
+C++14 补齐 C++11 的边角：泛型 lambda 允许 `auto` 出现在参数列表，变量模板让常量按类型参数化，`std::make_unique` 补上智能指针的创建入口，`constexpr` 函数允许局部变量和循环，还有二进制字面量。
+
+```cpp title="cpp14.cpp"
+#include <iostream>
+#include <memory>
+template <class T>
+constexpr T pi_v = T(3.14159265358979323846);
+
+constexpr int square(int x) { int y = x * x; return y; }
+static_assert(square(5) == 25, "C++14 constexpr");
+
+int main() {
+    auto twice = [](auto x) { return x + x; };
+    auto p = std::make_unique<int>(7);
+    constexpr auto bits = 0b1010;
+    std::cout << twice(1.5) << *p << bits << square(3) << pi_v<double>;
+}
+```
+
+## C++17：表达力的大跨步
+
+C++17 让「返回多个值」和「按类型分支」变得自然：结构化绑定解构 `pair`、`tuple` 与普通结构体；`if` 初始化语句把查找和判断限定在同一个作用域；`if constexpr` 在实例化时丢弃不成立的分支，取代大量 `enable_if`。`optional` / `variant` / `any` 带来值语义的可选值与类型擦除，`string_view` 提供只读视图，`filesystem` 补上文件系统接口。
+
+```cpp title="cpp17_bind.cpp"
+#include <iostream>
+#include <optional>
+#include <utility>
+int main() {
+    auto [name, score] = std::pair{"amy", 92};  // CTAD + 结构化绑定
+    std::optional<int> bonus{5};
+    if (auto b = bonus; b && score > 90) {
+        std::cout << name << ':' << score + *b << '\n';
+    }
+}
+```
+
+```cpp title="cpp17_compile.cpp"
+#include <array>
+#include <iostream>
+#include <string>
+#include <tuple>
+#include <type_traits>
+
+inline constexpr int kVersion = 17;
+
+template <class T>
+std::string describe(T v) {
+    if constexpr (std::is_integral_v<T>) {
+        return "int:" + std::to_string(v);
+    } else {
+        return "other";
+    }
+}
+
+int main() {
+    std::array arr{1, 2, 3};  // CTAD
+    std::cout << describe(arr[0]) << ' ' << kVersion << ' '
+              << std::apply([](auto... xs) { return (xs + ...); }, arr);
+}
+```
+
+`inline` 变量解决了头文件中定义常量的 ODR 问题；`std::apply` 把 tuple 展开成参数；折叠表达式把参数包求和写成 `(xs + ...)`；CTAD 让 `std::array arr{1, 2, 3}` 不必手写模板参数。`if constexpr` 的弃用分支不参与实例化，因此不会因为类型不支持某个操作而报错。
+
+```cpp title="cpp17_types.cpp"
+#include <any>
+#include <filesystem>
+#include <iostream>
+#include <string>
+#include <string_view>
+#include <variant>
+
+int main() {
+    std::variant<int, std::string> v = 42;
+    std::any a = 3.5;
+    std::string_view sv = "hello";
+    std::cout << std::get<int>(v) << ' '
+              << std::any_cast<double>(a) << ' '
+              << sv.substr(1, 3) << ' '
+              << std::filesystem::create_directories("demo");
+}
+```
+
+`std::any` 适合插件式透传任意类型的值，但取出时要做类型检查且可能抛 `std::bad_any_cast`；`std::variant` 的访问应优先 `std::visit`，而不是层层 `get_if`。`std::optional` 不携带失败原因，需要原因时用 `variant` 或错误码；`string_view` 与 `filesystem` 的生命周期和路径细节见 I/O 一章。
+
+## C++20：约束、范围与协程
+
+C++20 是 C++11 之后最大的一次扩展：concepts 把模板约束写进签名，ranges 让算法管道式组合，modules 取代包含式头文件，coroutines 提供协程基础设施；标准库补上 `span`、`format`、`jthread`、`bit_cast`，语言加入指定初始化器和三路比较。
+
+```cpp title="cpp20_concepts_ranges.cpp"
+#include <concepts>
+#include <iostream>
+#include <ranges>
+#include <vector>
+
+template <class T>
+concept Addable = requires(T a, T b) { a + b; };
+
+template <Addable T>
+T add(T a, T b) { return a + b; }
+
+int main() {
+    static_assert(Addable<int>);
+    std::vector<int> v{5, 2, 8, 1};
+    auto out = v | std::views::filter([](int x) { return x > 2; })
+                 | std::views::transform([](int x) { return x * x; });
+    for (int x : out) std::cout << add(x, 1) << ' ';
+}
+```
+
+```cpp title="cpp20_library.cpp"
+#include <bit>
+#include <compare>
+#include <format>
+#include <iostream>
+#include <span>
+#include <thread>
+
+struct Point {
+    int x = 0, y = 0;
+    auto operator<=>(const Point&) const = default;
+};
+
+int sum(std::span<const int> xs) {
+    int total = 0;
+    for (int x : xs) total += x;
+    return total;
+}
+
+int main() {
+    int data[] = {1, 2, 3};
+    Point p{.x = 1, .y = 2};
+    auto bits = std::bit_cast<unsigned>(1.0f);
+    std::cout << std::format("{} {} {}\n", sum(data), bits,
+                             (p <=> Point{}) == 0);
+    std::jthread t([] { std::cout << "bg\n"; });
+}
+```
+
+`std::span` 是「指针 + 长度」的非拥有视图，函数参数用它代替裸指针加长度，能自然接收数组、`vector` 和连续区间。`std::format` 的类型安全格式串、`std::jthread` 的自动 `join`、`std::bit_cast` 的位重解释分别是格式化、并发与底层表示的新工具。`std::ranges` 的视图是惰性的，组合管道时不会先构造中间容器。
+
+协程方面，C++20 提供 `co_await` / `co_yield` / `co_return` 的语言机制，C++23 的 `std::generator` 让生成器开箱即用：
+
+```cpp title="coroutine.cpp"
+#include <generator>
+#include <iostream>
+
+std::generator<int> countdown(int n) {
+    for (int i = n; i > 0; --i) co_yield i;
+}
+
+int main() {
+    for (int x : countdown(3)) std::cout << x << ' ';
+}
+```
+
+模块用 `export module` 定义接口，使用方 `import` 后只看到导出的内容；一个最小的模块接口单元如下：
+
+```cpp title="math.ixx"
+export module math;
+
+export int add(int a, int b) {
+    return a + b;
+}
+```
+
+模块有望消除宏污染和重复解析，但目前标准库模块、构建系统与第三方库的支持还在补齐；在既有工程中有条件地引入，比一次性迁移更现实。
+
+## C++23：标准库继续补齐
+
+C++23 补齐了几处常用能力：`std::expected` 把成功值和错误值放进一个返回类型，`std::print` 直接输出格式化文本，`views::zip` 并行遍历多个范围，`deducing this` 允许显式对象参数（也方便写递归 lambda），`if consteval` 把运行期与编译期路径分开。
+
+```cpp title="cpp23.cpp"
+#include <expected>
+#include <print>
+#include <ranges>
+#include <vector>
+
+enum class Error { invalid };
+
+std::expected<int, Error> parse(int n) {
+    if (n < 0) return std::unexpected(Error::invalid);
+    return n * 2;
+}
+
+constexpr int compile_answer() {
+    if consteval {
+        return 42;
+    }
+    return 0;
+}
+static_assert(compile_answer() == 42);
+
+int main() {
+    std::print("{}\n", *parse(21));
+    std::vector<int> a{1, 2, 3};
+    std::vector<char> b{'a', 'b', 'c'};
+    for (auto [x, y] : std::views::zip(a, b)) std::print("{}{} ", x, y);
+    auto fib = [](this auto&& self, int n) -> int {
+        return n < 2 ? n : self(n - 1) + self(n - 2);
+    };
+    std::print("\n{}\n", fib(10));
+}
+```
+
+C++23 的特性实现进度差异最大：`std::expected`、`std::print`、`views::zip` 与 `deducing this` 在各编译器上的可用版本并不一致。写跨平台库时，用特性宏或编译器版本做隔离，而不是假设所有目标工具链同时支持；MinGW-w64 上 `std::print` 可能还需要额外链接 `-lstdc++exp`。
+
+## auto 的常见坑
+
+`auto` 的规则来自模板参数推导：按值初始化会去掉顶层 `const` 和引用，数组与函数退化为指针。想要引用就写 `auto&`，只读且不拷贝写 `const auto&`；`auto&&` 是转发引用，传入左值会被折叠成左值引用。
+
+| 写法 | 推导结果 | 后果 |
+| --- | --- | --- |
+| `auto x = v[0];` | 元素类型（按值） | 拷贝一份，改不到容器 |
+| `auto& x = v[0];` | 元素引用 | 可修改原元素，需保证容器存活 |
+| `const auto& x = v[0];` | 常量引用 | 无拷贝、只读，也能绑定临时值 |
+| `auto x = get_ref();` | 去掉引用后的值 | 函数返回引用时发生意外拷贝 |
+| `auto&& x = expr;` | 转发引用 | 保留值类别，但需要理解左值折叠 |
+
+结构化绑定默认也按值拷贝：`auto [a, b] = pair;` 得到两个副本，需要修改原值时要写 `auto& [a, b] = pair;`。此外，代理类型（例如 `std::vector<bool>::reference`）下 `auto` 推导出的是代理对象而不是 `bool`，取地址或绑定引用时要格外小心。
+
+::: tip 以 C++17 为可维护基线
+新项目如果没有特殊约束，建议至少以 C++17 为基线：它覆盖绝大多数现代写法，所有主流编译器都完整支持。C++20/23 的特性按模块逐步引入，并用构建配置明确版本，避免代码依赖了某个编译器私有的实现。
+:::
+
+## constexpr、consteval 与 constinit
+
+`constexpr` 变量要求编译期可初始化，函数在参数为常量表达式时可以编译期求值，但编译期求值不是强制的。`consteval`（C++20）声明立即函数，每次调用都必须在编译期完成；`constinit` 只保证静态存储期变量在编译期初始化，变量本身仍然可变。例如 `consteval int square(int x) { return x * x; }` 与 `constinit int counter = 42;` 分别展示这两种约束。
+
+`constexpr` 函数里允许局部变量、循环和 `if`（C++14 起）；C++20 起可以配合 `std::is_constant_evaluated()`，C++23 的 `if consteval` 是更直接的编译期分支写法。`constinit` 只约束初始化阶段，不会让变量变成 `const`，也不会阻止运行期修改，它解决的是「静态变量在启动阶段才初始化」的隐患。
+
+## std::span 与函数签名
+
+旧接口里的 `(const int* data, size_t len)` 可以用 `std::span<const int>` 替代：长度随视图传递，调用方直接传数组、`vector` 或连续区间；需要修改就接受 `std::span<int>`。`span` 不拥有数据，不能返回指向局部数组的 `span`，也不要把它保存在比底层数据生命周期更长的对象里；需要持久拥有时改为容器或拥有所有权的视图。
+
+## if constexpr、SFINAE 与 concepts
+
+三者分工不同：SFINAE 通过让替换失败来从候选集中移除函数模板，是 `enable_if` 与 detection idiom 的底层机制；`if constexpr` 只在实例化函数体时丢弃分支，不参与重载决议；concepts 把约束写在模板头或 `requires` 子句，重载选择更直接，错误信息也更清晰。例如 `std::enable_if_t<std::is_integral_v<T>>` 需要写进返回类型，`if constexpr (std::is_integral_v<T>)` 则是一条函数体内分支。
+
+能用 concepts 就不用 `enable_if`；函数内部按类型分支用 `if constexpr`；需要兼容 C++11 或实现类型特征时才回到 `void_t` / `enable_if`。检测某个表达式是否存在，C++20 之后通常直接用 `requires` 表达式，而不必手写 detection idiom。
+
+::: note consteval 与 constinit 不是同一件事
+`consteval` 限制的是「调用时机」，`constinit` 限制的是「初始化时机」。一个 `constinit` 变量可以在运行期修改；一个 `constexpr` 函数也不保证每次调用都在编译期。把三者混用会写出「能编译但语义不符」的代码。
+:::
+
+## #include 与 modules 的现状
+
+`#include` 是文本替换：每个翻译单元都重复解析头文件，宏会泄漏到包含者；模块按语义导入，隔离宏并减少重复解析，还能让模板实例化与编译缓存更高效。但目前的工程状态是混合的：标准库模块支持因编译器而异，大量第三方库仍只提供头文件，构建系统对模块的依赖扫描也还在成熟过程中。
+
+短期内可行的做法是：新项目可局部试验模块，内部模块优先，对外 API 与跨平台代码继续使用头文件；不要为了模块而迁移整套构建，也不要在混合项目中让模块与宏产生隐蔽依赖。C++23 之后模块生态仍在快速变化，关注所用工具链的发布日期比追逐标准文档更重要。
+
+::: warn 模块不是零成本迁移
+模块要求编译器与构建系统同时支持，跨模块的宏、include 顺序、编译器标志和预编译头都可能带来兼容问题。把模块引入到一处小而独立的组件，先用相应的构建配置验证，再逐步推广。
+:::
+
+## 小结
+
+- C++11 的基石是 `auto`、范围 for、lambda、`nullptr`、`constexpr`、智能指针、移动语义与线程库；`override`/`final`、`enum class`、`= default`/`= delete` 让类型规则更明确。
+- C++14 补齐泛型 lambda、变量模板、`make_unique`、二进制字面量与放宽的 `constexpr`，代码更简洁但改动幅度小。
+- C++17 带来结构化绑定、`if` 初始化、`if constexpr`、`optional`/`variant`/`any`、`string_view`、`filesystem`、`inline` 变量、`apply`、折叠表达式与 CTAD。
+- C++20 的核心是 concepts、ranges、modules、coroutines，以及 `span`、`format`、`jthread`、`bit_cast`、指定初始化和三路比较。
+- C++23 提供 `expected`、`print`、`views::zip`、`deducing this` 与 `if consteval`；这些特性对编译器版本要求更高，跨平台库需做隔离。
+- `auto` 默认丢引用和顶层 `const`；只读用 `const auto&`，需要修改用 `auto&`，转发才用 `auto&&`；结构化绑定默认拷贝。
+- `constexpr` 可以编译期求值也可运行期调用，`consteval` 强制编译期调用，`constinit` 只强制编译期初始化；`std::span` 是推荐的无所有权连续区间参数。
+""""",
+                    Summary: "C++11/14/17/20/23 的核心特性地图：auto 与 range-for、Lambda、constexpr、结构化绑定、if constexpr、modules、coroutines、concepts、ranges、span。",
+                    Index: 16),
+                new(
+                    Id: "v9.cpp.17",
+                    Title: "模板元编程与编译期计算",
+                    BodyMd:
+"""""
+运行时求值的算式、只能是常量的数组长度、按类型走不同分支——这三件事把编译期计算分成不同层次：`constexpr` 函数、模板实例化和约束检查。编译器不只是翻译器，它要在翻译阶段执行程序、推导类型，并在某个模板候选不可用时解释原因。
+
+## constexpr：把计算放进编译期
+
+`constexpr` 变量必须在编译期初始化；`constexpr` 函数在参数是常量表达式且上下文需要时可以在编译期求值，也可以留到运行期执行。`static_assert` 强制在编译期检查结果。
+
+```cpp title="constexpr_math.cpp"
+#include <iostream>
+constexpr int factorial(int n) {
+    int r = 1;
+    for (int i = 2; i <= n; ++i) r *= i;
+    return r;
+}
+constexpr int kFact5 = factorial(5);
+static_assert(kFact5 == 120, "factorial");
+
+int main() {
+    std::cout << kFact5 << ' ' << factorial(6);
+}
+```
+
+数组长度、模板实参、`case` 标签都要求常量表达式，调用 `factorial(4)` 会触发编译期求值；把结果赋给普通变量时，编译器可以自由决定是否在编译期算。`constexpr` 是能力，不是承诺。
+
+::: note constexpr 是机会，不是保证
+`constexpr` 函数既可以编译期求值，也可以运行期调用；只有 `static_assert`、常量表达式上下文或 `consteval` 才能强制在编译期完成。别把编译期开销大、运行期又必需的逻辑毫无理由地塞进 `constexpr`。
+:::
+
+## consteval 与 constinit
+
+`consteval` 函数是立即函数，每次调用都必须在常量求值环境中完成，不能依赖运行期参数。`constinit` 约束静态存储期变量的初始化必须在编译期完成，但变量本身不是 `const`。
+
+```cpp title="consteval_constinit.cpp"
+#include <iostream>
+consteval int square(int x) { return x * x; }
+constinit int counter = 42;
+
+int main() {
+    int n = 5;
+    constexpr int a = square(4);
+    // int b = square(n);  // 编译错误：n 不是常量表达式
+    counter += n;
+    std::cout << a << ' ' << counter;
+}
+```
+
+| 关键字 | 约束 | 典型用途 |
+| --- | --- | --- |
+| `constexpr` | 可以编译期求值，也可以运行期调用 | 通用编译期函数、常量 |
+| `consteval` | 每次调用都必须在常量求值中完成 | 格式串、查找表、强制编译期检查 |
+| `constinit` | 静态变量必须在编译期初始化 | 消除静态初始化顺序与启动开销 |
+
+`constinit` 解决的是静态初始化顺序与动态初始化开销，不改变可变性；`consteval` 用于必须成为常量的值。二者都属于 C++20，和 `constexpr` 的「可以编译期求值」语义不同。
+
+## type traits 与类型变换
+
+类型特征是模板里的 `if` 语句：在编译期询问或变换类型。C++17 的 `_v` 变量模板和 `_t` 别名模板让写法更短，标准库里的 `is_same_v`、`is_integral_v`、`enable_if_t`、`conditional_t`、`remove_reference_t` 都是这一类。
+
+```cpp title="traits_demo.cpp"
+#include <iostream>
+#include <type_traits>
+template <class T>
+std::enable_if_t<std::is_integral_v<T>, T> twice(T v) { return v * 2; }
+
+int main() {
+    static_assert(std::is_same_v<std::remove_reference_t<int&>, int>);
+    static_assert(std::is_integral_v<int>);
+    static_assert(std::is_same_v<std::conditional_t<true, int, char>, int>);
+    std::cout << twice(21);
+}
+```
+
+| 特征 | 作用 | 示例 |
+| --- | --- | --- |
+| `std::is_same_v` | 比较两个类型是否相同 | `is_same_v<int, int>` |
+| `std::is_integral_v` | 判断是否为整数类型 | `is_integral_v<long>` |
+| `std::enable_if_t` | 条件成立才提供类型，用于 SFINAE | `enable_if_t<Cond, T>` |
+| `std::conditional_t` | 按条件在两种类型中选择 | `conditional_t<true, int, double>` |
+| `std::remove_reference_t` | 去掉引用 | `remove_reference_t<int&>` |
+
+`enable_if_t` 在条件不满足时让类型不存在，从而使模板替换失败（SFINAE）；`conditional_t` 在两个类型中选一个；`remove_reference_t` 去掉引用后再判断。优先使用标准 trait，只有标准库没有的检测才自己写。
+
+## if constexpr 与 SFINAE
+
+`if constexpr` 在模板实例化时判断条件，只保留成立的分支参与类型检查；它比用 `enable_if` 写多个重载更集中。例如整数分支可以直接写在函数体里的 `if constexpr (std::is_integral_v<T>)` 中，而 SFINAE 版本必须把条件放进返回类型或偏特化。SFINAE 发生在重载决议阶段：模板替换失败时，这个候选会被悄悄移除。
+
+```cpp title="if_constexpr.cpp"
+#include <iostream>
+#include <string>
+#include <type_traits>
+template <class T>
+std::string kind(T) {
+    if constexpr (std::is_integral_v<T>) return "integral";
+    else if constexpr (std::is_floating_point_v<T>) return "floating";
+    else return "other";
+}
+
+int main() {
+    std::cout << kind(1) << ' ' << kind(1.5) << ' ' << kind("x");
+}
+```
+
+检测某个表达式是否存在，一个常见的写法是 `void_t`：偏特化只在表达式合法时匹配，主模板作为兜底。这就是 detection idiom 的最小形式。
+
+```cpp title="void_t_detect.cpp"
+#include <iostream>
+#include <type_traits>
+#include <utility>
+template <class, class = void>
+struct has_value : std::false_type {};
+
+template <class T>
+struct has_value<T, std::void_t<decltype(std::declval<T>().value)>>
+    : std::true_type {};
+
+struct With { int value = 1; };
+struct Without {};
+
+int main() {
+    static_assert(has_value<With>::value);
+    static_assert(!has_value<Without>::value);
+    std::cout << has_value<With>::value;
+}
+```
+
+## 编译期计算的经典例子
+
+递归模板是图灵完备的：`Fact` 通过 `N * Fact<N - 1>::value` 在实例化时展开，`type_list` 用偏特化实现类型层面的 `push_back`；`std::integer_sequence` 把 `0..N-1` 编码成类型，再用折叠表达式拆开。
+
+```cpp title="tmp_basics.cpp"
+#include <cstddef>
+#include <iostream>
+#include <utility>
+
+template <int N>
+struct Fact {
+    static constexpr int value = N * Fact<N - 1>::value;
+};
+template <>
+struct Fact<0> { static constexpr int value = 1; };
+
+template <class... Ts>
+struct type_list { static constexpr int size = sizeof...(Ts); };
+
+template <class List, class T>
+struct push_back;
+template <class... Ts, class T>
+struct push_back<type_list<Ts...>, T> {
+    using type = type_list<Ts..., T>;
+};
+
+template <class F, std::size_t... Is>
+void for_each(F f, std::index_sequence<Is...>) {
+    (f(std::integral_constant<std::size_t, Is>{}), ...);
+}
+
+int main() {
+    static_assert(Fact<5>::value == 120);
+    using Numbers = type_list<int, long>;
+    using Result = push_back<Numbers, double>::type;
+    static_assert(Result::size == 3);
+    for_each([](auto i) { std::cout << decltype(i)::value; },
+             std::make_index_sequence<3>{});
+}
+```
+
+真实项目里少写递归模板，多用 `constexpr` 函数与标准算法；但 `type_list` 的思想是 type traits、tuple 和 ranges 的基础。`std::make_index_sequence<N>` 生成 `std::index_sequence<0, ..., N-1>`，`std::apply` 展开 tuple 的实现在概念上与此相近。
+
+## concepts：给模板写约束
+
+`concept` 用 `requires` 表达式描述一组语法要求；约束写在 `template` 后，既表达对类型的要求，也参与重载选择。`requires` 子句约束模板参数，`requires` 表达式检查表达式是否合法。
+
+```cpp title="concepts_demo.cpp"
+#include <concepts>
+#include <iostream>
+#include <ranges>
+#include <vector>
+
+template <class T>
+concept Addable = requires(T a, T b) { a + b; };
+
+template <class T> requires Addable<T>
+T add(T a, T b) { return a + b; }
+
+template <std::ranges::range R>
+void show(R&& r) {
+    for (auto&& x : r) std::cout << x << ' ';
+}
+
+int main() {
+    static_assert(std::integral<int>);
+    static_assert(std::floating_point<double>);
+    show(std::vector<int>{1, 2, 3});
+    std::cout << add(2, 3);
+}
+```
+
+`std::integral`、`std::floating_point` 和 `std::ranges::range` 是标准库提供的概念。与 `enable_if` 相比，concepts 的约束出现在签名里，错误信息指出不满足哪个概念，代码可读性也更好。
+
+## CRTP 与策略式设计
+
+CRTP 让基类把派生类作为模板参数，基类在编译期 `static_cast` 到派生类。相比虚函数，它没有运行时分派开销，适合静态多态；把可复用的能力放进 CRTP 基类，就是 mixin 的常见写法。
+
+```cpp title="crtp.cpp"
+#include <iostream>
+
+template <class Derived>
+struct Base {
+    void greet() const {
+        static_cast<const Derived*>(this)->hello();
+    }
+};
+
+struct Dog : Base<Dog> {
+    void hello() const { std::cout << "woof\n"; }
+};
+
+int main() {
+    Dog{}.greet();
+}
+```
+
+策略式设计把变化点作为模板参数传入，调用方在编译期选择策略类；策略只提供静态接口，调用会被内联。
+
+```cpp title="policy.cpp"
+#include <iostream>
+
+struct Square {
+    static int apply(int x) { return x * x; }
+};
+struct Cube {
+    static int apply(int x) { return x * x * x; }
+};
+
+template <class Policy>
+int apply_twice(int x) {
+    return Policy::apply(Policy::apply(x));
+}
+
+int main() {
+    std::cout << apply_twice<Square>(3) << ' '
+              << apply_twice<Cube>(2);
+}
+```
+
+CRTP 适合对性能和内存布局敏感的场景；需要运行期替换实现、跨模块接口或插件机制时，虚函数更合适。策略类可以把算法、分配器、比较器作为参数组合，代价是类型数量随组合增长。
+
+## apply、invoke 与 decltype
+
+`std::apply` 把 tuple 展开成函数实参；`std::invoke` 统一处理函数指针、成员函数指针、成员指针和可调用对象，是 `std::thread`、`std::async`、`std::function` 的统一调用入口。
+
+```cpp title="apply_invoke.cpp"
+#include <functional>
+#include <iostream>
+#include <tuple>
+#include <utility>
+
+int add(int a, int b) { return a + b; }
+
+int main() {
+    std::cout << std::apply(add, std::tuple{2, 3}) << ' ';
+    std::pair<int, int> p{6, 7};
+    std::cout << std::invoke(&std::pair<int, int>::first, p);
+}
+```
+
+`decltype` 保留表达式的引用与 `const` 属性；`std::declval` 在不产生运行期求值的上下文中给出某个类型 `T` 的右值引用，常与 `decltype` 组合做类型计算。
+
+```cpp title="decltype_declval.cpp"
+#include <iostream>
+#include <type_traits>
+#include <utility>
+
+int& get_ref();
+
+int main() {
+    static_assert(std::is_same_v<decltype(get_ref()), int&>);
+    using Sum = decltype(std::declval<int&>() + std::declval<int>());
+    static_assert(std::is_same_v<Sum, int>);
+    int x = 4;
+    decltype(auto) y = (x);
+    y = 9;
+    std::cout << x;
+}
+```
+
+`get_ref()` 只有声明、没有定义，出现在 `decltype` 这种不求值的上下文中不会产生链接需求；`decltype(auto)` 搭配括号表达式 `(x)` 能保留引用，去掉括号则推导为值类型。这是模板库中写转发与完美转发时的常用技巧。
+
+## 代价与边界
+
+元编程的收益是零开销抽象与编译期校验，成本是编译时间、错误信息长度和心智负担。模板实例化爆炸会让编译变慢；嵌套错误诊断可能指向模板内部而不是调用点；类型层面的技巧对不熟悉模板的读者可读性很差。
+
+::: warn 先测量，再上元编程
+把运行时分支改成模板特化之前，先确认它真的是热点，或确实需要编译期保证。模板代码的调试与重构成本高于普通函数，接口越公共，约束和文档越重要。
+:::
+
+下面这些情况适合停下来重新考虑：
+
+- 计算只在启动时执行一次，运行期少做一次也已足够；编译期求值能省下的只是这一次。
+- 只有一两个类型需要特殊处理，直接写重载或普通函数，比引入类型特征与偏特化更清晰。
+- 团队不熟悉模板，错误信息的排查成本会超过性能收益。
+- 编译时间是瓶颈、增量构建频繁；大量模板实例化会拖慢每一次构建。
+- 失败来自运行期数据（文件、网络、输入），编译期无从判断。
+- 需要对外部使用者隐藏实现，而模板细节进入了公共头文件；接口稳定性和二进制兼容要另行评估。
+- 类型约束依赖需求中易变的部分，频繁的类型重构会让模板 API 变得难以维护。
+
+更稳妥的分界是：运行期能解决的不搬到编译期；公共接口优先 concepts 而不是 `enable_if` 技巧；把复杂类型运算封装在库内部并写清契约。
+
+::: tip 约束优先于技巧
+能用 concepts 表达的约束不要写成 `enable_if` 链；能用 `if constexpr` 处理的分支不要拆成多个重载。只有当需要兼容旧标准或实现底层类型特征时，SFINAE 才值得作为首选手段。
+:::
+
+## 小结
+
+- `constexpr` 函数和变量可以在编译期求值，但不是自动编译期执行；`static_assert`、常量表达式上下文和 `consteval` 才能强制。
+- `consteval` 是立即函数，每次调用都必须在常量求值中完成；`constinit` 只要求静态变量编译期初始化，变量仍可变。
+- type traits 在编译期询问与变换类型；`is_same_v`、`is_integral_v` 做判断，`enable_if_t`、`conditional_t`、`remove_reference_t` 做变换与选择。
+- `if constexpr` 在实例化时丢弃分支；SFINAE 在重载决议时移除候选；`void_t` 是 detection idiom 的基础，concepts 则把约束写进签名。
+- 递归模板可以计算阶乘、构建 `type_list` 并根据 `integer_sequence` 展开参数；复杂逻辑尽量用 `constexpr` 函数和标准库替代。
+- `std::apply` 展开 tuple，`std::invoke` 统一调用形式；`decltype` 与 `std::declval` 是许多模板类型计算的积木。
+- 元编程要付出编译时间、错误信息与可读性成本；业务逻辑、少量类型、资源受限或团队不熟悉的场景，直白代码往往更优。
+""""",
+                    Summary: "type traits 与条件编译、constexpr 函数与编译期求值、模板元编程基础、CRTP 与静态多态、策略式设计、concepts 替代 SFINAE 的写法。",
+                    Index: 17),
+                new(
+                    Id: "v9.cpp.18",
+                    Title: "性能优化与内存",
+                    BodyMd:
+"""""
+同一段矩阵求和代码，按行遍历耗时 8 毫秒，换成按列遍历变成 260 毫秒，编译选项完全相同。两条循环的指令数几乎一致，差别只在访问内存的顺序。性能问题大多如此：表面是“代码不够快”，根源却常落在数据布局、分配次数，以及编译器能否看到全局信息。优化的第一步不是改代码，而是拿到证据：热点在哪里，瓶颈是计算还是访存，改动能换来多少收益、又要付出多少可读性。
+
+## 先测量，再优化
+
+加 `inline`、手工展开循环、把局部变量换成 `register`，这些流传很广的技巧绝大多数已由编译器接管，凭直觉改往往让代码更慢也更难读。合理的顺序是：用真实数据跑真实负载，确认时间花在哪里，只对热点动手，其余地方保持清晰。
+
+`std::chrono::high_resolution_clock` 是最易用的计时工具，适合粗粒度比较。基准要满足几个条件：用 `-O2`（或 `-O3`）构建、关闭调试检查、预热几轮、重复多次取中位数，并确保结果被真正使用，否则编译器可以直接删掉整段计算。Google Benchmark 一类框架会处理这些细节，手写计时则要自己留意。
+
+```cpp title="bench.cpp"
+#include <chrono>
+#include <cstdint>
+#include <iostream>
+#include <vector>
+int main() {
+    constexpr int n = 20'000'000;
+    std::vector<std::uint32_t> data(n, 1);
+    auto t0 = std::chrono::high_resolution_clock::now();
+    std::uint64_t sum = 0;
+    for (int round = 0; round < 10; ++round) {
+        for (auto x : data) sum += x;
+    }
+    auto t1 = std::chrono::high_resolution_clock::now();
+    auto ms = std::chrono::duration<double, std::milli>(t1 - t0);
+    std::cout << "sum=" << sum << " time=" << ms.count() << "ms\n";
+}
+```
+
+拿到数字以后，需要知道时间具体花在哪个函数。`gprof` 需要 `-pg` 编译；`perf` 基于采样，适合看热点和调用栈；`valgrind --tool=callgrind` 统计指令数与调用关系，慢但稳定，适合比较两个版本的相对开销。三者回答的都是“慢在哪里”，值不值得改仍要靠收益判断。
+
+```bash title="profile.sh"
+g++ -O2 -g -pg bench.cpp -o bench && ./bench && gprof ./bench gmon.out
+perf record -g ./bench && perf report
+valgrind --tool=callgrind ./bench
+```
+
+编译选项直接决定基线。`-O2` 完成内联、寄存器分配等常规优化；`-O3` 在其上追加自动向量化、循环展开，通常更快，也可能因代码体积膨胀、寄存器压力上升而变慢。比较优化效果时必须固定其他条件。`-ffast-math` 会改变浮点语义，数值代码不要随手打开；`-march=native` 生成的指令可能无法在别的机器上运行。
+
+| 工具或选项 | 用途 | 备注 |
+| --- | --- | --- |
+| `perf record -g` | 采样热点函数与调用栈 | Linux 上最常用，读取内核符号可能需要权限 |
+| `gprof` | 插桩统计函数调用耗时 | 需要 `-pg` 编译，短程序误差较大 |
+| `valgrind --tool=callgrind` | 指令级调用图与分支统计 | 比原生慢数十倍，看相对值 |
+| `-O2` | 内联、寄存器分配等常规优化 | 性能基准的默认基线 |
+| `-O3` | 追加自动向量化、循环展开 | 代码体积变大，未必更快 |
+| `-DNDEBUG` | 关闭 `assert` | 发布构建的常见做法 |
+
+::: warn 基准测试的三个前提
+在 Debug 构建、没有预热、或拿合成数据测出来的数字没有比较价值。先固定 `-O2 -DNDEBUG`，用真实规模的数据，至少跑 5 次再看分布；优化前后使用同一台机器、同一组编译选项。
+:::
+
+## 缓存与内存层次
+
+CPU 按缓存行读写内存，典型大小 64 字节。连续访问时，取一行能顺带满足后面十几个元素的请求；随机访问时，每次都可能等到下一级缓存甚至主存。矩阵的例子正是如此：按行遍历时，内层循环拿到的元素在同一行里；按列遍历时，每一步都跨过一整行，缓存行取回来只用上一个元素。
+
+```cpp title="matrix.cpp"
+#include <chrono>
+#include <iostream>
+#include <vector>
+int main() {
+    constexpr int n = 2048;
+    std::vector<int> m(n * n, 1);
+    auto now = [] { return std::chrono::steady_clock::now(); };
+    auto ms = [](auto a, auto b) {
+        return std::chrono::duration<double, std::milli>(b - a).count();
+    };
+
+    long long row = 0, col = 0;
+    auto t0 = now();
+    for (int i = 0; i < n; ++i)
+        for (int j = 0; j < n; ++j)
+            row += m[i * n + j];
+    auto t1 = now();
+    for (int j = 0; j < n; ++j)
+        for (int i = 0; i < n; ++i)
+            col += m[i * n + j];
+    auto t2 = now();
+    std::cout << row << ' ' << col << '\n';
+    std::cout << ms(t0, t1) << "ms " << ms(t1, t2) << "ms\n";
+}
+```
+
+`std::vector` 把元素连续存放，天然适合预取器和缓存；`std::list` 的每个节点单独分配，遍历时不断追逐指针，节点较小时一条缓存行装不下几个。需要频繁遍历的集合，优先选择连续存储。面向数据设计（data-oriented design）把“一帧里处理所有实体的位置分量”作为组织单位，让同类数据挨在一起，是同一思路在架构层面的延伸。
+
+| 访问模式 | 典型开销 | 改进手段 |
+| --- | --- | --- |
+| 顺序读连续数组 | 一条缓存行服务多个元素 | 优先 `std::vector`、`std::array` |
+| 跨行大步长访问 | 几乎每一步都缓存缺失 | 交换循环顺序、分块（tiling） |
+| 链表遍历 | 指针追逐、预取器失效 | 改用连续容器存索引或扁平化节点 |
+| 随机查表 | 受整块缓存容量限制 | 缩小元素体积、按 key 排序后再处理 |
+
+## 伪共享与对齐
+
+多线程下，两个线程写各自独立的变量，只要它们落在同一条缓存行里，硬件的缓存一致性协议仍会把整行判为已修改，两个核心来回争夺这一行，性能可能比单线程还差。这种开销叫伪共享（false sharing）。解决办法是让每个线程的计数器占据独立缓存行：`alignas(64)` 提高对象的对齐，同时把它的大小补齐到 64 的倍数。
+
+```cpp title="false_sharing.cpp"
+#include <atomic>
+#include <chrono>
+#include <functional>
+#include <iostream>
+#include <thread>
+struct alignas(64) Counter {
+    std::atomic<int> value{0};
+};
+
+int main() {
+    Counter a, b;
+    auto work = [](std::atomic<int>& c) {
+        for (int i = 0; i < 10'000'000; ++i)
+            c.fetch_add(1, std::memory_order_relaxed);
+    };
+    auto t0 = std::chrono::steady_clock::now();
+    std::thread ta(work, std::ref(a.value));
+    std::thread tb(work, std::ref(b.value));
+    ta.join();
+    tb.join();
+    auto t1 = std::chrono::steady_clock::now();
+    double ms =
+        std::chrono::duration<double, std::milli>(t1 - t0).count();
+    std::cout << a.value << ' ' << b.value << ' ' << ms << '\n';
+}
+```
+
+去掉 `alignas(64)` 再运行一次：计数逻辑完全相同，两个 `std::atomic<int>` 紧挨着，耗时通常显著上升。多线程程序里计数器、队列的头尾指针、线程本地缓冲区最容易中招，可以用 `perf c2c` 定位，或者对比加填充前后的耗时。
+
+::: note 对齐不是万能
+`alignas(64)` 会放大对象体积，对只被单线程访问的数据没有必要。先确认缓存行争用存在，再为热点的共享状态加填充；把整个结构体都对齐到 64 字节，通常只是浪费内存。
+:::
+
+## 内存对齐与结构体布局
+
+每个类型都有对齐要求，`alignof(T)` 给出它，`sizeof(T)` 是补齐后的完整大小。编译器在成员之间插入填充，让每个成员落在自己的对齐边界上；成员顺序不同，填充量就不同。下面的结构体只交换了成员顺序，大小从 24 字节变成 16 字节。
+
+```cpp title="layout.cpp"
+#include <cstddef>
+#include <iostream>
+struct Bad {
+    char flag;
+    double value;
+    char tag;
+};
+
+struct Good {
+    double value;
+    char flag;
+    char tag;
+};
+
+int main() {
+    std::cout << sizeof(Bad) << ' ' << offsetof(Bad, value) << '\n';
+    std::cout << sizeof(Good) << ' ' << offsetof(Good, value) << '\n';
+}
+```
+
+输出第一列是 `sizeof`，第二列是 `offsetof`。`Bad` 在 `char` 之后插入 7 字节填充才能放 `double`，末尾再补齐到 8 的倍数，共 24 字节；`Good` 把 `double` 放前面，两个 `char` 共用同一段尾部填充，只需 16 字节。成员从大到小排列是最简单的优化。`offsetof` 只能用于标准布局类型；`alignof` 查询对齐，`alignas` 指定对齐，例如 `struct alignas(16) Vec4`。
+
+## 分配器与内存池
+
+每次 `new` 都要经过分配器，内部有查找、元数据、可能的加锁与空闲块合并，大对象还可能直接落到系统调用。单个开销不算大，但热路径上每次构造都分配一次，累计起来足以成为瓶颈；多线程并发分配还会争用同一把锁。C++17 的 `std::pmr` 把分配策略从容器类型里抽出来，让同一段代码在普通分配器和自定义资源上切换。
+
+```cpp title="pmr_arena.cpp"
+#include <iostream>
+#include <memory_resource>
+#include <vector>
+int main() {
+    std::pmr::monotonic_buffer_resource arena(1 << 20);
+    std::pmr::vector<int> v(&arena);
+    v.reserve(100'000);
+    for (int i = 0; i < 100'000; ++i) v.push_back(i);
+    std::cout << v.size() << ' ' << v.capacity() << '\n';
+}
+```
+
+`monotonic_buffer_resource` 从一块预分配内存里顺序切片，`deallocate` 是空操作，资源销毁时一次性归还。它适合生命周期一致的临时数据，比如一帧的顶点、一次请求的解析结果；释放单个对象没有意义。需要反复创建和销毁的固定大小对象，则可以用对象池：预分配槽位，`acquire` 取空闲槽位，`release` 归还，避免每次构造都触碰分配器。
+
+```cpp title="slot_pool.cpp"
+#include <iostream>
+#include <vector>
+struct Particle { double x = 0, y = 0; };
+
+int main() {
+    std::vector<Particle> storage(1024);   // 一次分配
+    std::vector<int> free_ids;
+    for (int i = 1023; i >= 0; --i) free_ids.push_back(i);
+    auto acquire = [&] {
+        int id = free_ids.back();
+        free_ids.pop_back();
+        return id;
+    };
+    auto release = [&](int id) { free_ids.push_back(id); };
+    int a = acquire();
+    storage[a] = Particle{1.0, 2.0};
+    std::cout << storage[a].x << '\n';
+    release(a);
+}
+```
+
+对象池把“分配”降级成下标操作，代价是所有权更简单、也更需要人工保证：归还后的槽位不得再使用，池本身的生命周期必须覆盖所有借出的对象。粒子系统、网络连接、任务对象这些数量有上界的场景常这样处理。如果对象构造函数有副作用，或者类型不可平凡复制，槽位池需要配合显式的构造与析构，不能只靠赋值。
+
+## 容量与复制成本
+
+`std::vector` 按几何级数扩容：容量不够时分配更大的块、搬移或复制现有元素、释放旧块。已知最终数量时，`reserve` 一次把容量要够，循环里的 push_back 就不会触发重分配；`shrink_to_fit` 只是请求收缩，标准不保证一定生效，而且会触发搬移，不适合放进热路径。
+
+```cpp title="reserve.cpp"
+#include <iostream>
+#include <vector>
+int main() {
+    std::vector<int> v;
+    v.reserve(1024);              // 一次分配到位
+    for (int i = 0; i < 1000; ++i) v.push_back(i);
+    std::cout << v.capacity() << '\n';
+    v.shrink_to_fit();            // 请求收缩，非强制
+    std::cout << v.capacity() << '\n';
+}
+```
+
+元素搬家时，如果移动构造声明了 `noexcept`，`std::vector` 可以放心使用移动；否则为了异常安全，它宁可复制。这是 `noexcept` 移动构造对性能的实际影响。返回值方面，返回局部对象时应让编译器自己选择 NRVO；`return std::move(x);` 反而禁止 NRVO，只能退化为移动。函数参数尽量用 `const T&`，确实要保留一份副本时再按值传入。
+
+```cpp title="rvo.cpp"
+#include <iostream>
+#include <string>
+#include <type_traits>
+struct Buffer {
+    std::string data;
+    Buffer() = default;
+    Buffer(Buffer&&) noexcept = default;
+    Buffer& operator=(Buffer&&) noexcept = default;
+};
+
+Buffer make_buffer() {
+    Buffer b;
+    b.data = "payload";
+    return b;                 // NRVO，或隐式 move
+}
+
+int main() {
+    static_assert(std::is_nothrow_move_constructible_v<Buffer>);
+    Buffer b = make_buffer();
+    std::cout << b.data.size() << '\n';
+}
+```
+
+## 字符串与视图
+
+`std::string` 对短字符串使用小字符串优化（SSO），把内容直接放在对象内部，不产生堆分配；libstdc++ 上通常 15 字节以内都走这条路。字符串内容较长、需要频繁传给只读函数时，`std::string_view` 只保存指针和长度，避免复制整段文本。
+
+```cpp title="string_view.cpp"
+#include <iostream>
+#include <string>
+#include <string_view>
+std::size_t count_char(std::string_view s, char c) {
+    std::size_t n = 0;
+    for (char ch : s) n += (ch == c);
+    return n;
+}
+
+int main() {
+    std::string s = "cdn";
+    std::string_view v = s;         // 不拷贝缓冲区
+    std::cout << s.capacity() << ' ';
+    std::cout << count_char(v, 'c') << '\n';
+}
+```
+
+视图不拥有内存，生命周期不得超过它指向的字符串；不能返回指向局部字符串的 `string_view`，也不能保存 `std::string` 临时对象产生的视图。拼接场景同样要少造临时对象：循环里把 `s = s + part` 换成 `s += part`，或先算出总长度 `reserve`，比反复分配快得多。
+
+## 内联、提示与检查
+
+`inline` 的现代含义主要是允许多个翻译单元定义同一个函数，从而能放在头文件里；是否真的内联由优化器决定。C++20 的 `[[likely]]`、`[[unlikely]]` 告诉编译器分支的常见走向，`[[nodiscard]]` 让忽略返回值的调用产生警告。它们都是提示，不能替代算法和布局上的改进。
+
+```cpp title="hints.cpp"
+#include <cstdint>
+[[nodiscard]] int read_port() { return 8080; }
+
+int classify(std::int64_t n) {
+    if (n < 0) [[unlikely]] {
+        return -1;
+    }
+    if (n == 0) [[likely]] {
+        return 0;
+    }
+    return 1;
+}
+
+int main() {
+    int port = read_port();
+    return port > 0 ? classify(0) : -1;
+}
+```
+
+需要缩小二进制体积时，一些项目会加 `-fno-exceptions -fno-rtti`，代价是无法使用异常，`dynamic_cast` 与 `typeid` 也受限，部分标准库组件不能再用；这类开关应在项目层面统一评估。
+
+很多看似性能的问题其实是正确性问题。越界写、悬垂读、未初始化值在优化构建里可能“变快”，因为编译器基于未定义行为不会发生的假设重排或删除了代码。修改性能代码前先用 sanitizer 跑一遍，再和基准一起确认结果。
+
+```bash title="sanitize.sh"
+g++ -std=c++23 -O1 -g -fsanitize=address,undefined \
+    -fno-omit-frame-pointer bench.cpp -o bench_asan
+./bench_asan
+```
+
+::: key 正确性先于速度
+编译器的优化建立在程序没有未定义行为的前提上。可疑的内存访问先交给 `-fsanitize=address,undefined` 检查，再谈性能；为了跑得更快而关闭检查、打开语义激进的选项，只会把错误藏得更深。
+:::
+
+## 常见性能问题对照表
+
+下表把常见现象、原因与手段放在一起。排查时先对照现象，再用采样确认，不要直接照搬手段。
+
+| 现象 | 常见原因 | 手段 |
+| --- | --- | --- |
+| 循环耗时随规模超线性增长 | 反复分配与扩容、嵌套查找 | `reserve`、换哈希容器、减少临时对象 |
+| 单线程快、多线程不加速 | 伪共享、锁竞争、内存带宽饱和 | `alignas(64)` 隔离、缩小临界区、检查带宽 |
+| 按行快、按列慢 | 缓存不友好、跨行步长大 | 调整循环顺序、分块、改为 SoA 布局 |
+| 传参或返回大对象开销高 | 拷贝、缺少移动、RVO 被 `std::move` 挡住 | `const&`、`noexcept` 移动、直接返回局部对象 |
+| 小函数调用成本异常高 | 未开优化、虚调用未内联 | 确认 `-O2`、热路径去虚化、模板或内联 |
+| 性能波动大且难以复现 | 分配与锁竞争、基准方法有误 | 固定环境、多轮取中位数、先看 profiler |
+| 只改了标志就出现诡异结果 | 未定义行为、`-ffast-math` 放大问题 | sanitizer、移除激进标志、检查边界 |
+
+## 小结
+
+- 先测量后优化，基准要固定构建选项与数据规模，再看 profiler 指出的热点。
+- 缓存友好度常常比指令数更重要：连续访问胜于随机访问，循环顺序决定访问模式。
+- 伪共享会让多线程写相邻变量明显变慢，用 `alignas(64)` 或填充把热数据隔开。
+- 结构体按对齐要求排列成员，大成员放前面通常可以减少填充；`sizeof`、`offsetof`、`alignas` 是布局分析的基本工具。
+- 热路径减少分配次数：已知规模用 `reserve`，生命周期一致的数据用 `std::pmr`，固定大小对象用对象池。
+- 移动构造尽量 `noexcept`，返回局部对象交给 NRVO，只读参数用 `const T&`，只读字符串参数用 `string_view`。
+- `inline`、`[[likely]]`、`[[nodiscard]]` 是提示而非保证，不能替代算法和布局层面的改进。
+- 怀疑性能问题时先用 sanitizer 排除未定义行为，删掉 `alignas` 或注释掉检查来“提速”前，要确认没有违反语言规则。
+""""",
+                    Summary: "性能测量与 profiling、缓存与局部性、内存对齐、分配器与内存池、内联与编译优化、移动与零拷贝、字符串与容器的性能陷阱。",
+                    Index: 18),
+                new(
+                    Id: "v9.cpp.19",
+                    Title: "工程实践与常见陷阱",
+                    BodyMd:
+"""""
+一份在 Debug 构建下测试全过的代码，加上 `-O2` 后开始偶尔算错，崩溃位置指向一行看起来完全正常的语句；换一台机器，问题又消失了。这类现象通常不是编译器背叛了代码，而是程序进入了未定义行为（undefined behavior，UB）：语言不规定结果，优化器便可以按“这件事不会发生”来改写。更难缠的是，大部分内存错误与性能异常也长在这份清单上，只是表现成了随机的慢或随机的快。
+
+## 未定义行为
+
+未定义行为不要求诊断，程序可以崩溃、算出错误结果，也可以在某个构建上完全正常。下面这些是最常遇到的类型，需要记住的是触发条件，而不是某个固定输出。
+
+- 越界访问：合法下标是 `[0, n)`；`operator[]` 不检查，写越界会破坏相邻内存。
+- 悬垂指针与引用：对象已销毁、容器已扩容或元素已删除，原指针或引用仍被使用。
+- 有符号整数溢出：`int` 溢出未定义，编译器可以据此删掉溢出检查；无符号溢出按模回绕，有定义。
+- 读未初始化变量：自动变量的值不确定，读取它是未定义行为，不是得到一个“随机数”。
+- 对同一对象多次无序修改：`i = i++ + ++i` 这类表达式仍是未定义行为；C++17 只明确了部分求值顺序。
+- 违反严格别名：用不兼容类型的指针访问对象，编译器可以假定两个指针不重叠；`char`、`unsigned char`、`std::byte` 是例外。
+- 其他：空指针解引用、用非虚析构的基类指针释放派生对象、`new[]` 与 `delete` 不配对，都属于 UB。
+
+```cpp title="ub.cpp"
+// ub.cpp
+#include <array>
+#include <cstdint>
+#include <iostream>
+
+int main() {
+    std::array<int, 3> a{1, 2, 3};
+    std::cout << a.at(1) << '\n';   // 反例：a[3] 越界
+    long long big = static_cast<long long>(INT32_MAX) + 1;
+    std::cout << big << '\n';       // 反例：int 溢出未定义
+    int count = 0;                  // 反例：未初始化即读取
+    ++count;
+    std::cout << count << '\n';
+}
+```
+
+::: danger 未定义行为没有“安全模式”
+`-O0` 下看似正常的代码，在 `-O2` 下可能因为 UB 被重排而崩溃；未初始化内存恰好是 0，也不代表程序正确。发现可疑的越界、悬垂或求值顺序问题，用 sanitizer 与静态分析确认，而不是换一台机器再试。
+:::
+
+## 迭代器失效与悬垂引用
+
+容器在修改时会移动或销毁元素，此前取得的迭代器、指针、引用可能指向已经不存在的对象。`vector` 的扩容会让全部元素搬家，之后再用旧迭代器就是 UB；`erase` 只保证返回值可用。
+
+```cpp title="iterators.cpp"
+// iterators.cpp
+#include <iostream>
+#include <vector>
+
+int main() {
+    std::vector<int> v{1, 2, 3, 4, 5};
+    for (auto it = v.begin(); it != v.end();) {
+        if (*it % 2 == 0) {
+            it = v.erase(it);   // 用返回的下一个有效迭代器
+        } else {
+            ++it;
+        }
+    }
+    for (int x : v) std::cout << x << ' ';
+    std::cout << '\n';
+}
+```
+
+| 容器 | 操作 | 失效范围 |
+| --- | --- | --- |
+| `std::vector` | 扩容（`push_back`、`insert`） | 所有迭代器、指针、引用 |
+| `std::vector` | `erase` | 被删位置及其后的迭代器、引用 |
+| `std::deque` | 两端插入 | 所有迭代器失效，引用仍然有效 |
+| `std::map`、`std::set` | 插入、删除 | 只有被删元素的迭代器失效 |
+| `std::unordered_map` | 插入引发 rehash | 所有迭代器失效，引用仍然有效 |
+| `std::list` | 插入、删除 | 只有被删元素的迭代器失效 |
+
+::: warn 清理不等于保留
+`v.erase(it)` 之后 `it` 及其后的迭代器失效；`push_back` 触发扩容会使所有迭代器失效。把引用或指针存进成员、回调、缓存之前，要假定下一次修改容器会让它失效；需要跨修改遍历时，优先用下标，或每次重新获取迭代器。
+:::
+
+悬垂引用还有一种更隐蔽的来源：函数返回局部变量的引用，或者把局部变量的引用捕获进 lambda、线程、回调，等到执行时那个变量已经离开作用域。异步任务按值捕获整数通常安全，但捕获 `this`、引用或局部容器的指针时，必须保证任务在对象销毁前结束。
+
+```cpp title="async_capture.cpp"
+// async_capture.cpp
+#include <future>
+#include <iostream>
+
+std::future<int> start(int value) {
+    // 反例：若写成 [&value]，返回后引用悬垂
+    return std::async(std::launch::async, [value] {
+        return value * 2;
+    });
+}
+
+int main() {
+    std::cout << start(21).get() << '\n';
+}
+```
+
+返回引用同理。函数返回局部变量的引用，编译可能只给警告；调用方拿到的是悬垂引用。要么返回按值，要么保证被引用的对象生命周期更长，例如静态对象或调用方持有的对象。
+
+## 值语义的陷阱
+
+对象切片发生在按值传递或赋值时：派生类对象被复制成基类对象，派生部分被丢弃，虚调用按基类分派。多态对象应以引用或指针传递；容器存多态对象时存 `std::unique_ptr<Base>`，不要存 `Base`。
+
+```cpp title="slicing.cpp"
+// slicing.cpp
+#include <iostream>
+
+struct Base {
+    virtual ~Base() = default;
+    virtual void name() const { std::cout << "Base\n"; }
+};
+
+struct Derived : Base {
+    void name() const override { std::cout << "Derived\n"; }
+};
+
+void show_by_value(Base b) { b.name(); }
+void show_by_ref(const Base& b) { b.name(); }
+
+int main() {
+    Derived d;
+    Base copy = d;      // 切片：只复制 Base 部分
+    copy.name();
+    show_by_value(d);   // Base
+    show_by_ref(d);     // Derived
+}
+```
+
+需要复制时，如果派生类型有资源，按值传参会同时丢失重写后的行为；`Base copy = d;` 也可能悄悄触发切片。把基类拷贝构造设为受保护或删除，可以帮助在编译期拦住这类误用。
+
+`operator[]` 不检查下标，越界是 UB；`at()` 检查并在越界时抛出 `std::out_of_range`。`std::map::operator[]` 的语义还多一层：键不存在时插入一个值初始化的元素。只读查询用 `find`、`contains`（C++20）或 `at`；需要“不存在才插入”时用 `try_emplace`，避免先默认构造再赋值。
+
+```cpp title="lookup.cpp"
+// lookup.cpp
+#include <iostream>
+#include <map>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+int main() {
+    std::vector<int> v{10, 20, 30};
+    std::cout << v[1] << ' ' << v.at(1) << '\n';
+    try {
+        std::cout << v.at(3) << '\n';
+    } catch (const std::out_of_range& e) {
+        std::cout << e.what() << '\n';
+    }
+    std::map<std::string, int> scores;
+    scores["alice"] = 90;
+    int a = scores["alice"];
+    int b = scores["bob"];     // 不存在就插入默认值 0
+    std::cout << a << ' ' << b << ' ' << scores.size() << '\n';
+}
+```
+
+所有 `unordered_*` 容器都不保证迭代顺序，插入、删除、rehash 都可能改变遍历次序；依赖顺序时改用有序容器或对键排序。
+
+`std::move` 本身不搬任何东西，它只是把表达式转成右值，让随后调用的移动构造或移动赋值有机会接管资源。移动后的对象仍然有效，但内容未指定，继续读取或拼接前要重新赋值；自移动赋值的结果同样未指定。需要表达“吃掉参数”的接口，按值接收再移动进成员更清晰。
+
+`const` 成员函数里的 `mutable` 成员可以修改，常见于缓存、惰性计算与互斥量。`mutable std::mutex mu_;` 是合理设计；但 `mutable` 计数器若没有同步就会产生数据竞争，`const` 只表达逻辑不变，不等于线程安全。
+
+## 裸指针、数组与所有权
+
+`delete` 之后指针仍然保存旧地址，立刻置为 `nullptr` 是防御习惯，能防止重复 `delete`，却不能防止解引用悬垂指针；`delete nullptr` 本身合法且无效果。`new[]` 只能用 `delete[]` 释放，`new` 只能用 `delete`，混用是 UB；元素有析构函数时，用 `delete` 释放数组会漏掉后面的析构。标准容器与智能指针优先于手写配对。
+
+```cpp title="delete_rules.cpp"
+// delete_rules.cpp
+#include <iostream>
+#include <memory>
+
+int main() {
+    auto arr = std::make_unique<int[]>(4);
+    arr[2] = 3;
+    std::cout << arr[2] << '\n';
+    int* p = new int(7);
+    delete p;
+    p = nullptr;       // 只防重复 delete，不防悬垂解引用
+    // delete p;       // 反例：double free
+    // 反例：new[] 分配却用 delete 释放
+}
+```
+
+数组作为函数形参会退化成指针：`void f(int a[10])` 里的 `a` 类型是 `int*`，`sizeof(a)` 得到指针大小而不是 40。需要长度时用 `std::array<int, 10>`、`std::span<int, 10>`，或者额外传入长度；C++20 的 `std::span` 能把指针和长度合成一个参数。
+
+`shared_ptr` 用控制块管理引用计数，两个对象互相持有对方的 `shared_ptr` 时计数永远不归零，形成循环引用。用 `weak_ptr` 打破其中一侧，需要访问时通过 `lock()` 临时提升为 `shared_ptr`；不涉及所有权的观察者一律用裸指针或引用，所有权用 `unique_ptr` 表达。
+
+## ODR、头文件与链接
+
+一个定义规则（ODR）要求类、模板、`inline` 函数、`inline` 变量在程序中的定义一致。把普通函数或非 `inline` 变量直接定义在头文件里，被两个源文件包含后，链接器会报重复定义；`static` 函数虽然能避开链接错误，却会让每个翻译单元各有一份副本与内部状态。
+
+```cpp title="widget.hpp"
+// widget.hpp
+#pragma once
+#include <string>
+
+inline int version() { return 3; }  // 头文件中定义函数需 inline
+inline int widget_count = 0;        // C++17：inline 变量
+struct Widget {
+    std::string name;
+};
+```
+
+```cpp title="use_widget.cpp"
+// use_widget.cpp
+#include "widget.hpp"
+#include <iostream>
+
+int main() {
+    Widget w{"demo"};
+    std::cout << w.name << ' ' << version() << '\n';
+    std::cout << widget_count << '\n';
+}
+```
+
+循环包含的头文件通常会给出“类型不完整”的报错。解决办法是用前置声明打断依赖，把必要定义放到源文件；include guard（`#ifndef` / `#define` / `#endif`）或 `#pragma once` 防止同一翻译单元重复展开。`#pragma once` 简洁且主流编译器支持，但不是标准；include guard 可移植，注意宏名唯一。
+
+::: tip 头文件的三条底线
+放声明不放非 `inline` 定义；用 `#pragma once` 或 include guard；依赖关系用前置声明和拆分头文件拆成有向无环图。跨文件共享的可修改变量优先收进函数，或用 `inline` 变量并说明初始化顺序。
+:::
+
+## 隐式转换与语法细节
+
+构造函数如果可以用一个实参调用，默认允许隐式转换；`explicit` 只对声明它的构造函数生效，能避免 `Meter m = 1.5` 这类意外构造，单参数构造函数通常应默认加 `explicit`。`nullptr` 是 `std::nullptr_t` 类型的空指针常量，能参与重载决策且不会与整数字面量混淆；`NULL` 通常是宏定义的 0，在重载 `f(int)` 与 `f(char*)` 时可能选错。
+
+```cpp title="explicit.cpp"
+// explicit.cpp
+#include <iostream>
+
+class Meter {
+public:
+    explicit Meter(double v) : value_(v) {}
+    double value() const { return value_; }
+private:
+    double value_;
+};
+
+int read(const int* p) { return p ? *p : -1; }
+
+int main() {
+    Meter m = static_cast<Meter>(1.5);
+    // Meter bad = 2.5;    // 错误：explicit 禁止隐式转换
+    int x = 7;
+    std::cout << m.value() << ' ' << read(&x) << ' ';
+    std::cout << read(nullptr) << '\n';
+}
+```
+
+`static` 局部变量的初始化在 C++11 起是线程安全的：多个线程首次同时调用，只有一个执行初始化，其他线程等待；初始化抛异常时，下次调用会重试。它常被用来实现线程安全的懒加载，比手写双重检查更简单。但静态对象的析构顺序跨翻译单元不确定，依赖其他全局对象时要小心。
+
+```cpp title="static_init.cpp"
+// static_init.cpp
+#include <future>
+#include <iostream>
+#include <vector>
+
+const std::vector<int>& table() {
+    static const std::vector<int> data = [] {
+        std::vector<int> v;
+        for (int i = 0; i < 100; ++i) v.push_back(i * i);
+        return v;
+    }();
+    return data;
+}
+int main() {
+    auto a = std::async(std::launch::async, [] { return table().size(); });
+    auto b = std::async(std::launch::async, [] { return table().back(); });
+    std::cout << a.get() << ' ' << b.get() << '\n';
+}
+```
+
+`char` 的符号性由实现决定，可能是 signed 也可能 unsigned，跨平台比较字节时用 `unsigned char` 或显式转换。整数除法向零截断，余数符号与被除数一致，`-7 / 2` 得 `-3`、`-7 % 2` 得 `-1`。浮点数不要用 `==` 比较，改用容差判断，例如 `std::abs(a - b) < 1e-9`；`-ffast-math` 会牺牲 NaN、Inf 与精度保证，数值代码不要打开。`switch` 忘记 `break` 会落入下一个分支，除非是故意贯穿，否则编译器会警告。输出换行优先 `'\n'`，`std::endl` 每次都会 flush，循环里用它会显著拖慢输出。
+
+```cpp title="details.cpp"
+// details.cpp
+#include <cmath>
+#include <iostream>
+#include <string>
+#include <unordered_map>
+
+int main() {
+    std::unordered_map<std::string, int> m{{"a", 1}, {"b", 2}};
+    for (const auto& [k, v] : m) std::cout << k << v << ' ';
+    std::cout << '\n';        // 迭代顺序不确定
+
+    char c = '\xff';
+    std::cout << static_cast<int>(c) << '\n';    // 符号性由实现定义
+
+    int neg = -7;
+    std::cout << neg / 2 << ' ' << neg % 2 << '\n';   // -3 -1
+
+    double sum = 0.1 + 0.2;
+    std::cout << (std::abs(sum - 0.3) < 1e-12) << '\n';
+
+    int x = 2;
+    switch (x) {
+    case 1: std::cout << "one\n"; break;
+    case 2: std::cout << "two\n"; break;
+    default: break;
+    }
+    std::cout << "line" << std::endl;    // endl 会 flush
+}
+```
+
+## 高频面试题
+
+| 问题 | 一句话答案 |
+| --- | --- |
+| C 与 C++ 的区别？ | C++ 在 C 基础上加入类、模板、异常、命名空间、引用、重载、RAII 与标准库；它不是 C 的超集。 |
+| 指针与引用有什么区别？ | 指针可为空、可改指向、可多级；引用必须绑定对象、绑定后不可换，通常更安全，但也能悬垂。 |
+| `new`、`delete` 与 `malloc`、`free` 有什么区别？ | `new` 分配并构造、`delete` 析构并释放；`malloc` 只分配裸内存，需要手动调用构造与析构。 |
+| 虚函数表是什么？ | 每个多态类一张表，表项是虚函数地址；对象里存指向表的指针，虚调用经表间接分派，多态基类需虚析构。 |
+| 空类的 `sizeof` 是多少？为什么？ | 通常为 1，保证不同对象有不同地址；空基类优化可让派生类不额外占空间。 |
+| 拷贝构造与移动构造有什么区别？ | 拷贝从已有对象复制资源，移动接管右值对象的资源；移动通常更便宜，应声明 `noexcept`。 |
+| `const` 有哪些用法？ | 修饰变量、指针与引用、成员函数、参数与返回值，核心是表达“不可修改”并用编译器检查。 |
+| `static` 有哪些用法？ | 函数内静态局部变量、文件或命名空间作用域的内部链接、类的静态成员；局部静态在 C++11 起线程安全初始化。 |
+| `inline` 有什么意义？ | 允许函数、变量在多个翻译单元定义并合并；也是给优化器的内联建议，但不是强制。 |
+| STL 容器底层是什么？ | `vector`、`array`、`deque` 为连续或分段连续数组，`list` 为双向链表，`map`、`set` 为红黑树，`unordered_*` 为哈希桶。 |
+| `shared_ptr` 为什么循环引用？ | 两个对象互相持有 `shared_ptr`，引用计数永远不归零；用 `weak_ptr` 打破其中一侧即可。 |
+| `noexcept` 有什么用？ | 声明函数不抛异常；让容器在扩容时放心移动、避免运行时开销，但若真的抛出会直接终止程序。 |
+| RVO 是什么？ | 返回值优化或拷贝消除，允许把返回的局部对象直接构造在调用方空间；C++17 起部分场景保证省略。 |
+| `std::move` 做了什么？ | 只是把表达式转为右值引用，本身不移动；真正的移动由随后调用的移动构造或移动赋值完成。 |
+
+::: key 回答面试题的顺序
+先给定义，再讲机制，最后说适用场景与例外。例如“`std::move` 是什么”，先答它是把表达式转换为右值引用的类型转换，再说明真正搬资源的是移动构造，最后补一句“移动后的对象有效但未指定，别继续依赖其值”。
+:::
+
+## 小结
+
+- 未定义行为没有可预测结果，编译器可以基于它不会发生来优化；越界、悬垂、有符号溢出、未初始化读取是高频来源。
+- 容器修改会让迭代器、指针、引用失效；遍历中删除用 `erase` 的返回值，跨修改不要保存指向元素的引用。
+- 返回局部变量的引用、把局部变量按引用捕获进异步任务，都会产生悬垂；异步数据按值捕获，或用 `shared_ptr` 管理生命周期。
+- 多态对象按引用或指针使用，避免对象切片；`operator[]` 不检查，`at()` 才抛异常，`map::operator[]` 会插入默认值。
+- `new[]` 配 `delete[]`，`new` 配 `delete`；`delete` 后置空只防重复释放，不防悬垂解引用；数组形参会退化为指针。
+- 头文件只放声明和 `inline` 定义；用 include guard 或 `#pragma once`，用前置声明打破循环依赖。
+- 单参数构造函数加 `explicit`，空指针用 `nullptr`；`char` 符号性、整数除模、浮点比较、`switch` 贯穿、`std::endl` 都是经常踩到的细节。
+- `std::move` 只是类型转换；移动后的对象有效但未指定。局部静态变量的初始化自 C++11 起线程安全。
+""""",
+                    Summary: "未定义行为、悬垂引用与迭代器失效、对象切片、ODR 违背、隐式转换与原始指针、内存泄漏与 double free、常见编译报错，以及高频面试题。",
+                    Index: 19),
+                new(
+                    Id: "v9.cpp.20",
+                    Title: "速查与总结",
+                    BodyMd:
+"""""
+这一章用来查漏补缺：类型与转换、容器选择、算法、智能指针、并发、标准版本对照、编译命令。写代码时能直接对照。
+
+## 类型与转换
+
+| 需求 | 写法 |
+| --- | --- |
+| 固定宽度整数 | `std::int32_t`、`std::int64_t` |
+| 无符号大小 | `std::size_t` |
+| 编译期常量 | `constexpr` |
+| 编译期断言 | `static_assert(cond, "msg")` |
+| 数值转换 | `static_cast<double>(i)` |
+| 安全向下转换 | `dynamic_cast<Derived*>(p)` |
+| 结构化绑定 | `auto [a, b] = pair;` |
+| 最大最小值 | `std::clamp`, `std::min`, `std::max` |
+
+```cpp title="常用类型别名"
+#include <cstdint>
+#include <string>
+
+using Id = std::int64_t;
+using Byte = std::uint8_t;
+using Name = std::string;
+
+constexpr int kMaxRetry = 3;
+```
+
+## 容器选择
+
+| 需求 | 容器 | 复杂度 |
+| --- | --- | --- |
+| 随机访问、尾部增删 | `std::vector` | 访问 O(1)，尾部 O(1) 均摊 |
+| 两端增删 | `std::deque` | 两端 O(1) |
+| 频繁中间插入删除 | `std::list` | 插入 O(1)，访问 O(n) |
+| 固定大小 | `std::array` | 栈上、零开销 |
+| 有序键值 | `std::map` | 查找 O(log n) |
+| 无序键值、O(1) 查找 | `std::unordered_map` | 平均 O(1) |
+| 有序唯一元素 | `std::set` | O(log n) |
+| 无序唯一元素 | `std::unordered_set` | 平均 O(1) |
+| 栈 / 队列 / 堆 | `std::stack` / `queue` / `priority_queue` | 适配器 |
+
+```cpp title="vector 的常用操作"
+#include <algorithm>
+#include <vector>
+
+std::vector<int> v;
+v.reserve(100);              // 预留容量，避免多次扩容
+v.push_back(1);
+v.emplace_back(2);           // 原地构造
+
+v.pop_back();
+v.erase(v.begin());          // O(n)
+v.clear();
+
+auto it = std::find(v.begin(), v.end(), 2);
+if (it != v.end()) v.erase(it);
+```
+
+::: tip 默认用 `vector`
+90% 的场景 `vector` 都是最优或接近最优。需要「按 key 查」才用 `unordered_map` / `map`；需要「频繁中间插入」才用 `list`，而且要先测。
+:::
+
+## 算法速查
+
+```cpp title="常用算法"
+#include <algorithm>
+#include <numeric>
+
+std::sort(v.begin(), v.end());
+std::stable_sort(v.begin(), v.end());
+std::reverse(v.begin(), v.end());
+
+auto it = std::lower_bound(v.begin(), v.end(), 5);
+bool found = std::binary_search(v.begin(), v.end(), 5);
+
+int total = std::accumulate(v.begin(), v.end(), 0);
+int count = std::count_if(v.begin(), v.end(),
+    [](int x) { return x > 3; });
+
+// erase-remove 删除满足条件的元素
+v.erase(std::remove_if(v.begin(), v.end(),
+    [](int x) { return x % 2 == 0; }), v.end());
+
+// 变换
+std::transform(v.begin(), v.end(), v.begin(),
+    [](int x) { return x * 2; });
+
+std::for_each(v.begin(), v.end(),
+    [](int x) { std::cout << x << ' '; });
+```
+
+| 分类 | 算法 |
+| --- | --- |
+| 排序 | `sort`、`stable_sort`、`partial_sort`、`nth_element` |
+| 查找 | `find`、`find_if`、`count`、`binary_search`、`lower_bound` |
+| 变换 | `transform`、`copy`、`copy_if`、`remove`、`unique` |
+| 判断 | `all_of`、`any_of`、`none_of` |
+| 数值 | `accumulate`、`reduce`、`iota`、`inner_product` |
+
+## 智能指针
+
+| 场景 | 用法 |
+| --- | --- |
+| 独占所有权 | `std::unique_ptr<T>` |
+| 可拷贝共享 | `std::shared_ptr<T>` |
+| 打破循环引用 | `std::weak_ptr<T>` |
+| 创建 | `std::make_unique<T>(...)` / `std::make_shared<T>(...)` |
+| 观察不拥有 | `T*` 或 `T&` |
+| 可选值 | `std::optional<T>` |
+
+```cpp title="智能指针速查"
+#include <memory>
+
+auto p = std::make_unique<int>(42);      // unique_ptr
+auto q = std::make_shared<int>(42);      // shared_ptr
+
+std::weak_ptr<int> w = q;                // 不增加引用计数
+if (auto sp = w.lock()) {
+    std::cout << *sp;
+}
+```
+
+::: warn `shared_ptr` 不要用来表示「唯一的拥有者」
+能用 `unique_ptr` 就用 `unique_ptr`，没有引用计数开销，也没有循环引用风险。只有真正需要共享所有权时才用 `shared_ptr`。
+:::
+
+## 并发
+
+| 原语 | 用途 |
+| --- | --- |
+| `std::thread` | 启动线程 |
+| `std::jthread` | 自动 join + 取消（C++20） |
+| `std::mutex` | 互斥锁 |
+| `std::lock_guard` | 作用域锁（简单） |
+| `std::unique_lock` | 可延迟加锁、配合条件变量 |
+| `std::scoped_lock` | 同时锁多个互斥量（防死锁） |
+| `std::condition_variable` | 线程等待条件 |
+| `std::atomic<T>` | 原子操作 |
+| `std::async` / `std::future` | 异步任务与结果 |
+
+```cpp title="线程 + 锁的最小写法"
+#include <iostream>
+#include <mutex>
+#include <thread>
+#include <vector>
+
+int main() {
+    int counter = 0;
+    std::mutex mtx;
+    std::vector<std::thread> ts;
+
+    for (int i = 0; i < 4; ++i) {
+        ts.emplace_back([&] {
+            std::lock_guard<std::mutex> lk(mtx);
+            ++counter;
+        });
+    }
+    for (auto& t : ts) t.join();
+    std::cout << counter << '\n';
+}
+```
+
+## 标准版本特性对照
+
+| 版本 | 关键特性 |
+| --- | --- |
+| C++11 | `auto`、lambda、移动语义、`unique_ptr`、`thread`、`nullptr` |
+| C++14 | 泛型 lambda、`make_unique`、变量模板 |
+| C++17 | 结构化绑定、`optional`、`string_view`、`filesystem`、`if constexpr` |
+| C++20 | concepts、ranges、`format`、`jthread`、`span`、`<=>` |
+| C++23 | `expected`、`print`、`views::zip`、`deducing this` |
+
+## 编译与构建
+
+```bash title="常用编译命令"
+g++ -std=c++23 -Wall -Wextra -O2 main.cpp -o demo
+g++ -std=c++23 -g -O0 main.cpp -o demo      # 调试
+g++ -std=c++23 -fsanitize=address,undefined main.cpp
+clang++ -std=c++23 -Wall -Wextra main.cpp
+```
+
+```cmake title="CMake 最小模板"
+cmake_minimum_required(VERSION 3.20)
+project(demo LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+add_executable(demo main.cpp)
+target_compile_options(demo PRIVATE -Wall -Wextra -O2)
+```
+
+## 错误与异常
+
+| 场景 | 做法 |
+| --- | --- |
+| 参数非法 | 抛 `std::invalid_argument` |
+| 越界访问 | `vector::at()` 抛 `std::out_of_range` |
+| 内存分配失败 | `std::bad_alloc` |
+| 可能无返回值 | `std::optional<T>` |
+| 错误码 | `std::error_code` |
+| 性能敏感路径 | 返回错误码或 `expected` |
+| 析构函数 | 不要抛异常（默认 `noexcept`） |
+| 异常安全 | 用 RAII 保证析构释放资源 |
+
+## 一页速记
+
+```text title="最容易忘的点"
+const 成员函数里改 mutable 成员    合法但要想清楚
+auto 丢失引用与顶层 const          只读遍历用 const auto&
+vector 扩容会使迭代器失效          reserve 或重建迭代器
+map::operator[] 会插入默认值       查找用 find/count
+std::endl 会 flush                 循环里用 '\n'
+按值传参大对象会拷贝                用 const&
+用户定义析构会抑制移动构造          要移动就显式 = default
+delete 后指针不置空                 悬垂指针；用 nullptr
+shared_ptr 互相引用造成泄漏         用 weak_ptr 或 unique_ptr
+move 后对象仍可访问但状态未知        不再依赖它的值
+int 比 size_t 触发符号警告          std::ssize()
+```
+
+::: key 判断一段 C++ 代码是否靠谱
+看三件事：**类型是否 const 正确**、**资源是否由 RAII 管理**、**是否存在未定义行为**。这三条能覆盖日常 80% 的问题，剩下的才是性能与设计。
+:::
+
+## 小结
+
+- 类型优先用固定宽度与 `constexpr`；转换用 `static_cast`，不要用 C 风格。
+- 容器默认 `vector`，按查找需求选 `unordered_map`/`map`，按插入模式选 `list`。
+- 算法配合 lambda 与 `erase-remove` 惯用法，覆盖大部分手写循环。
+- 智能指针按所有权选：独占 `unique_ptr`、共享 `shared_ptr`、观察用裸指针。
+- 并发记住「锁有作用域」（`lock_guard`）、「条件变量要配谓词」、「原子不等于线程安全」。
+- 标准从 C++11 到 C++23 演进，C++17 是日常基线，C++20 是最大跃迁。
+- 编译打开 `-Wall -Wextra`，调试用 `-g -O0`，查内存用 sanitizer。
+- 判断代码质量看三点：const 正确性、RAII、有没有 UB。
+""""",
+                    Summary: "一页纸速查：类型与转换、容器选择、算法速查、智能指针与 RAII、并发原语、标准版本特性对照、编译命令与 CMake 片段。",
+                    Index: 20),
+            ]),
+        new(
+            Id: "v9.spider",
+            Title: "Python 爬虫：请求、解析与工程化",
+            SortOrder: 15,
+            Levels:
+            [
+                new(
+                    Id: "v9.spider.01",
+                    Title: "认识爬虫",
+                    BodyMd:
+"""""
+爬虫本质上是「用程序代替人浏览网页」：发请求、拿响应、从里面取出想要的数据、存下来。听起来简单，但要稳定地跑在几万个页面上，会遇到编码、登录、反爬、并发、存储一堆问题。这一章先建立整体图景。
+
+## 爬虫在做什么
+
+```text title="一次完整的抓取"
+① 构造请求   URL + 方法 + 请求头 + Cookie + 参数
+② 发送请求   requests / httpx / 浏览器
+③ 拿到响应   状态码 + 响应头 + HTML / JSON
+④ 解析提取   选择器 / XPath / 正则 / JSON
+⑤ 清洗存储   字段归一 + 去重 + 入库
+⑥ 继续调度   翻页 / 详情页 / 下一批
+```
+
+```python title="最小可用爬虫"
+import requests
+
+resp = requests.get(
+    "https://example.com/products",
+    headers={"User-Agent": "Mozilla/5.0"},
+    timeout=10,
+)
+resp.raise_for_status()
+
+print(resp.status_code, len(resp.text))
+print(resp.text[:200])
+```
+
+::: tip 先跑通「一条」，再谈「一万条」
+初学者常犯的错是一上手就写并发框架。先用最朴素的方式把一条数据完整拿到手（请求、解析、入库），确认每一步都对，再考虑加速与规模化。
+:::
+
+## 技术栈全景
+
+| 环节 | 常用库 | 说明 |
+| --- | --- | --- |
+| 发请求 | `requests`、`httpx`、`aiohttp` | httpx 支持同步与异步 |
+| 动态渲染 | `playwright`、`selenium` | 需要执行 JS 时用 |
+| HTML 解析 | `beautifulsoup4`、`lxml`、`selectolax` | lxml 快，bs4 好写 |
+| 结构化提取 | XPath、正则、`jsonpath-ng` | 按数据形态选 |
+| 框架 | `scrapy` | 中大型项目的主力 |
+| 并发 | `concurrent.futures`、`asyncio` | IO 密集用异步 |
+| 存储 | `sqlite3`、`pymysql`、`pymongo`、`csv` | 按数据量与查询需求选 |
+| 代理 | 商业隧道代理、自建池 | 规模化时的必需品 |
+| 部署 | Docker、cron、systemd | 定时与常驻 |
+
+::: note 库不是越多越好
+大部分项目用 `requests` + `lxml` + `pymysql` 三个库就够了。`scrapy` 适合「几十个站点、长期维护、需要调度与去重」的场景，小脚本上框架反而更慢。
+:::
+
+## 爬虫与搜索引擎的区别
+
+搜索引擎也是爬虫，但它的目标与约束完全不同。
+
+| 维度 | 通用爬虫（搜索引擎） | 定向爬虫（业务） |
+| --- | --- | --- |
+| 目标 | 尽可能全 | 只要特定字段 |
+| 范围 | 全网 | 指定站点或页面 |
+| 频率 | 遵守 robots 与站点声明 | 同样要遵守 |
+| 存储 | 倒排索引 | 结构化表 |
+| 更新 | 周期性重抓 | 增量为主 |
+
+## 合规是第一条线
+
+这不是免责声明，而是决定项目能不能活下来的前提。
+
+```text title="动手前先确认四件事"
+① robots.txt   允许抓哪些路径
+② 服务条款     是否禁止自动化访问、禁止商业使用
+③ 数据性质     是否含个人信息、是否受著作权保护
+④ 访问强度     会不会影响对方正常服务
+```
+
+```python title="读 robots.txt 的礼貌做法"
+import urllib.robotparser
+
+rp = urllib.robotparser.RobotFileParser()
+rp.set_url("https://example.com/robots.txt")
+rp.read()
+
+url = "https://example.com/products/1"
+print(rp.can_fetch("MyBot/1.0", url))
+```
+
+| 红线 | 说明 |
+| --- | --- |
+| 绕过登录与付费墙 | 侵犯他人权益，可能违法 |
+| 采集个人信息 | 受《个人信息保护法》约束 |
+| 高频请求打垮对方 | 可能构成破坏计算机信息系统 |
+| 无视 robots 与条款 | 至少是违约，可能被追责 |
+
+::: danger 技术能做的事不等于能做的事
+爬虫领域的很多「技术问题」本质是法律与商业问题。遇到明确禁止自动化访问的站点，正确做法是找官方开放平台、申请接口、或直接放弃——而不是升级对抗手段。
+:::
+
+## 三个常见误解
+
+**「爬虫一定要用代理」** 不对。小规模、低频、目标站点宽容时，直连完全够用。代理是在「出口 IP 维度被限流」时才需要。
+
+**「能拿到 HTML 就能拿到数据」** 不一定。数据可能在接口里、在内嵌 JSON 里、要执行 JS 才渲染出来，甚至要登录态。判断数据在哪，比会用什么解析库更重要。
+
+**「并发越高越快」** 错。并发超过目标站点承受能力会触发限流甚至封禁，实际吞吐反而下降。稳定爬虫的关键是「限速 + 重试 + 断点」，不是把线程数拉满。
+
+## 学习路线
+
+```text title="按投入产出排序"
+第 1 周  HTTP、抓包、requests 基本用法
+第 2 周  HTML 解析、XPath、正则、JSON
+第 3 周  数据清洗、存储、去重、增量
+第 4 周  动态渲染、接口分析
+第 5 周  并发与异步
+第 6 周  Scrapy、分布式
+第 7 周  登录态、代理、反爬识别与合规
+长期     监控、部署、踩坑与速查
+```
+
+三条建议：
+
+1. **先学会看 Network 面板。** 90% 的「抓不到」都能在 Network 里找到答案：数据来自哪个请求、带了什么头、参数怎么算。
+2. **每写一个爬虫，先写一个「只抓一页」的脚本。** 确认字段、确认翻页逻辑、确认入库，再谈规模化。
+3. **把限速和重试当成标配。** 一个没有限速的爬虫，跑十分钟就会开始出错。
+
+## 小结
+
+- 爬虫的六个环节是：构造请求、发送、拿响应、解析、清洗存储、继续调度。
+- 大部分项目只需要 `requests` + `lxml` + 一个数据库驱动，框架不是必需品。
+- 定向爬虫与搜索引擎的目标不同，但都要遵守 robots 与服务条款。
+- 合规是项目的前提：绕过登录、采集个人信息、高频压垮对方都可能违法。
+- 代理、浏览器、逆向都是「按需」的手段，不是标配。
+- 「数据在哪里」比「用什么解析库」更重要，先看 Network 面板。
+- 并发不是越高越好，限速、重试、断点才是稳定性的来源。
+- 先跑通一条数据，再谈规模化。
+""""",
+                    Summary: "爬虫是什么、能做什么、技术栈全景（请求 / 解析 / 存储 / 调度）、与搜索引擎的关系、合规边界（robots、服务条款、法律），以及一条能走通的学习路线。",
+                    Index: 1),
+                new(
+                    Id: "v9.spider.02",
+                    Title: "环境、工具与调试",
+                    BodyMd:
+"""""
+写爬虫最常见的浪费不是「不会写代码」，而是「在错误的环境里调试」。依赖装混了、编码猜错了、请求头和浏览器不一致，每一个都能耗掉半天。这一章把环境和调试手段一次配好。
+
+## 虚拟环境与依赖
+
+```bash title="每个爬虫项目一个环境"
+mkdir my-spider && cd my-spider
+python -m venv .venv
+.venv\Scripts\activate        # Windows
+source .venv/bin/activate     # macOS / Linux
+
+pip install requests lxml beautifulsoup4
+pip freeze > requirements.txt
+```
+
+```text title="常用库分组"
+基础     requests  httpx  lxml  beautifulsoup4  selectolax
+动态     playwright  selenium
+框架     scrapy  scrapy-redis
+存储     pymysql  pymongo  sqlalchemy  redis
+工具     tenacity  python-dotenv  loguru  pydantic
+```
+
+| 场景 | 需要装什么 |
+| --- | --- |
+| 静态页 + 接口 | `requests` + `lxml` |
+| 需要执行 JS | `playwright` + `playwright install chromium` |
+| 中大型项目 | `scrapy` |
+| 异步高并发 | `httpx` 或 `aiohttp` |
+| 数据库 | 按目标库选驱动 |
+
+::: warn 别把依赖装进全局环境
+系统 Python 的 `site-packages` 一旦被污染，很难还原。项目一律用虚拟环境；用 `uv` 的话 `uv add` 会自动管理。
+:::
+
+## DevTools：爬虫的第一工具
+
+打开浏览器按 F12，Network 面板就是答案所在。
+
+| 面板 | 爬虫里用来干什么 |
+| --- | --- |
+| Network | 找真实接口、看请求头、看响应、复制 cURL |
+| Elements | 确认选择器能不能命中、看 DOM 结构 |
+| Console | 试选择器（`document.querySelectorAll`）、跑 JS |
+| Sources | 断点跟加密参数、看压缩代码 |
+| Application | 看 Cookie、localStorage、sessionStorage |
+
+```javascript title="在 Console 里验证选择器"
+// 先确认选择器能选中，再写进 Python
+document.querySelectorAll("li.product").length;
+
+// 取第一条的文本，确认取到的是想要的字段
+document.querySelector("li.product .title").textContent;
+
+// 看页面上有没有内嵌的初始化数据
+Object.keys(window).filter((k) => k.startsWith("__"));
+```
+
+::: tip 选择器先在浏览器里验，再写进代码
+`document.querySelectorAll("...")` 与 BeautifulSoup 的 `select("...")` 语法基本一致。在 Console 里返回 0 个元素，说明选择器本身就错了，不用去 Python 里排查。
+:::
+
+## 复制为 cURL
+
+Network 面板里右键某个请求 → Copy → Copy as cURL，能拿到完整的请求（URL、方法、头、Cookie、body）。
+
+```bash title="cURL 转成 Python"
+# 方式一：用在线工具或编辑器插件转换
+# 方式二：手动照着抄——更可靠，也更理解每一行
+```
+
+```python title="照着 cURL 抄成 requests"
+import requests
+
+headers = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+    "Accept": "application/json, text/plain, */*",
+    "Referer": "https://example.com/list",
+    "X-Requested-With": "XMLHttpRequest",
+}
+cookies = {"sessionid": "abc123"}
+
+resp = requests.get(
+    "https://example.com/api/list",
+    params={"page": 1, "size": 20},
+    headers=headers,
+    cookies=cookies,
+    timeout=10,
+)
+print(resp.status_code, resp.headers.get("content-type"))
+print(resp.text[:300])
+```
+
+::: note 抄请求头要抄全
+少了 `Referer` 被拒、少了 `Accept` 返回不同格式、少了 `X-Requested-With` 拿不到 JSON——这类问题都是「浏览器能拿到、脚本拿不到」的典型原因。先用完整头跑通，再逐个删减找出真正必需的那几个。
+:::
+
+## 日志：别用 print
+
+```python title="logging 基础配置"
+import logging
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(message)s",
+    datefmt="%H:%M:%S",
+)
+log = logging.getLogger("spider")
+
+log.info("start %s", "https://example.com")
+log.warning("retry %d/%d", 2, 3)
+```
+
+```python title="带请求上下文的结构化日志"
+import logging
+import time
+
+log = logging.getLogger("spider")
+
+
+def fetch(session, url):
+    start = time.perf_counter()
+    resp = session.get(url, timeout=10)
+    cost = (time.perf_counter() - start) * 1000
+    log.info(
+        "GET %s -> %s %.0fms %dB",
+        url,
+        resp.status_code,
+        cost,
+        len(resp.content),
+    )
+    return resp
+```
+
+| 级别 | 用途 |
+| --- | --- |
+| `DEBUG` | 完整 URL、请求头、响应片段 |
+| `INFO` | 每页进度、条数、耗时 |
+| `WARNING` | 重试、空结果、字段缺失 |
+| `ERROR` | 请求失败、入库失败 |
+
+## 断点与交互式调试
+
+```bash title="三种调试手段"
+# 1. 内置断点（Python 3.7+）
+python -m pdb spider.py
+
+# 2. 代码里打断点
+#    breakpoint()
+
+# 3. IPython 增强（更友好）
+pip install ipdb
+#    import ipdb; ipdb.set_trace()
+```
+
+```python title="在断点处检查响应"
+resp = session.get(url)
+breakpoint()
+# 进去之后可以：
+#   resp.status_code
+#   resp.headers
+#   resp.text[:500]
+#   resp.encoding
+```
+
+::: tip 保存失败的响应，比反复重跑有用
+抓取失败时把 `resp.text` 存成文件（`debug_500.html`），离线慢慢分析。反复请求同一页既慢又可能加重对方负担。
+:::
+
+## 编码问题排查
+
+乱码是爬虫最高频的问题之一，原因通常只有三种。
+
+```python title="按顺序排查"
+import requests
+
+resp = requests.get(url)
+
+# 1. 看服务器声明的编码
+print(resp.encoding)                  # 可能来自响应头
+print(resp.apparent_encoding)         # chardet 猜测
+
+# 2. 看响应头里到底写了什么
+print(resp.headers.get("content-type"))
+
+# 3. 手动指定后解码
+resp.encoding = "utf-8"
+text = resp.text
+
+# 或者完全绕开 requests 的猜测
+text = resp.content.decode("utf-8", errors="replace")
+```
+
+| 现象 | 原因 | 修法 |
+| --- | --- | --- |
+| 中文变 `锟斤拷` | 用 GBK 解了 UTF-8 | 改 `resp.encoding` |
+| 中文变 `â€œ` | UTF-8 被当 latin-1 | `resp.content.decode("utf-8")` |
+| 部分字符是问号 | `errors="replace"` 掩盖了问题 | 先确认真实编码 |
+| 写进 CSV 用 Excel 打开乱码 | 缺 BOM | 用 `utf-8-sig` |
+
+::: danger 不要用 `errors="ignore"` 掩盖问题
+`errors="ignore"` 会静默丢掉无法解码的字节，数据看起来正常但字段可能已经残缺。宁可先报错，定位到真实编码。
+:::
+
+## 常见报错对照
+
+| 报错 | 原因 | 修法 |
+| --- | --- | --- |
+| `SSLError` | 证书问题 | 更新 certifi，不要随便关校验 |
+| `ProxyError` | 代理不可用 | 换代理或直连 |
+| `ConnectionResetError` | 被对方断开 | 降速、换 UA、加延时 |
+| `Timeout` | 网络或对方慢 | 加 `timeout` 并重试 |
+| `403 Forbidden` | 头不全或被拦 | 补 `Referer`、`User-Agent` |
+| `JSONDecodeError` | 返回的不是 JSON | 打印 `resp.text` 看真实内容 |
+| `UnicodeDecodeError` | 编码判断错 | 见上一节 |
+
+::: warn `verify=False` 不是万能解
+关掉证书校验会让请求暴露在中间人攻击下，也可能掩盖真正的证书配置问题。只有明确知道对方证书有问题、且在内网环境时才考虑。
+:::
+
+## 小结
+
+- 每个爬虫项目一个虚拟环境，依赖写进 `requirements.txt`。
+- DevTools 的 Network 面板是找接口、看请求头的第一工具。
+- 选择器先在 Console 里验证，能选中再写进 Python。
+- 从 cURL 抄请求时先抄全，再逐个删减找出必需的头。
+- 用 `logging` 而不是 `print`，记录 URL、状态码、耗时、字节数。
+- 抓取失败时把响应存成文件，比反复重跑更省时间。
+- 乱码先查 `resp.encoding` 与 `content-type`，必要时用 `content.decode()` 手动指定。
+- `errors="ignore"` 和 `verify=False` 都会掩盖真实问题，尽量不用。
+""""",
+                    Summary: "虚拟环境与依赖管理、requests 与解析库安装、浏览器 DevTools 抓包、curl 转代码、日志与断点调试、常见报错排查。",
+                    Index: 2),
+                new(
+                    Id: "v9.spider.03",
+                    Title: "HTTP 协议与抓包基础",
+                    BodyMd:
+"""""
+爬虫的绝大部分「玄学问题」都能在 HTTP 层找到解释：为什么带了这个头就能过、为什么 Cookie 一过期就 302、为什么响应体是乱码。这一章把抓取真正依赖的协议细节讲清楚。
+
+## 一次请求的完整结构
+
+```text title="请求报文"
+GET /products?page=2 HTTP/1.1
+Host: example.com
+User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+Accept: text/html,application/xhtml+xml
+Accept-Encoding: gzip, deflate, br
+Accept-Language: zh-CN,zh;q=0.9
+Referer: https://example.com/list
+Cookie: sessionid=abc123
+
+（GET 请求通常没有请求体）
+```
+
+```text title="响应报文"
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Content-Encoding: gzip
+Content-Length: 12345
+Set-Cookie: sessionid=xyz789; Path=/; HttpOnly
+Cache-Control: no-cache
+
+<!doctype html>
+<html>...
+```
+
+```python title="用 Python 看这两段"
+import requests
+
+resp = requests.get("https://example.com/products", timeout=10)
+
+print(resp.request.method, resp.request.url)
+print(dict(resp.request.headers))
+print("---")
+print(resp.status_code)
+print(dict(resp.headers))
+print(len(resp.content), "bytes")
+```
+
+::: tip 打印 `resp.request` 能看到真实发出去的请求
+requests 会把最终请求（含重定向后的地址、实际使用的头）挂在 `resp.request` 上。怀疑「参数没带上」「头没生效」时先看这里。
+:::
+
+## 方法语义
+
+| 方法 | 语义 | 幂等 | 爬虫里的用途 |
+| --- | --- | --- | --- |
+| `GET` | 获取资源 | 是 | 抓列表、详情、接口 |
+| `POST` | 提交数据 | 否 | 表单提交、搜索、登录 |
+| `PUT` / `PATCH` | 更新资源 | 是 / 否 | 少见，一般不用 |
+| `DELETE` | 删除资源 | 是 | 不用 |
+| `HEAD` | 只要响应头 | 是 | 探测文件大小、是否存在 |
+| `OPTIONS` | 查支持的方法 | 是 | CORS 预检，爬虫少见 |
+
+```python title="GET 与 POST 的典型写法"
+# 查询参数拼在 URL 上
+requests.get(url, params={"q": "python", "page": 1})
+
+# 表单提交（application/x-www-form-urlencoded）
+requests.post(url, data={"username": "a", "password": "b"})
+
+# JSON 提交（application/json）
+requests.post(url, json={"ids": [1, 2, 3]})
+```
+
+::: warn 爬虫里别用 POST 去「获取」数据
+有些站点用 POST 做查询接口，这是它们的自由。但从爬虫角度，POST 通常意味着「会改变状态」，重试时要格外小心——重复提交可能产生重复订单或触发风控。
+:::
+
+## 状态码
+
+| 状态码 | 含义 | 爬虫该怎么做 |
+| --- | --- | --- |
+| `200` | 成功 | 正常解析 |
+| `204` | 成功但无内容 | 通常不是数据页 |
+| `301` / `302` | 重定向 | requests 默认跟随，注意登录跳转 |
+| `304` | 未修改 | 配合缓存，可跳过 |
+| `400` | 参数错 | 检查参数与编码 |
+| `401` | 未认证 | 补 token / 重新登录 |
+| `403` | 被拒绝 | 补头、降速、检查是否被封 |
+| `404` | 不存在 | 记下来跳过 |
+| `429` | 请求过多 | **必须降速并退避** |
+| `500` / `502` / `503` | 服务端问题 | 退避重试 |
+| `520`–`527` | CDN 层错误 | 换时间或降速 |
+
+```python title="按状态码分流处理"
+import time
+import requests
+
+def fetch(session, url, retries=3):
+    for i in range(retries):
+        resp = session.get(url, timeout=10)
+
+        if resp.status_code == 200:
+            return resp
+
+        if resp.status_code in (429, 500, 502, 503):
+            wait = 2 ** i
+            print(f"{resp.status_code} 退避 {wait}s")
+            time.sleep(wait)
+            continue
+
+        if resp.status_code in (401, 403):
+            print("需要重新登录或被拦")
+            return None
+
+        if resp.status_code == 404:
+            return None
+
+    return None
+```
+
+::: danger 403 不一定是你被封了
+403 最常见的三个原因：缺 `User-Agent`、缺 `Referer`、Cookie 失效。先补齐请求头再判断是不是被封——很多人一遇到 403 就上代理，其实是头没带对。
+:::
+
+## 请求头：哪些必须带
+
+```python title="一份接近浏览器的请求头"
+headers = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) "
+        "Chrome/122.0.0.0 Safari/537.36"
+    ),
+    "Accept": "text/html,application/xhtml+xml,*/*;q=0.8",
+    "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
+    "Accept-Encoding": "gzip, deflate, br",
+    "Referer": "https://example.com/",
+    "Connection": "keep-alive",
+}
+```
+
+| 头 | 作用 | 缺了会怎样 |
+| --- | --- | --- |
+| `User-Agent` | 标识客户端 | 默认 `python-requests/x` 极易被拦 |
+| `Accept` | 期望的响应类型 | 可能返回不同格式 |
+| `Accept-Language` | 语言偏好 | 返回英文或地区不符的内容 |
+| `Accept-Encoding` | 支持的压缩 | 少了浪费带宽，多了可能解不开 |
+| `Referer` | 来源页 | 防盗链站点直接 403 |
+| `Cookie` | 会话凭证 | 需要登录的页面跳转 |
+| `X-Requested-With` | 标记 AJAX | 部分接口要求 |
+| `Authorization` | Bearer token | 401 |
+
+::: note `Accept-Encoding: br` 需要额外库
+requests 内置支持 gzip 与 deflate，Brotli（`br`）需要装 `brotli` 或 `brotlicffi`。不装却声明支持 `br`，会拿到解不开的二进制。
+:::
+
+## Cookie 与 Session
+
+```python title="手动管理 Cookie"
+session = requests.Session()
+session.cookies.set("sessionid", "abc123", domain="example.com")
+resp = session.get(url)
+```
+
+```python title="从响应里拿 Cookie"
+resp = requests.post(login_url, data=payload)
+print(resp.cookies.get_dict())
+print(session.cookies.get_dict())
+```
+
+```python title="把浏览器里的 Cookie 搬过来"
+cookie_str = "a=1; b=2; sessionid=abc123"
+cookies = dict(
+    item.strip().split("=", 1)
+    for item in cookie_str.split(";")
+    if "=" in item
+)
+session.cookies.update(cookies)
+```
+
+| 属性 | 含义 |
+| --- | --- |
+| `Domain` | 生效域名 |
+| `Path` | 生效路径 |
+| `Expires` / `Max-Age` | 过期时间，会话 Cookie 关浏览器失效 |
+| `Secure` | 只走 HTTPS |
+| `HttpOnly` | JS 读不到，防 XSS 窃取 |
+| `SameSite` | 跨站是否携带 |
+
+::: tip `Session` 自动处理 Cookie 与连接复用
+`requests.Session()` 会保持 Cookie、复用 TCP 连接（keep-alive）。连续抓同一站点时，用 Session 比每次 `requests.get` 快很多，也更像真实用户。
+:::
+
+## 编码与压缩
+
+```python title="三种拿文本的方式"
+# 1. 让 requests 猜（可能猜错）
+text = resp.text
+
+# 2. 手动指定
+resp.encoding = "utf-8"
+text = resp.text
+
+# 3. 完全绕开，自己解码
+text = resp.content.decode("utf-8", errors="replace")
+```
+
+```python title="处理 gzip / br 的正确姿势"
+# requests 会自动解压 gzip / deflate
+# 声明了 br 但没装 brotli 时，要么装库，要么别声明
+headers = {"Accept-Encoding": "gzip, deflate"}
+```
+
+| 编码 | 常见场景 |
+| --- | --- |
+| `utf-8` | 绝大多数现代站点 |
+| `gbk` / `gb2312` | 部分老站点、政府网站 |
+| `iso-8859-1` | 服务器没声明时的默认猜测 |
+
+::: warn `content-type` 里的 charset 经常是错的
+有些服务器无论实际编码是什么都写 `charset=utf-8`。判断方法是：先按 `utf-8` 解，出现大量替换字符就试 `gbk`，或者用 `chardet` / `charset-normalizer` 探测。
+:::
+
+## HTTPS 与证书
+
+```python title="证书相关"
+# 正常请求（推荐）
+requests.get(url, timeout=10)
+
+# 指定 CA 证书
+requests.get(url, verify="/path/to/ca.pem")
+
+# 关闭校验（仅限明确知道原因时）
+requests.get(url, verify=False)
+```
+
+::: danger `verify=False` 会关掉中间人防护
+关掉校验意味着无法确认对方是不是真站点。只有在「内网自签证书且无法配置 CA」这类场景才用，并且要在代码里写清原因。
+:::
+
+## HTTP/2 与 HTTP/3
+
+| 版本 | 特点 | 爬虫影响 |
+| --- | --- | --- |
+| HTTP/1.1 | 文本协议，一问一答 | requests 默认 |
+| HTTP/2 | 二进制、多路复用、头部压缩 | 部分站点要求；`httpx` 支持 |
+| HTTP/3 | 基于 QUIC/UDP | 少数站点，`aioquic` 等 |
+
+```python title="用 httpx 走 HTTP/2"
+import httpx
+
+with httpx.Client(http2=True, timeout=10) as client:
+    resp = client.get("https://example.com")
+    print(resp.http_version)      # "HTTP/2"
+```
+
+::: note HTTP/2 通常是加分项
+大部分站点 HTTP/1.1 也能抓。只有当站点明确要求、或者你需要更强的并发复用（多路复用）时，才需要考虑 HTTP/2。
+:::
+
+## 小结
+
+- 请求由方法、URL、请求头、可选请求体组成；响应由状态码、响应头、响应体组成。
+- `GET` 用于取数据，`POST` 用于提交；重试 POST 要格外小心。
+- `429` 必须退避，`403` 先补请求头再怀疑被封。
+- `User-Agent`、`Accept`、`Referer` 是最常导致「浏览器能开、脚本拿不到」的三个头。
+- `Session` 自动处理 Cookie 与连接复用，连续抓取应优先使用。
+- 乱码先看 `content-type` 与 `resp.encoding`，必要时用 `content.decode()` 手动指定。
+- `Accept-Encoding` 声明了 `br` 就要装 `brotli`。
+- `verify=False` 会关掉证书校验，除非明确知道原因，否则不要用。
+""""",
+                    Summary: "请求与响应结构、方法语义、状态码、请求头与响应头、Cookie 与 Session、编码与压缩、HTTPS 与 TLS、HTTP/2 与 HTTP/3 的差异。",
+                    Index: 3),
+                new(
+                    Id: "v9.spider.04",
+                    Title: "requests 精讲",
+                    BodyMd:
+"""""
+`requests` 是 Python 爬虫使用率最高的库，API 简单到几乎不用学；但真正决定爬虫稳不稳的，是超时、重试、会话复用、流式下载这些「不那么显眼」的参数。这一章把它们讲透。
+
+## 基本用法
+
+```python title="GET 与参数"
+import requests
+
+resp = requests.get(
+    "https://example.com/api/products",
+    params={"page": 1, "size": 20, "q": "耳机"},
+    headers={"User-Agent": "Mozilla/5.0"},
+    timeout=10,
+)
+
+print(resp.status_code)
+print(resp.url)                       # 编码后的真实 URL
+print(resp.headers["content-type"])
+data = resp.json()
+```
+
+| 参数 | 作用 |
+| --- | --- |
+| `params` | 拼到 URL 上的查询参数 |
+| `headers` | 请求头字典 |
+| `cookies` | Cookie 字典 |
+| `timeout` | 超时（秒，或 `(连接, 读取)` 元组） |
+| `proxies` | 代理字典 |
+| `verify` | 是否校验证书 |
+| `allow_redirects` | 是否跟随重定向 |
+| `stream` | 是否流式读取响应体 |
+
+::: warn `timeout` 一定要写
+不写 `timeout` 时，请求可能无限等待，整个爬虫卡死。这是新手最常见的「程序跑着跑着不动了」的原因。
+:::
+
+## POST：表单与 JSON
+
+```python title="三种提交方式"
+# 1. 表单（application/x-www-form-urlencoded）
+requests.post(url, data={"user": "a", "pass": "b"})
+
+# 2. JSON（application/json）
+requests.post(url, json={"ids": [1, 2, 3]})
+
+# 3. multipart（文件上传）
+with open("a.png", "rb") as f:
+    requests.post(url, files={"file": ("a.png", f, "image/png")})
+```
+
+| 写法 | 发出的 Content-Type |
+| --- | --- |
+| `data=dict` | `application/x-www-form-urlencoded` |
+| `data=str` | 你自己指定的头 |
+| `json=dict` | `application/json` |
+| `files=` | `multipart/form-data` |
+
+::: note `data` 与 `json` 不能混用
+同时传 `data` 和 `json` 时，`json` 会被忽略或行为不确定。按接口要求选一个。
+:::
+
+## 会话复用
+
+```python title="Session 的三个好处"
+import requests
+
+session = requests.Session()
+session.headers.update({
+    "User-Agent": "Mozilla/5.0",
+    "Accept-Language": "zh-CN,zh;q=0.9",
+})
+
+for page in range(1, 6):
+    resp = session.get(f"https://example.com/list?page={page}", timeout=10)
+    print(page, resp.status_code)
+```
+
+| 好处 | 说明 |
+| --- | --- |
+| Cookie 保持 | 登录后所有请求自动带 Cookie |
+| 连接复用 | 省掉重复的 TCP + TLS 握手 |
+| 统一配置 | 头、代理、超时只设一次 |
+
+::: tip 一个站点一个 Session
+不同站点的 Cookie 与头不要混在同一个 Session 里，容易串味。同时抓多个站点时，为每个站点建一个 Session。
+:::
+
+## 超时与重试
+
+```python title="timeout 的两种写法"
+# 单一超时：连接与读取共用
+requests.get(url, timeout=10)
+
+# 分别设置：连接 3 秒，读取 10 秒
+requests.get(url, timeout=(3, 10))
+```
+
+```python title="用 urllib3 内置重试"
+import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+
+session = requests.Session()
+retry = Retry(
+    total=3,
+    backoff_factor=0.5,
+    status_forcelist=[429, 500, 502, 503, 504],
+    allowed_methods=["GET", "HEAD"],
+)
+adapter = HTTPAdapter(max_retries=retry)
+session.mount("https://", adapter)
+session.mount("http://", adapter)
+```
+
+```python title="用 tenacity 做更灵活的重试"
+from tenacity import (
+    retry, stop_after_attempt, wait_exponential,
+    retry_if_exception_type, retry_if_result,
+)
+import requests
+
+
+@retry(
+    retry=retry_if_exception_type(requests.RequestException),
+    stop=stop_after_attempt(3),
+    wait=wait_exponential(multiplier=1, min=1, max=10),
+    reraise=True,
+)
+def get_page(url):
+    resp = requests.get(url, timeout=10)
+    if resp.status_code >= 500:
+        raise requests.HTTPError(f"{resp.status_code}")
+    return resp
+```
+
+| 方案 | 适合 |
+| --- | --- |
+| `urllib3` 的 `Retry` | 挂在 Session 上，全局生效 |
+| `tenacity` | 逻辑复杂、需要自定义判断 |
+| 手写 `for` 循环 | 简单场景，最容易看懂 |
+
+::: danger 只对「可重试的错误」重试
+网络抖动、超时、`5xx`、`429` 值得重试；`400`、`401`、`403`、`404` 重试没有意义，只会浪费时间和加重对方负担。`POST` 默认不要自动重试，除非接口幂等。
+:::
+
+## 代理
+
+```python title="三种代理写法"
+# 1. 单请求
+requests.get(url, proxies={
+    "http": "http://127.0.0.1:7890",
+    "https": "http://127.0.0.1:7890",
+})
+
+# 2. Session 级
+session.proxies.update({"https": "http://user:pass@host:port"})
+
+# 3. SOCKS5（需要装 requests[socks]）
+requests.get(url, proxies={
+    "http": "socks5://127.0.0.1:1080",
+    "https": "socks5://127.0.0.1:1080",
+})
+```
+
+::: note 只设 `https` 就够了吗
+`proxies` 里的 `http` 与 `https` 是按「目标 URL 的协议」区分的，不是按代理本身的协议。抓 HTTPS 站点必须配 `https` 这一项。
+:::
+
+## 文件下载
+
+```python title="小文件直接写"
+resp = requests.get(url, timeout=30)
+with open("a.jpg", "wb") as f:
+    f.write(resp.content)
+```
+
+```python title="大文件流式下载"
+with requests.get(url, stream=True, timeout=60) as resp:
+    resp.raise_for_status()
+    with open("big.zip", "wb") as f:
+        for chunk in resp.iter_content(chunk_size=8192):
+            if chunk:
+                f.write(chunk)
+```
+
+```python title="带进度与断点续传"
+import os
+
+def download(url, path):
+    headers = {}
+    if os.path.exists(path):
+        headers["Range"] = f"bytes={os.path.getsize(path)}-"
+
+    with requests.get(url, headers=headers, stream=True,
+                      timeout=60) as resp:
+        mode = "ab" if resp.status_code == 206 else "wb"
+        total = int(resp.headers.get("content-length", 0))
+        done = 0
+        with open(path, mode) as f:
+            for chunk in resp.iter_content(65536):
+                f.write(chunk)
+                done += len(chunk)
+                if total:
+                    print(f"\r{done * 100 // total}%", end="")
+```
+
+::: warn `resp.content` 会把整个文件读进内存
+下载大文件必须用 `stream=True` + `iter_content`。用 `resp.content` 下载 1GB 文件，很可能直接把内存打爆。
+:::
+
+## 上传文件
+
+```python title="单文件与多文件"
+with open("a.pdf", "rb") as f:
+    requests.post(url, files={"file": f})
+
+files = [
+    ("files", ("a.txt", open("a.txt", "rb"))),
+    ("files", ("b.txt", open("b.txt", "rb"))),
+]
+requests.post(url, files=files)
+```
+
+## 常用响应属性
+
+```python title="响应对象速查"
+resp.status_code          # 状态码
+resp.ok                   # 200 <= code < 400
+resp.headers              # 大小写不敏感的字典
+resp.text                 # 解码后的文本
+resp.content              # 原始字节
+resp.json()               # 解析 JSON
+resp.url                  # 最终 URL（含重定向）
+resp.history              # 重定向链
+resp.cookies              # 响应设置的 Cookie
+resp.elapsed              # 耗时
+resp.encoding             # 当前推断的编码
+```
+
+```python title="判断成功的正确写法"
+resp = requests.get(url, timeout=10)
+
+if not resp.ok:
+    print("失败", resp.status_code, resp.text[:200])
+else:
+    data = resp.json()
+```
+
+::: tip `raise_for_status()` 比手写判断简洁
+`resp.raise_for_status()` 在 4xx/5xx 时抛 `HTTPError`，配合 `try/except` 比逐处判断状态码干净。
+:::
+
+## 常见参数组合
+
+| 需求 | 写法 |
+| --- | --- |
+| 抓 JSON 接口 | `resp.json()` |
+| 只要响应头 | `requests.head(url)` |
+| 不跟随重定向 | `allow_redirects=False` |
+| 自定义超时 | `timeout=(3, 10)` |
+| 关闭证书校验 | `verify=False`（慎用） |
+| 指定编码 | `resp.encoding = "utf-8"` |
+| 加代理 | `proxies={"https": ...}` |
+| 流式下载 | `stream=True` + `iter_content` |
+
+## 小结
+
+- `timeout` 必须写，否则请求可能无限挂起。
+- `data` 发表单、`json` 发 JSON、`files` 发文件，三者不要混用。
+- 连续抓同一站点用 `Session`，Cookie、连接、头都能复用。
+- 重试只针对超时、`5xx`、`429`；`4xx` 重试没有意义。
+- `urllib3` 的 `Retry` 挂在 Session 上最省事，复杂逻辑用 `tenacity`。
+- 代理的 `http`/`https` 键按目标协议区分，抓 HTTPS 要配 `https`。
+- 大文件用 `stream=True` + `iter_content`，断点续传用 `Range` 头。
+- `raise_for_status()` 配合 `try/except` 比逐处判断状态码更清晰。
+""""",
+                    Summary: "GET 与 POST、参数与表单、自定义请求头、会话复用、Cookie 处理、超时与重试、代理设置、文件上传下载、流式响应与断点续传。",
+                    Index: 4),
+                new(
+                    Id: "v9.spider.05",
+                    Title: "HTML 解析：BeautifulSoup 与 lxml",
+                    BodyMd:
+"""""
+同一个商品详情页，浏览器里标题、价格、库存都清清楚楚；`requests.get()` 拿回来的 HTML 打开一看，标签顺序变了，属性被重排，注释里还夹着一段干扰内容。换成正则硬抠，今天能跑，明天换一批页面就字段串位。问题常常不在网络层，而在解析这一环。
+
+## 正则解析 HTML 的失效点
+
+HTML 不是正则语言。标签可以任意嵌套，属性顺序不固定，同名标签出现在不同上下文里，压缩后的整页往往只有一行。用 `.*?` 跨结构匹配，只要页面多一个 `div`，边界就错位。
+
+```python title="regex_trap.py"
+import re
+
+html = """
+<div class="card"><h2>A 键盘</h2><p>缺货</p></div>
+<div class="card"><h2>B 鼠标</h2><span>89</span></div>
+"""
+
+pattern = r"<h2>(.*?)</h2>.*?<span>(.*?)</span>"
+for title, price in re.findall(pattern, html, re.S):
+    print(title, "->", price)
+```
+
+输出是 `A 键盘 -> 89`。第一个卡片根本没有价格，非贪婪的 `.*?` 一路吃到下一个卡片的 `span`，两个字段被拼成一条。这类错误不抛异常，只会安静地把脏数据写进库，等到对账时才发现。正则并非不能用——目标明确、结构稳定的小片段，比如从一段 JS 里抠 `token` 值，它最省事；真正的问题在于拿它解析整棵 DOM 树。
+
+::: warn 别用正则解析整页
+整页 HTML 交给 DOM 解析器；正则留给「页面里恰好存在、但不是 HTML 结构」的字符串，例如内嵌脚本里的变量。
+:::
+
+## 四种解析器怎么选
+
+BeautifulSoup 自己不做解析，它把活交给后端解析器。选谁，决定了速度、容错能力和生成的树长什么样；差别不只是快慢，还有「残缺标签怎么补」这件事。
+
+| 解析器 | 安装方式 | 速度 | 容错 | 典型场景 |
+| --- | --- | --- | --- | --- |
+| `html.parser` | 标准库自带 | 慢 | 一般 | 不想装依赖、解析小片段 |
+| `lxml` | `pip install lxml` | 快 | 强 | 绝大多数网页，默认首选 |
+| `html5lib` | `pip install html5lib` | 最慢 | 最强 | 残缺页面、要贴近浏览器行为 |
+| `lxml-xml` | 随 lxml 安装 | 快 | 严格 | 真 XML：RSS、Sitemap |
+
+```python title="parser_compare.py"
+from bs4 import BeautifulSoup
+
+frag = "<p>一<p>二<div>三</div>"
+
+for name in ("html.parser", "lxml", "html5lib"):
+    soup = BeautifulSoup(frag, name)
+    first = soup.find("p")
+    print(name, first.parent.name, bool(first.find("p")))
+```
+
+`html.parser` 不会自动补 `</p>`，两个段落会嵌套；`lxml` 和 `html5lib` 会按 HTML5 的隐式结束规则把它们拍平。同一份选择器，在前者里 `p p` 能选中，在后者里选不中。换成解析器后选择器突然失灵，多半就是这个原因。
+
+::: tip 默认选 lxml，除非有理由
+`pip install lxml beautifulsoup4` 两条依赖就够。只有两种情况换：目标站极度残缺且必须复刻浏览器结构（用 `html5lib`），或者解析的是真 XML（用 `lxml-xml`，否则自闭合标签和命名空间会被拍坏）。
+:::
+
+## BeautifulSoup 的基本入口
+
+```python title="bs4_basic.py"
+from bs4 import BeautifulSoup
+
+html = """
+<ul id="list">
+  <li class="item hot" data-id="101">键盘</li>
+  <li class="item" data-id="102">鼠标</li>
+</ul>
+"""
+
+soup = BeautifulSoup(html, "lxml")
+first = soup.find("li")
+all_li = soup.find_all("li")
+hot = soup.select_one("li.hot")
+print(first["data-id"], len(all_li), hot.get_text(strip=True))
+```
+
+四个方法里选哪个，取决于「要一个还是全部」以及「用标签树还是用选择器描述更短」。
+
+| 方法 | 返回 | 什么时候用 |
+| --- | --- | --- |
+| `find` | 单个 Tag，找不到为 `None` | 只要第一个匹配 |
+| `find_all` | `ResultSet`（list 子类） | 列表、表格行 |
+| `select_one` | 单个 Tag，找不到为 `None` | 选择器比嵌套路径更短 |
+| `select` | `ResultSet` | 需要属性选择器或伪类 |
+
+`select` 走的是 SoupSieve，支持大部分 CSS3。写选择器比一层层 `find` 好读，也更容易从 DevTools 里复制。
+
+| 写法 | 含义 |
+| --- | --- |
+| `div.card` | class 含 `card` 的 `div` |
+| `#main .item` | id 为 `main` 内部的 `.item` |
+| `a[href^="https"]` | `href` 以 `https` 开头的链接 |
+| `li:nth-of-type(2)` | 同级里第 2 个 `li` |
+| `div > p` | `div` 的直接子元素 `p` |
+| `h2 + p` | 紧跟在 `h2` 后面的 `p` |
+
+一个常见误解：`select` 里 `.item` 匹配的是 class 列表中的任意一个，`li.item.hot` 表示同时具备两个 class，不是层级关系。层级必须写空格。
+
+## 按属性、文本、正则、函数查找
+
+`find` 的第一个参数是标签名，后面的关键字参数全部是属性过滤。属性值可以是字符串、正则、列表或函数。
+
+```python title="bs4_filters.py"
+import re
+from bs4 import BeautifulSoup
+
+html = ('<a href="/p/1">详情</a>'
+        '<a href="https://x.com/p/2">外链</a>'
+        '<h3>标题</h3>')
+soup = BeautifulSoup(html, "lxml")
+
+print(soup.find("a", attrs={"href": re.compile(r"^/p/")}))
+print(soup.find("a", href=lambda v: v.startswith("https")))
+print(soup.find(string=re.compile("详情")))
+print([t.name for t in soup.find_all(["h2", "h3"])])
+print(len(soup.find_all("a", limit=1)))
+```
+
+四件事值得记住：
+
+- 属性值是正则时，`find` 做的是 `search`，不是全匹配。
+- `string=` 匹配的是文本节点本身，返回的是 `NavigableString`，要取父元素得用 `.parent`。
+- 传列表给标签名，等价于多个标签的并集，顺序按文档位置排。
+- `limit` 在只需要第一条时能省掉整树遍历。
+
+## 取文本：separator 与 strip
+
+`.text` 和 `get_text()` 是同一个东西，但默认行为容易踩坑：所有子孙文本直接拼接，块级元素之间的换行被吃掉，「北京3」这种粘连就是这么来的。
+
+```python title="bs4_text.py"
+from bs4 import BeautifulSoup
+
+html = "<p>  第一行 <b>加粗</b>\n 第二行 </p>"
+p = BeautifulSoup(html, "lxml").p
+
+print(repr(p.get_text()))
+print(repr(p.get_text(strip=True)))
+print(repr(p.get_text(separator=" ", strip=True)))
+print(repr(p.get_text(separator="\n", strip=True)))
+```
+
+`strip=True` 只去掉每段文本的首尾空白，不会插入分隔符。需要保留词与词之间的边界时，显式传 `separator`，再按需 `split()` 或 `" ".join(...)` 归一。表格单元格、价格与单位分离的卡片，几乎都要用到它。
+
+## 父子兄弟遍历
+
+选择器解决不了的定位，靠遍历补。典型场景是「从某个 `td` 往上找到所属行，再取行内另一个格子」。
+
+```python title="bs4_nav.py"
+from bs4 import BeautifulSoup
+
+html = """
+<table>
+  <tr><th>名称</th><th>价格</th></tr>
+  <tr><td>键盘</td><td>299</td></tr>
+  <tr><td>鼠标</td><td>89</td></tr>
+</table>
+"""
+soup = BeautifulSoup(html, "lxml")
+tr = soup.find_all("tr")[1]
+
+print(tr.parent.name)
+print([c.name for c in tr.children])
+print(tr.find_parent("table").name)
+print(repr(tr.next_sibling))
+print(tr.find_next_sibling("tr").td.get_text(strip=True))
+```
+
+| 成员 | 返回 | 说明 |
+| --- | --- | --- |
+| `.parent` | 父 Tag | 只上一层 |
+| `.parents` | 生成器 | 逐层向上到根 |
+| `.children` | 生成器 | 直接子节点，含文本节点 |
+| `.contents` | list | 同上，一次性生成 |
+| `.next_sibling` | 节点 | 可能是换行或缩进文本 |
+| `.find_next_sibling()` | Tag | 跳过文本，按条件找 |
+
+`next_sibling` 是新手最容易翻车的地方：源码里标签之间的换行和缩进都会变成 `NavigableString`，所以它常常返回 `"\n  "` 而不是下一个元素。要元素就用 `find_next_sibling()`，或者先 `strip()` 再判断。
+
+## attrs 与 get 的区别
+
+两者都能拿属性，区别只在「属性不存在时怎么办」。
+
+```python title="bs4_attrs.py"
+from bs4 import BeautifulSoup
+
+html = '<a href="/p/1" class="btn" data-id="7">详情</a>'
+a = BeautifulSoup(html, "lxml").a
+
+print(a["href"])
+print(a.get("href"))
+print(a.get("rel", []))
+print(a.attrs)
+print(a["class"])
+print(type(a["class"]).__name__)
+```
+
+`a["x"]` 属性不存在时抛 `KeyError`，在批量循环里一个异常就能中断整轮。`a.get("x")` 返回 `None`，可给默认值，批量解析里应该默认用它。
+
+另一个细节：`class`、`rel`、`headers` 这类 HTML 规范里定义为「空格分隔的多个值」的属性，BeautifulSoup 会解析成 list，不是字符串。拿它做字符串比较会失败，得先 `" ".join(a["class"])`。
+
+改属性、替换内容同样直接，把解析出的子树重新序列化，是清洗 HTML 正文（去脚本、去广告位）最省事的做法：
+
+```python title="bs4_modify.py"
+from bs4 import BeautifulSoup
+
+soup = BeautifulSoup('<div id="x">旧</div>', "lxml")
+soup.div["class"] = ["box"]
+soup.div.string = "新内容"
+print(soup.div)
+```
+
+## 编码：先定位是哪一层错了
+
+乱码只可能出在三个地方：服务器声明的编码不对、`requests` 猜错了、解码时用错了参数。逐个排查比盲目 `encode` 快得多。
+
+```python title="encoding_fix.py"
+import requests
+
+resp = requests.get("https://example.com/list", timeout=10)
+print(resp.encoding)            # 头里声明的，常是 ISO-8859-1
+print(resp.apparent_encoding)   # 从字节内容猜的，通常更准
+
+resp.encoding = resp.apparent_encoding
+text = resp.text
+
+raw = resp.content.decode("utf-8", errors="replace")
+print(text[:20], len(raw))
+```
+
+`requests` 在没有 `charset` 的 `text/html` 上会退回 `ISO-8859-1`，这是 `resp.text` 出乱码的第一大原因。`apparent_encoding` 走 charset-normalizer，对中文页面通常正确，但它要遍历字节、有开销，量大的时候不如直接按站点固定编码。
+
+::: key 三条解码原则
+1. 能用 `resp.content` 就别用 `resp.text`，解码时机自己控制。
+2. 已知站点编码（比如 GBK 老站）就写死，不要交给猜测。
+3. 不确定时用 `errors="replace"`，坏字节变成 `替换符`，比整条记录丢失好排查。
+:::
+
+把 `bytes` 直接喂给 BeautifulSoup 也能省一步：它会先读 `<meta charset>` 再决定解码方式，最终用的编码可以从 `soup.original_encoding` 读到。如果这个值和页面实际编码不符，构造时显式传 `from_encoding="gb18030"` 覆盖。
+
+## 顺手用上 lxml 的 XPath
+
+BeautifulSoup 装了 `lxml` 之后，也能调 `soup.select` 之外的 XPath，但更常见的做法是直接用 lxml，少一层包装。
+
+```python title="lxml_xpath.py"
+from lxml import etree
+
+html = '<ul><li><a href="/1">一</a></li><li><a href="/2">二</a></li></ul>'
+tree = etree.HTML(html)
+
+print(tree.xpath("//a/@href"))
+print(tree.xpath("//li[2]/a/text()"))
+print(tree.xpath("//li[last()]/a/@href"))
+```
+
+三点注意：`etree.HTML()` 对残缺 HTML 的容错很好，但遇到真 XML 要用 `etree.XML()`；`xpath()` 永远返回 list，取单值要么 `[0]` 要么用 `etree.tostring`；空结果是 `[]` 而不是 `None`，判断写法不同。轴、函数与谓词的完整体系放在第 06 章。
+
+## 表格与列表的提取模式
+
+真实页面的表格常带合并单元格、行内嵌套标签、表头在 `thead` 里。稳定写法是先定位行，再按位置取格子，最后按长度校验。
+
+```python title="table_extract.py"
+from bs4 import BeautifulSoup
+
+html = """
+<table>
+ <thead><tr><th>城市</th><th>温度</th></tr></thead>
+ <tbody>
+  <tr><td>北京</td><td>3</td></tr>
+  <tr><td>上海</td><td>11</td></tr>
+ </tbody>
+</table>
+"""
+soup = BeautifulSoup(html, "lxml")
+rows = []
+for tr in soup.select("tbody tr"):
+    cells = [td.get_text(strip=True) for td in tr.find_all("td")]
+    if len(cells) != 2:
+        continue
+    rows.append({"city": cells[0], "temp": int(cells[1])})
+print(rows)
+```
+
+`len(cells)` 校验是整套写法的关键：合并单元格、广告行、空占位行都会让列数变化，与其猜位置，不如直接跳过。列表同理，把每个条目容器当一行，字段当列。
+
+## 找不到元素时返回 None
+
+链式调用 `soup.find("div").find("span").text` 是最常见的崩溃源。任何一环缺失就是 `AttributeError`，而爬虫面对的页面天然会缺字段。
+
+```python title="safe_extract.py"
+from bs4 import BeautifulSoup
+
+
+def text_of(node, default=""):
+    if node is None:
+        return default
+    return node.get_text(strip=True)
+
+
+soup = BeautifulSoup("<div><span>299</span></div>", "lxml")
+price = text_of(soup.select_one(".price"), "0")
+title = text_of(soup.select_one(".title"), "未命名")
+print(price, title)
+```
+
+把这层封装放在解析函数的最底层，上层逻辑就不需要关心 `None`。整条记录级的容错则是 `try/except` 包住单行解析，记日志、计数、继续下一条，而不是让整个任务挂掉。
+
+::: note 抓取前先看规则
+批量抓取前先读目标站的 `robots.txt` 与用户协议，确认允许的路径和频率；解析库再强也不改变抓取许可这件事。对公共数据保持低频、错峰、可退避的节奏，是长期能跑下去的前提。
+:::
+
+## 性能：先量再换
+
+`BeautifulSoup` 慢在纯 Python 的对象包装，不在解析算法。单页几毫秒到几十毫秒，日抓万级页面完全够用；到百万级、且解析是瓶颈时再考虑换工具。
+
+```python title="speed_note.py"
+from selectolax.parser import HTMLParser
+
+tree = HTMLParser("<ul><li class='item'>键盘</li></ul>")
+print([n.text() for n in tree.css("li.item")])
+```
+
+`selectolax` 基于 Modest/Lexbor，速度通常是 BeautifulSoup 的数倍到十几倍，API 是 CSS 子集；`parsel` 提供与 Scrapy 完全一致的选择器接口，做「先脚本验证、再搬进框架」时最省心。三者都支持 CSS，选一个熟悉即可，不必在同一项目里混用。
+
+## 小结
+
+- HTML 不是正则文法，整页解析交给 DOM 解析器，正则只处理稳定的字符串片段。
+- 解析器默认选 `lxml`：快、容错好；残缺页面用 `html5lib`，真 XML 用 `lxml-xml`。
+- 换解析器会改变隐式闭合的结果，选择器失灵时先怀疑解析器差异。
+- `find` 与 `select_one` 返回 `None`，`find_all` 与 `select` 返回列表，判断方式不同。
+- 取文本优先 `get_text(separator=" ", strip=True)`，避免块级文本粘连。
+- `next_sibling` 常是空白文本节点，要元素用 `find_next_sibling`。
+- 属性访问用 `get()` 加默认值，`class` 这类多值属性返回的是 list。
+- 乱码先查 `resp.encoding` 与 `apparent_encoding`，解码用 `errors="replace"` 兜底。
+""""",
+                    Summary: "解析器选择、BeautifulSoup 的查找与遍历、CSS 选择器、lxml 与 XPath 入门、编码问题、容错处理、解析性能对比。",
+                    Index: 5),
+                new(
+                    Id: "v9.spider.06",
+                    Title: "XPath、正则与 JSON 提取",
+                    BodyMd:
+"""""
+榜单页的排名、价格、评分在浏览器里一目了然，`soup.find_all("li")` 却只抓到一片空白。打开源码才发现：列表项是脚本渲染出来的，真实数据全在一段 `<script>` 里；价格字段倒是出现了，只不过写成「券后 ¥1,299.00 起」这样的拼接字符串；还有几个字段藏在 `window.__INITIAL_STATE__` 里。
+
+DOM 选择器只能拿到「页面上有的结构」，拿不到「脚本里的数据」。要覆盖完整，得同时掌握三件工具：XPath 定位、正则抽取、JSON 解析。
+
+## XPath 的三层：路径、谓词、轴
+
+XPath 把文档当树，表达式从某个节点出发，沿着路径走，途中用谓词筛，必要时换轴拐弯。三层各管一件事，混着用就容易写出一长串自己都读不懂的表达式。
+
+| 表达式 | 取到什么 |
+| --- | --- |
+| `//div` | 文档任意位置的 `div` |
+| `/html/body/div` | 从根逐级，必须完全匹配 |
+| `//div[@id="main"]` | `id` 为 `main` 的 `div` |
+| `//a/@href` | 所有 `a` 的 `href` 属性值 |
+| `//h2/text()` | `h2` 的直接文本节点 |
+| `//li[2]` | 每个父节点下第 2 个 `li` |
+
+`//` 是「后代任意层」，`/` 是「直接子级」。写 `//div/h2` 要求 `h2` 是 `div` 的直接子元素，中间隔一层就选不中；写成 `//div//h2` 才跨层。这个差别在嵌套结构里特别容易写错。
+
+```python title="xpath_basic.py"
+from lxml import etree
+
+html = """
+<div id="main">
+  <h2>榜单</h2>
+  <ul><li><a href="/1">一</a></li><li><a href="/2">二</a></li></ul>
+</div>
+"""
+tree = etree.HTML(html)
+print(tree.xpath("//div[@id='main']/h2/text()"))
+print(tree.xpath("//a/@href"))
+print(tree.xpath("//li[1]/a/text()"))
+print(tree.xpath("(//li)[2]/a/text()"))
+```
+
+前三条按直觉工作，第四条才是关键：`//li[1]` 在每个 `ul` 里各取一个，`(//li)[1]` 才是全文第一个。
+
+::: warn `//div[1]` 不是「第一个 div」
+位置谓词作用在「每个父节点的子集」上。`//div[1]` 返回的是每个父节点下的第一个 `div`，可能是几十个。要全文第一个，写成 `(//div)[1]`。
+:::
+
+## 位置谓词与倒序
+
+`[n]` 从 1 开始计数，`last()` 指当前节点集的最后一个，`position()` 在谓词里参与运算。
+
+```python title="xpath_predicate.py"
+from lxml import etree
+
+html = "<ul>" + "".join(
+    f"<li>{i}</li>" for i in range(1, 6)) + "</ul>"
+tree = etree.HTML(html)
+
+print(tree.xpath("//li[last()]/text()"))
+print(tree.xpath("//li[last()-1]/text()"))
+print(tree.xpath("//li[position()<=2]/text()"))
+print(tree.xpath("//li[position() mod 2 = 1]/text()"))
+print(tree.xpath("//li[3]/following-sibling::li/text()"))
+```
+
+「倒数第二」必须写 `[last()-1]`，不能写 `[-2]`。取第 3 条之后的所有兄弟，用 `following-sibling` 轴一次到位，比先取列表再切片更稳——切片依赖的顺序假设，页面一改就失效。
+
+## 轴：往上、往旁边
+
+表格里最典型的定位是「已知某个格子的内容，取同一行另一个格子」。这时选择器从上往下写不出来，得从已知节点往旁边或往上走。
+
+```python title="xpath_axis.py"
+from lxml import etree
+
+html = """
+<table>
+  <tr><th>名称</th><th>价格</th></tr>
+  <tr><td>键盘</td><td>299</td></tr>
+</table>
+"""
+tree = etree.HTML(html)
+price = tree.xpath("//td[text()='299']")[0]
+
+print(price.xpath("preceding-sibling::td/text()"))
+print(price.xpath("parent::tr/td[1]/text()"))
+print([e.tag for e in price.xpath("ancestor::table")])
+print(price.xpath("../td[1]/text()"))
+```
+
+`..` 是 `parent::node()` 的简写，只能上一步；`ancestor` 能一次跨多层。在元素上调 `.xpath()` 时，路径是相对于该元素的，但 `//` 仍然从文档根开始——要写相对路径必须用 `.//`，这个点很多人会漏。
+
+## 字符串函数
+
+`contains`、`starts-with`、`normalize-space` 三个函数覆盖了大部分模糊匹配需求，比在 Python 里先取全部再过滤省内存。
+
+```python title="xpath_func.py"
+from lxml import etree
+
+html = """
+<ul>
+  <li class="item hot"><a href="/p/1"> 机械 键盘 </a></li>
+  <li class="item"><a href="https://x.com/p/2">鼠标</a></li>
+</ul>
+"""
+tree = etree.HTML(html)
+
+print(tree.xpath("//li[contains(@class, 'hot')]/a/@href"))
+print(tree.xpath("//a[starts-with(@href, '/p/')]/text()"))
+print(tree.xpath("//a[normalize-space(text())='机械 键盘']/@href"))
+print(tree.xpath("//li[@class='item']/a/text()"))
+```
+
+最后一条是 `@class` 的经典陷阱：属性等值比较是**整串**比较，`class="item hot"` 不等于 `"item"`，只能匹配到第二个 `li`。多 class 一律用 `contains(concat(' ', @class, ' '), ' item ')` 这种带空格补齐的写法，避免 `item` 误匹配 `item-hot`。
+`normalize-space()` 则压掉首尾空白并把连续空白折成一个空格，正好治「文本里夹换行和缩进」的页面。
+
+## 合并结果与顺序
+
+多个不相关的节点集可以用 `|` 合并，结果按文档顺序排列，不是按表达式书写顺序。
+
+```python title="xpath_merge.py"
+from lxml import etree
+
+html = "<div><h2>标题</h2><p>正文</p><span>脚注</span></div>"
+tree = etree.HTML(html)
+
+print(tree.xpath("//h2/text() | //p/text()"))
+print(tree.xpath("//h2/text() | //span/text()"))
+print(tree.xpath("//*[self::h2 or self::p]/text()"))
+```
+
+「按文档顺序」这件事在合并 `@href` 与 `text()` 时会造成麻烦：一个返回属性节点，一个返回文本节点，顺序靠的是它们在树里的位置。字段需要一一对应时不要合并，改成在同一个谓词里遍历元素，再分别取属性和文本。
+
+## 三个环境的差异
+
+同一套 XPath 语法，放进 lxml、parsel、Scrapy 三处的返回类型和取值方法都不同，跨环境复制代码时最容易在这里翻车。
+
+| 环境 | 返回类型 | 取第一个 | 取全部 |
+| --- | --- | --- | --- |
+| `lxml` | `list` | `[0]` | 直接遍历 |
+| `parsel` | `SelectorList` | `.get()` | `.getall()` |
+| Scrapy `Response` | `SelectorList` | `.get()` | `.getall()` |
+
+```python title="parsel_demo.py"
+from parsel import Selector
+
+sel = Selector(text='<a href="/1">一</a><a href="/2">二</a>')
+print(sel.xpath("//a/@href").get())
+print(sel.xpath("//a/@href").getall())
+print(sel.css("a::attr(href)").getall())
+print(sel.xpath("//a")[0].xpath(".//text()").get())
+```
+
+`.get()` 在无匹配时返回 `None`，`.getall()` 返回 `[]`，两者都不会抛异常，这一点比 lxml 的 `[0]` 安全——后者在空列表上直接 `IndexError`。Scrapy 里从 `response` 派生子选择器时，相对路径必须以 `.` 开头，`response.xpath("//a")` 与 `response.xpath(".//a")` 在嵌套结构里结果完全不同。
+
+## 正则：最常用的五个动作
+
+正则不必学全，`findall`、`search`、`sub`、`match`、`split` 五个动作能覆盖九成场景。
+
+```python title="re_basics.py"
+import re
+
+html = '<a href="/p/1">详情</a> <a href="/p/22">详情</a>'
+
+print(re.findall(r'href="([^"]+)"', html))
+print(re.search(r"/p/(\d+)", html).group(1))
+print(re.sub(r"\s+", " ", "a  b\tc").strip())
+print(bool(re.match(r"^/p/\d+$", "/p/9")))
+print(re.split(r"[,;，；]", "甲,乙；丙"))
+```
+
+写 `[^"]+` 而不是 `.+?`：前者遇到引号立刻停，不会回溯；后者在有大量引号的页面里可能触发灾难性回溯，几千字符就能卡住几秒。能用「排除某字符」表达的地方，就别用「任意字符加非贪婪」。
+
+`findall` 的行为随分组数量变化，这点必须记牢：没有分组时返回完整匹配的列表，一个分组时返回该分组内容的列表，多个分组时返回元组列表。因此「想要整个匹配结果，就不要在模式里随便加括号」。
+
+## 命名分组、贪婪与 flag
+
+```python title="re_groups.py"
+import re
+
+text = "价格 299.00 元，库存 12 件"
+pat = re.compile(r"价格\s*(?P<price>\d+\.\d+)\s*元")
+m = pat.search(text)
+print(m.groupdict())
+print(m.group("price"))
+
+html = "<b>加粗</b><i>斜体</i>"
+print(re.findall(r"<(\w+)>(.*?)</\1>", html))
+print(re.findall(r"<(\w+)>(.*)</\1>", html))
+
+s = "第一行\n第二行"
+print(re.findall(r"^第.", s))
+print(re.findall(r"^第.", s, re.M))
+print(re.findall(r"<p>(.*?)</p>", "<p>a\nb</p>"))
+print(re.findall(r"<p>(.*?)</p>", "<p>a\nb</p>", re.S))
+print(re.findall(r"[\u4e00-\u9fff]{2,}", "价格 299 元 库存 12 件"))
+print(re.escape("1+1=2"))
+```
+
+`(?P<name>...)` 让分组自带语义，`groupdict()` 直接拿到字典，比记 `group(3)` 可靠得多。`\1` 是反向引用，保证开闭标签同名，这是用正则处理「简单且自洽」的标签对时唯一站得住脚的写法。两个 `findall` 的差别就是贪婪与非贪婪：`.*` 一路吃到最后一个 `</b>`，把中间的 `<i>` 也吞了；`.*?` 在第一个 `</b>` 处收手。
+
+`re.M` 让 `^` 和 `$` 匹配每行首尾，`re.S` 让 `.` 匹配换行。两个 flag 经常被搞混：前者管锚点，后者管点号。默认情况下 `.` 不匹配换行，所以跨行的 `<p>...</p>` 用不带 flag 的 `.*?` 只会得到空结果。中文字符范围写成 `[\u4e00-\u9fff]` 就够了；`\p{Han}` 更严谨，但 Python 的 `re` 不支持 Unicode 属性转义，要用得换 `regex` 库。需要把外部字符串拼进模式时，一律走 `re.escape`。
+
+::: key 正则的两条纪律
+1. 能用 `[^x]+` 就别用 `.+?`，回溯是性能杀手。
+2. 匹配结果必须校验：`search` 可能返回 `None`，直接 `.group(1)` 就是 `AttributeError`。
+:::
+
+## 页面内嵌 JSON 的三种取法
+
+现代页面的数据大多不在 DOM 里，而在脚本里。先找结构化标记，再找全局变量，最后才退回正则。`application/ld+json` 是最规范的一种，商品页、文章页、面包屑几乎都带：
+
+```python title="json_ld.py"
+import json
+from bs4 import BeautifulSoup
+
+html = """
+<script type="application/ld+json">
+{"@type": "Product", "name": "键盘", "offers": {"price": "299"}}
+</script>
+"""
+soup = BeautifulSoup(html, "lxml")
+tag = soup.find("script", type="application/ld+json")
+data = json.loads(tag.string)
+print(data["name"], data["offers"]["price"])
+```
+
+一个页面可能有多个 `ld+json` 块，`find_all` 之后逐个 `json.loads` 并判断 `@type`，比假设只有一个稳。也有的站点在这里放数组，解析前先看类型。
+
+`window.__INITIAL_STATE__ = {...}` 这类全局变量没有结束标记，正则要么贪心吃过头，要么非贪婪提前截断。最稳的办法是找到 `{` 的位置，交给 `json` 解码器自己判断边界：
+
+```python title="json_state.py"
+import json
+import re
+
+text = 'window.__INITIAL_STATE__ = {"list": [{"id": 1}]};'
+start = text.index("{", text.index("__INITIAL_STATE__"))
+data, end = json.JSONDecoder().raw_decode(text, start)
+print(data["list"][0]["id"], repr(text[end:]))
+
+raw = 'var cfg = {"a": {"b": 1}, "c": 2};'
+m = re.search(r"\{.*\}", raw, re.S)
+print(json.loads(m.group()))
+```
+
+`raw_decode(s, idx)` 从指定下标开始解码，返回对象和结束位置，嵌套再深也不会错。下面的正则版只适用于「整段里只有一个 JSON 对象」的情况：`.*` 贪心能吃到最后一个 `}`，但如果同一段脚本里还有第二个对象，就会把两个拼在一起；换成 `.*?` 则会在第一个 `}` 处停下，遇到嵌套对象立刻抛 `JSONDecodeError`。
+
+有些站点输出的不是严格 JSON：键不带引号、用单引号、末尾留逗号。这种用 `json5` 解析，不要手写正则去补：
+
+```python title="json5_loose.py"
+import json5
+
+loose = "{name: '键盘', tags: ['a', 'b',],}"
+data = json5.loads(loose)
+print(data["name"], data["tags"])
+```
+
+## JSONPath：从嵌套字典里取值
+
+层级深的对象用 `.get()` 链式取值会写成一长串，键缺失时还要逐层判断。JSONPath 用一行表达式代替。
+
+```python title="jsonpath_demo.py"
+from jsonpath_ng import parse
+
+data = {"data": {"list": [{"id": 1, "price": 299},
+                          {"id": 2, "price": 89}]}}
+expr = parse("$.data.list[*].price")
+print([m.value for m in expr.find(data)])
+print(parse("$.data.list[1].id").find(data)[0].value)
+```
+
+`find()` 返回匹配上下文列表，取 `.value` 才是值；没有匹配时返回 `[]`，所以下标 `[0]` 前要判空。通配符 `[*]` 是最常用的写法，需要按条件过滤时改用 `jsonpath_ng.ext`，它支持 `[?(@.price > 100)]` 这类过滤表达式。
+
+层级只有两三层时，手写 `data["data"]["list"]` 配合 `try/except KeyError` 反而更快更清楚。JSONPath 的价值在「路径要配置化」的场景：把路径写进配置文件，换站点不用改代码。
+
+## 文本清洗：从脏字符串到字段
+
+抓下来的文本几乎都要过一遍清洗：全角空格、`\xa0`、多余换行、货币符号、千分位、混在数字里的单位。
+
+```python title="clean_text.py"
+import re
+import unicodedata
+
+
+def clean(s):
+    s = unicodedata.normalize("NFKC", s)
+    s = re.sub(r"\s+", " ", s)
+    return s.strip()
+
+
+print(clean("　机 械\n键盘　"))
+print(re.sub(r"[¥￥$,]", "", "¥1,299.00").strip())
+print(re.sub(r"[^\d.]", "", "约 299.00 元"))
+```
+
+`NFKC` 归一化把全角字母数字、全角括号、`\u3000` 全角空格转成半角等价形式，一次解决大半乱象。注意它会连「①」「㈠」这类兼容字符一起改，正文类字段慎用。
+
+| 清洗目标 | 写法 |
+| --- | --- |
+| 压掉多余空白 | `re.sub(r"\s+", " ", s)` |
+| 全角转半角 | `unicodedata.normalize("NFKC", s)` |
+| 去货币与千分位 | `re.sub(r"[¥￥$,]", "", s)` |
+| 日期归一 | `dateutil.parser.parse(s).date()` |
+| 布尔归一 | 映射表转 `True` 与 `False` |
+
+日期尤其麻烦：`2026-02-01`、`2026/2/1`、`02月01日`、`昨天 14:30` 可能同时出现在一个页面里。前三种用 `dateutil.parser.parse` 能吃掉，最后一种必须自己按「今天」推算，算完一定要写回带时区的时间戳，否则跨时区汇总会错开一天。
+
+## 字段缺失与默认值
+
+`or` 和 `get(k, default)` 的语义完全不同，用错会把真实数据当成缺失值丢掉。
+
+```python title="defaults.py"
+d = {"count": 0, "tags": None}
+
+print(d.get("count") or 99)
+print(d.get("count", 99))
+print(d.get("stock", 99))
+print(d.get("tags") or [])
+```
+
+输出依次是 `99`、`0`、`99`、`[]`。第一行把真实的库存 0 覆盖成了 99，这是线上最隐蔽的数据错误之一：`0`、`""`、`[]`、`False` 都是假值。正确做法是先用 `get(k, default)` 处理缺失，再单独处理空字符串与 `None` 这类「存在但无效」的值。
+
+::: note 抓取前先看规则
+用正则和内嵌 JSON 拿数据，同样受目标站 `robots.txt` 与服务条款约束。接口返回的是公开数据也不等于允许批量留存，控制频率、标明来源、不绕过访问控制，是这类采集能长期进行的前提。
+:::
+
+## 小结
+
+- `//` 是任意后代，`/` 是直接子级，跨层少写一个斜杠就会漏数据。
+- `//div[1]` 取的是每个父节点下的第一个，全文第一个要写 `(//div)[1]`。
+- `following-sibling`、`ancestor`、`parent` 解决「已知一格取同行」的定位问题。
+- `contains` 匹配 class，`starts-with` 匹配前缀，`normalize-space` 处理夹空白的文本。
+- lxml 返回 `list`，parsel 与 Scrapy 返回 `SelectorList`，取值用 `.get()` 与 `.getall()`。
+- 正则优先用 `[^x]+` 而不是 `.+?`，匹配结果先判 `None` 再取分组。
+- 内嵌 JSON 优先 `json.loads` 配合 `raw_decode`，宽松格式交给 `json5`。
+- `or` 会吞掉 `0` 和空字符串，缺失值判断用 `get(k, default)`。
+""""",
+                    Summary: "XPath 轴与函数、正则表达式的实用写法、JSON 与 JSONPath、页面内嵌 JSON 的提取、文本清洗与字段规范化。",
+                    Index: 6),
+                new(
+                    Id: "v9.spider.07",
+                    Title: "数据清洗与存储",
+                    BodyMd:
+"""""
+脚本跑通那天，三万个商品落进 CSV，看起来一切正常。第二天打开文件，Excel 里标题全成了乱码；价格列有一半是「¥299.00 起」这种字符串，没法求和；时间字段出现五种写法；重跑一次，数据量直接翻倍。抓取本身没出错，出错的是「从字符串到可查询数据」这一段。
+
+## 先定 schema，再写清洗代码
+
+字段设计决定后面所有麻烦的大小。动手前把每个字段的类型、是否可空、唯一性写下来，比边抓边想省事得多。
+
+| 字段 | 类型 | 约束与说明 |
+| --- | --- | --- |
+| `item_id` | 字符串 | 站点内唯一标识，主键 |
+| `title` | 字符串 | 非空，去首尾空白 |
+| `price` | 数值 | 可空，缺价时存 `NULL` 而不是 0 |
+| `currency` | 枚举 | 与 `price` 同存，避免换算歧义 |
+| `source_url` | 字符串 | 唯一索引，用于回溯与去重 |
+| `fetched_at` | 时间戳 | UTC，采集时刻，不是发布时间 |
+| `extra` | JSON | 站点特有字段，不污染主表 |
+
+三个设计要点：主键选「站点自己的 ID」而不是自增序号，这样重跑不会产生新行；`price` 缺值存 `NULL`，存 0 会让统计全错；时间一律存 UTC，展示时再转本地时区。`source_url` 上加唯一索引，去重就有了数据库级的兜底。
+
+```python title="schema.py"
+from dataclasses import asdict, dataclass, field
+
+
+@dataclass
+class Item:
+    item_id: str
+    title: str
+    price: float | None = None
+    currency: str = "CNY"
+    source_url: str = ""
+    fetched_at: str = ""
+    extra: dict = field(default_factory=dict)
+
+
+item = Item(item_id="a1", title="键盘", price=299.0)
+print(asdict(item)["title"])
+```
+
+`dataclass` 的好处是字段有默认值、序列化一行搞定，且拼错字段名时 IDE 和类型检查能提前报错。用裸 `dict` 拼接的写法，在字段增加到十几个后几乎必然出现 `KeyError`。
+
+## 字符串与数值清洗
+
+网页上的数字几乎都带装饰：货币符号、千分位、单位、范围符。清洗顺序应该是「先归一字符，再去非数字，最后转类型」。
+
+```python title="clean_value.py"
+import re
+import unicodedata
+from decimal import Decimal, InvalidOperation
+
+
+def to_price(text):
+    s = unicodedata.normalize("NFKC", text or "")
+    s = re.sub(r"[^\d.]", "", s)
+    if not s:
+        return None
+    try:
+        return Decimal(s).quantize(Decimal("0.01"))
+    except InvalidOperation:
+        return None
+
+
+for raw in ["¥1,299.00", "券后 89 元", "暂无报价", "299-399"]:
+    print(repr(raw), "->", to_price(raw))
+```
+
+`NFKC` 先把全角数字、全角逗号转半角，正则才好写。金额用 `Decimal` 而不是 `float`：`0.1 + 0.2` 在浮点里是 `0.30000000000000004`，累加几千条就能对不上账。
+
+`"299-399"` 这种区间会被压成 `299399`，这是规则本身的副作用。真实清洗里遇到区间，要么取最低价并单独记一个 `price_max`，要么直接判为无效——关键是**先想清楚再写规则**，而不是事后发现数字离谱再回头查。字符串侧的清洗顺序则固定为：`strip` → 压连续空白 → 去零宽字符 → 长度截断。零宽字符（`\u200b`、`\ufeff`）肉眼看不见，却能让两个看起来一样的「键盘」判不相等，去重时特别坑。
+
+## 日期、布尔与枚举归一
+
+```python title="clean_type.py"
+from datetime import timezone
+from dateutil import parser
+
+TRUE_SET = {"1", "y", "yes", "true", "是", "有", "在售"}
+
+
+def to_dt(text):
+    try:
+        dt = parser.parse(text, fuzzy=True)
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc).isoformat()
+
+
+def to_bool(v):
+    return str(v).strip().lower() in TRUE_SET
+
+
+print(to_dt("2026/2/1 14:30"), to_bool("在售"))
+```
+
+`dateutil.parser.parse` 能吃掉 `2026-02-01`、`2026/2/1`、`Feb 1, 2026` 等常见格式，`fuzzy=True` 还能从「发布时间：2026-02-01 14:30」这种带前缀的字符串里抠出时间。它猜不出的只有相对时间（「昨天」「3 小时前」），这类必须自己按抓取时刻推算，且一定要把「抓取时刻」和「发布时间」分开存——否则同一页面隔天再抓，发布时间会跟着漂移。布尔值则不要用 `bool("false")`，那返回 `True`；用显式的真值集合判断，集合之外的取值记 `None` 而不是 `False`，保留「没抓到」和「确实是假」的区别。
+
+## CSV：newline 与 BOM
+
+```python title="write_csv.py"
+import csv
+
+rows = [
+    {"id": "a1", "title": "键盘", "price": 299},
+    {"id": "a2", "title": "鼠标", "price": 89},
+]
+
+with open("items.csv", "w", newline="", encoding="utf-8-sig") as f:
+    writer = csv.DictWriter(f, fieldnames=["id", "title", "price"])
+    writer.writeheader()
+    writer.writerows(rows)
+```
+
+两个参数缺一不可。`newline=""` 防止 Windows 上多出空行——`csv` 模块自己会写 `\r\n`，不关掉文本模式的换行转换就会变成 `\r\r\n`。`encoding="utf-8-sig"` 会写入 BOM，Excel 靠它识别 UTF-8；不带 BOM 的话，双击打开就是一堆乱码。
+
+::: warn Excel 只认 BOM
+`utf-8` 写出的 CSV 用 Excel 打开必然乱码，这不是编码错了，是 Excel 默认按本地编码解读。给下游用 Excel 看的文件一律 `utf-8-sig`；给程序读的用 `utf-8`，BOM 会污染第一个字段名。
+:::
+
+字段里含逗号、引号、换行时不要手写 `join(",")`，交给 `csv` 模块转义。需要给 Excel 写公式陷阱防护时，对以 `=`、`+`、`-`、`@` 开头的单元格前置单引号——这是 CSV 注入的常见防护点。
+
+## JSON Lines：一行一条，追加友好
+
+```python title="write_jsonl.py"
+import json
+
+rows = [{"id": "a1", "title": "键盘", "price": 299}]
+
+with open("items.jsonl", "a", encoding="utf-8") as f:
+    for row in rows:
+        f.write(json.dumps(row, ensure_ascii=False) + "\n")
+```
+
+`ensure_ascii=False` 让中文原样写出，而不是 `\u952e\u76d8` 这种转义；文件体积小一半，肉眼也能查。JSON Lines 比一个大 JSON 数组更适合爬虫：可以追加写、可以逐行读、坏一行不影响其余行。读回来用 `json.loads` 逐行解析，遇到解析失败的行记下来继续，而不是整批重来。
+
+## SQLite：单机首选
+
+数据量在千万级以下、只需要单机访问时，SQLite 是最省事的选择：零部署、单文件、支持事务和索引。
+
+```python title="sqlite_write.py"
+import sqlite3
+
+conn = sqlite3.connect("items.db")
+conn.execute("""
+CREATE TABLE IF NOT EXISTS item (
+    item_id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    price REAL,
+    source_url TEXT UNIQUE,
+    fetched_at TEXT
+)
+""")
+conn.execute("CREATE INDEX IF NOT EXISTS idx_url ON item(source_url)")
+sql = ("INSERT OR REPLACE INTO item "
+       "(item_id, title, price, source_url, fetched_at) "
+       "VALUES (?, ?, ?, ?, ?)")
+rows = [(f"a{i}", f"商品{i}", 100.0 + i, f"/p/{i}", "") for i in range(3)]
+with conn:
+    conn.executemany(sql, rows)
+print(conn.execute("SELECT COUNT(*) FROM item").fetchone())
+conn.close()
+```
+
+`INSERT OR REPLACE` 的语义是「冲突时先删后插」，不是更新：行被删掉重建，未提供的列会变成默认值，`rowid` 也会变。只更新部分字段的场景应该用 `INSERT ... ON CONFLICT(...) DO UPDATE SET ...`，SQLite 3.24 起支持。批量写入必须用 `executemany` 并包在一个事务里，逐条 `execute` 加 `commit` 会让速度差几十倍。`with conn:` 就是事务上下文，正常结束自动 `commit`，异常自动 `rollback`。索引要建在**查询条件**上（这里是 `source_url`），不要见列就建——索引会拖慢写入，且占用空间。
+
+::: tip 写入慢先看这三处
+1. 每条都 `commit`：改成批量事务。
+2. 没有 `PRAGMA journal_mode=WAL`：并发读写时 WAL 比默认模式快很多。
+3. 建了一堆用不上的索引：写入放大，删掉不查的。
+:::
+
+## MySQL：并发写入的选择
+
+多机同时写、数据量上亿、需要给业务方直接查询时，才轮到 MySQL。单机爬虫用 MySQL 属于过度设计。
+
+```python title="mysql_upsert.py"
+import pymysql
+
+sql = """
+INSERT INTO item (item_id, title, price, source_url)
+VALUES (%s, %s, %s, %s)
+ON DUPLICATE KEY UPDATE
+    title = VALUES(title),
+    price = VALUES(price)
+"""
+rows = [("a1", "键盘", 299.0, "/p/1")]
+conn = pymysql.connect(host="127.0.0.1", user="root",
+                       password="secret", database="spider",
+                       charset="utf8mb4")
+with conn.cursor() as cur:
+    cur.executemany(sql, rows)
+conn.commit()
+conn.close()
+```
+
+`ON DUPLICATE KEY UPDATE` 依赖唯一索引（这里是 `item_id` 主键）判断冲突，没有唯一约束就永远是插入。`VALUES(col)` 写法在 MySQL 8.0.20 之后被标记为废弃，新版本改用 `INSERT ... AS new ... UPDATE title = new.title`，老版本不支持别名，选哪个取决于服务端版本。
+
+连接池用 SQLAlchemy 管更省心，它同时提供连接复用和统一的事务接口：
+
+```python title="sqlalchemy_engine.py"
+from sqlalchemy import create_engine, text
+
+engine = create_engine(
+    "mysql+pymysql://root:secret@127.0.0.1/spider?charset=utf8mb4",
+    pool_size=5, max_overflow=10, pool_recycle=1800,
+)
+with engine.begin() as conn:
+    conn.execute(text("SELECT 1"))
+print(engine.pool.status())
+```
+
+`pool_recycle` 必须小于 MySQL 的 `wait_timeout`（默认 8 小时），否则连接会被服务端悄悄断掉，客户端还当它活着，第一次使用就报 `Lost connection`。这是长跑爬虫最常见的数据库故障。
+
+## MongoDB：字段不固定时
+
+站点字段经常变、层级又深时，关系型表的 `ALTER TABLE` 会很痛苦，文档库更合适。
+
+```python title="mongo_upsert.py"
+from pymongo import MongoClient, UpdateOne
+
+client = MongoClient("mongodb://127.0.0.1:27017")
+col = client["spider"]["item"]
+col.create_index("url", unique=True)
+col.update_one({"url": "/p/1"}, {"$set": {"title": "键盘"}},
+               upsert=True)
+ops = [UpdateOne({"url": "/p/2"}, {"$set": {"title": "鼠标"}},
+                 upsert=True)]
+print(col.bulk_write(ops).upserted_count)
+```
+
+`upsert=True` 把「查不到就插入」合并成一次往返，天然幂等。批量场景用 `bulk_write` 而不是循环 `update_one`，前者一次网络往返完成上百条，差距是数量级的。唯一索引要显式建，MongoDB 默认不检查重复。
+
+## 去重策略怎么选
+
+| 方案 | 内存占用 | 跨进程 | 误判 | 适用规模 |
+| --- | --- | --- | --- | --- |
+| 内存 `set` | 高 | 否 | 无 | 单机十万级 |
+| Redis `set` | 服务端 | 是 | 无 | 多机百万级 |
+| 数据库唯一索引 | 低 | 是 | 无 | 需要持久化 |
+| 布隆过滤器 | 极低 | 视实现 | 有假阳性 | 千万级以上 |
+
+内存 `set` 只适合单进程短任务：一百万个 URL 大约占几十到上百 MB，进程一退就丢。Redis 的 `SADD` 返回 1 表示新元素、0 表示已存在，天然适合做去重闸门，且多机共享。
+
+```python title="dedup_redis.py"
+import redis
+
+r = redis.Redis(host="127.0.0.1", port=6379, db=0)
+url = "https://example.com/p/1"
+if r.sadd("seen:url", url) == 1:
+    print("首次出现，继续抓")
+else:
+    print("已抓过，跳过")
+print(r.scard("seen:url"))
+```
+
+布隆过滤器用固定位数表示集合，代价是「可能误判为已存在」，永远不会漏判。千万级以上、能接受少量漏抓时，它是唯一实用的选择：
+
+```python title="dedup_bloom.py"
+from pybloom_live import BloomFilter
+
+bf = BloomFilter(capacity=1_000_000, error_rate=0.001)
+for url in ["/p/1", "/p/2", "/p/1"]:
+    print(url, "可能重复" if url in bf else "新增")
+    bf.add(url)
+```
+
+实际项目里常组合使用：布隆过滤器做第一道快速拦截，数据库唯一索引做最终兜底。前者省掉绝大多数重复请求，后者保证不会真的写进两条。
+
+## 增量与断点
+
+全量重跑只适合数据量小或站点频繁改版的场景。正常做法是记录「上次抓到哪里」，下次从水位继续。
+
+```python title="incremental.py"
+import json
+from pathlib import Path
+
+STATE = Path("state.json")
+if STATE.exists():
+    state = json.loads(STATE.read_text(encoding="utf-8"))
+else:
+    state = {"last_id": 0, "page": 1}
+
+state["page"] += 1
+STATE.write_text(json.dumps(state), encoding="utf-8")
+print(state)
+```
+
+水位字段有三种常见选择：自增 ID（最可靠，但要站点真的单调递增）、时间戳（依赖站点时间可信，且会漏掉回溯修改的旧数据）、`Last-Modified` 响应头（只对单页有效，列表页拿不到）。ID 水位优先，时间戳作为兜底，两者都不可靠时退回「按页记进度 + 定期全量」。
+
+断点续爬则要写「已完成页」而不是「当前页」：先写状态再请求下一页，进程被杀时最多重抓一页；反过来则可能跳过一整页且无人察觉。
+
+## 写库异常与重试
+
+```python title="retry_write.py"
+import logging
+import time
+
+log = logging.getLogger("db")
+
+
+def with_retry(fn, attempts=3, base=1.0):
+    for i in range(attempts):
+        try:
+            return fn()
+        except Exception as exc:
+            if i == attempts - 1:
+                raise
+            log.warning("重试 %s: %s", i + 1, exc)
+            time.sleep(base * 2 ** i)
+
+
+print(with_retry(lambda: 1 / 1))
+```
+
+重试要区分错误类型：连接超时、死锁、连接被重置值得重试；主键冲突、字段超长、编码错误重试多少次都一样，只会浪费时间和日志。指数退避（1s、2s、4s）比固定间隔更稳，再加一点随机抖动，避免多台机器同时重连把数据库打垮。
+
+::: note 数据留存也要守规矩
+抓取端遵守 `robots.txt` 与用户协议，落库端同样受服务条款和个人信息保护规则约束。只留业务真正需要的字段，给原始页面和抓取时间留可追溯记录，为数据设置保留期限——「先存下来再说」是最容易出事的做法。
+:::
+
+## 小结
+
+- 先定 schema 再写清洗：主键用站点 ID，缺值存 `NULL`，时间统一存 UTC。
+- 数值先 `NFKC` 归一再去非数字，金额用 `Decimal`，不要用 `float` 累加。
+- 日期用 `dateutil.parser.parse` 兜底，相对时间按抓取时刻换算，两种时间分开存。
+- CSV 必须 `newline=""` 加 `utf-8-sig`，否则 Windows 多空行、Excel 乱码。
+- JSON Lines 加 `ensure_ascii=False`，可追加、可逐行读、坏一行不毁整批。
+- SQLite 用 `executemany` 加事务批量写，索引建在查询条件上。
+- 去重按规模选：内存 `set`、Redis `set`、唯一索引、布隆过滤器，常组合使用。
+- 增量靠 ID 水位，断点记「已完成页」，写库重试只对可恢复错误生效。
+""""",
+                    Summary: "字段清洗与类型转换、CSV 与 JSON 落盘、SQLite 与 MySQL 入库、MongoDB 文档存储、去重策略、增量与断点。",
+                    Index: 7),
+                new(
+                    Id: "v9.spider.08",
+                    Title: "浏览器自动化：Playwright 与 Selenium",
+                    BodyMd:
+"""""
+用 `requests` 请求某招聘站的职位列表页，`response.text` 里只有 `<div id="app"></div>` 和一串 `<script src>`；同一个地址在浏览器里打开，职位卡片排得整整齐齐。再换一个报表页，图表走 canvas，源码里连一个数字都搜不到。数据在页面加载之后才由 JS 生成，甚至从未以文本形式进入 DOM，解析库对此无解。
+
+浏览器自动化把一台真实浏览器交给程序驱动：它渲染、执行 JS、接受点击输入，再把渲染完成的 DOM 交回来。
+
+## 先判断是否值得上浏览器
+
+标准只有一条：**不执行 JS 就拿不到目标数据，或者无法推进流程**。
+
+| 页面现象 | 是否需要浏览器 | 原因 |
+| --- | --- | --- |
+| 源码只有空容器，数据由 XHR 填充 | 通常不需要 | 直接请求那个接口更快 |
+| 数据由 canvas 或 WebGL 绘制 | 需要 | DOM 里没有任何文本可解析 |
+| 提交前由 JS 算签名，算法在页面里 | 视情况 | 能还原就还原，还原贵再上 |
+| 需要点击展开、拖拽、上传、截图 | 需要 | 交互本身就是流程 |
+| 首屏即完整静态 HTML | 不需要 | requests 加解析器快一个量级 |
+
+常见误判是把「页面有 JS」等同于「必须用浏览器」。多数 SPA 的数据来自某个返回 JSON 的接口，抓到接口比驱动浏览器快几十倍也稳几十倍。浏览器真正不可替代的只有三类：数据只存在于渲染结果里（canvas、图片化表格）、流程必须经过真实交互（登录、二次确认、验证码）、前端做了不可还原的本地计算。接口与签名的分析属于另一章，这里只处理「已经决定上浏览器」之后的事。
+
+::: warn 浏览器不是万能钥匙
+用浏览器抓一页的成本约等于用 requests 抓一百页。先估算目标页数乘单页耗时，超预算就说明方案选错了，回去找接口。
+:::
+
+## 安装与两种 API
+
+安装分两步：装 Python 包，再装浏览器二进制。分开是设计，浏览器要独立下载并维护版本。
+
+```bash title="install.sh"
+pip install playwright
+playwright install chromium
+# Linux 缺系统库时补依赖
+playwright install --with-deps chromium
+```
+
+同步 API 自带上下文管理器，退出时自动收尾。
+
+```python title="first_page.py"
+from playwright.sync_api import sync_playwright
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(headless=True)
+    page = browser.new_page()
+    page.goto("https://example.com/", wait_until="load")
+    print(page.locator("h1").inner_text())
+    browser.close()
+```
+
+异步版本换一个入口，概念一一对应。
+
+```python title="async_page.py"
+import asyncio
+from playwright.async_api import async_playwright
+
+
+async def main() -> None:
+    async with async_playwright() as p:
+        browser = await p.chromium.launch()
+        page = await browser.new_page()
+        await page.goto("https://example.com/")
+        print(await page.title())
+        await browser.close()
+
+
+asyncio.run(main())
+```
+
+同步 API 内部仍是异步实现，只是把 `await` 藏了起来。所以同一线程里不能既用同步 API 又调 `asyncio.run`，协程里也不要调同步 API，否则直接抛错：脚本式流程用同步，本来就在 `asyncio` 服务里用异步，不要混。
+
+## goto 的等待策略
+
+`wait_until` 决定「什么时候算加载完成」，它只是页面生命周期节点，不代表目标元素已经出现。
+
+- `commit`：收到响应头就返回，几乎用不上。
+- `domcontentloaded`：DOM 构建完成，图片子资源未好，SPA 首屏常用。
+- `load`：默认值，`load` 事件触发，常规页面够用。
+- `networkidle`：连续 500 毫秒无请求，看着最保险，实际最不可靠。
+
+::: danger 不要依赖 networkidle
+埋点、轮询、长连接、客服浮窗、A/B 脚本都会持续发请求，页面永远到不了「安静」状态，于是这里变成固定等满 30 秒超时。即便侥幸触发，也只能说明那一刻网络静了，不能说明数据已渲染。
+:::
+
+正确做法是 `domcontentloaded` 加显式条件：`wait_for_selector` 等元素挂上 DOM，`wait_for_function` 等一个 JS 条件成立，比如列表条数达到阈值、某个全局状态变成 ready。超时频繁时先确认是选择器写错还是网络慢，不要顺手把 `timeout` 加到 120 秒，那只会让失败来得更晚。
+
+```python title="goto_wait.py"
+from playwright.sync_api import sync_playwright
+
+with sync_playwright() as p:
+    browser = p.chromium.launch()
+    page = browser.new_page()
+    page.goto("https://example.com/list",
+              wait_until="domcontentloaded", timeout=30_000)
+    page.wait_for_selector("table tbody tr", timeout=15_000)
+    page.wait_for_function(
+        "() => document.querySelectorAll('tbody tr').length >= 10",
+        timeout=15_000,
+    )
+    rows = page.locator("table tbody tr")
+    print("行数", rows.count())
+    browser.close()
+```
+
+## 定位器：先语义，后结构
+
+定位器按「人怎么找元素」排序：角色、标签、占位符、文本，最后才是 CSS 和 XPath。语义定位器不绑定 DOM 结构，前端改一次 class 或包一层 div，它们照样工作。
+
+| 定位方式 | 示例 | 稳定性 | 适用场景 |
+| --- | --- | --- | --- |
+| `get_by_role` | `role="button", name="登录"` | 最高 | 标准控件 |
+| `get_by_label` | `get_by_label("邮箱")` | 高 | 绑定 label 的输入框 |
+| `get_by_placeholder` | `placeholder("请输入密码")` | 中高 | 无 label 的表单 |
+| `get_by_text` | `get_by_text("下一页")` | 中 | 文案稳定的链接 |
+| `locator("css=...")` | `css=.card h3` | 低 | 语义缺失时兜底 |
+| `locator("xpath=...")` | `xpath=//tr[2]/td` | 最低 | 必须按位置取元素 |
+
+```python title="locators.py"
+from playwright.sync_api import expect, sync_playwright
+
+with sync_playwright() as p:
+    browser = p.chromium.launch()
+    page = browser.new_page()
+    page.goto("https://example.com/login")
+    page.get_by_label("用户名").fill("demo")
+    page.get_by_placeholder("请输入密码").fill("secret")
+    page.get_by_role("button", name="登录").click()
+    page.get_by_text("忘记密码", exact=True).click()
+    page.locator("css=form#login input[name=email]").fill("a@b.c")
+    expect(page.locator(".welcome")).to_have_text("demo")
+    browser.close()
+```
+
+`exact=True` 值得记住：不加它时 `get_by_text("登录")` 会匹配到「登录后查看更多」。CSS 里 `#id` 和 `[name=]` 比 `div:nth-child` 稳得多，前者表达属性，后者表达这一版 DOM 的偶然顺序。
+
+动作自带可操作性检查：元素没出现就等，被遮挡就等，动画没结束就等，默认 30 秒。`expect` 是另一套机制，把断言轮询到通过或超时；而 `count()`、`inner_text()` 这类直接读取不会等。判断「某一刻的状态」用 `expect`，判断「取一个值」才用普通读取，顺序写反就会拿到空结果。
+
+## 执行 JS 并取回结果
+
+有些数据页面自己的 JS 变量里就有，有些计算在前端做更省事，`page.evaluate` 是这条通道。返回值必须能序列化成 JSON：基本类型、数组、普通对象可以，DOM 节点、函数、`Date` 对象不行。参数作为第二个位置参数传入，不要在 JS 字符串里拼 JSON，拼接会引入转义问题。
+
+```python title="evaluate_demo.py"
+from playwright.sync_api import sync_playwright
+
+JS = """() => Array.from(document.querySelectorAll('.item'))
+     .map(el => el.querySelector('h3').innerText)"""
+
+with sync_playwright() as p:
+    browser = p.chromium.launch()
+    page = browser.new_page()
+    page.goto("https://example.com/products")
+    rows = page.evaluate(JS)
+    print(len(rows), rows[:2])
+    browser.close()
+```
+
+## iframe、弹窗、下载、上传
+
+iframe 最容易卡住：主页面里 `locator(".card")` 永远找不到元素，因为元素在另一棵文档树里。`frame_locator` 把外层定位和内层定位串起来，跨文档的等待与重试依然有效。原生 `alert` 与 `confirm` 不是 DOM 元素，点不到，必须用事件处理器接管；默认行为是不处理，页面会一直挂着，这也是脚本莫名卡死的常见原因。
+
+```python title="frame_dialog.py"
+from playwright.sync_api import sync_playwright
+
+with sync_playwright() as p:
+    browser = p.chromium.launch()
+    page = browser.new_page()
+    page.on("dialog", lambda d: d.accept())
+    page.goto("https://example.com/editor")
+    frame = page.frame_locator("#editor-frame")
+    frame.get_by_role("textbox").fill("hello")
+    page.get_by_role("button", name="删除").click()
+    browser.close()
+```
+
+下载与上传要提前监听而不是事后索取：下载由浏览器发起，脚本只能先挂好监听器再触发，时序颠倒就会丢事件。
+
+```python title="download_upload.py"
+from playwright.sync_api import sync_playwright
+
+with sync_playwright() as p:
+    browser = p.chromium.launch()
+    page = browser.new_page()
+    page.goto("https://example.com/reports")
+    page.set_input_files("input[type=file]", "report.csv")
+    with page.expect_download() as info:
+        page.get_by_role("button", name="导出").click()
+    info.value.save_as("report.zip")
+    browser.close()
+```
+
+## context、多页面与 Cookie 注入
+
+`browser` 是进程，`context` 是隔离会话（独立 Cookie、缓存、localStorage），`page` 是标签页。一个 `browser` 可开多个 `context`，一个 `context` 可开多个 `page`，同 `context` 的页面共享登录态。
+
+```python title="context_cookies.py"
+from playwright.sync_api import sync_playwright
+
+with sync_playwright() as p:
+    browser = p.chromium.launch()
+    context = browser.new_context(locale="zh-CN")
+    context.add_cookies([{
+        "name": "sessionid",
+        "value": "abc123",
+        "domain": ".example.com",
+    }])
+    page = context.new_page()
+    page.goto("https://example.com/me")
+    context.new_page().goto("https://example.com/orders")
+    context.storage_state(path="state.json")
+    browser.close()
+```
+
+`storage_state` 把 Cookie 与 localStorage 一并存盘，下次 `new_context(storage_state="state.json")` 就能复用登录态，省掉反复登录的时间与风险。注入 Cookie 时 `domain` 要以点开头才能匹配子域。
+
+## 请求拦截与截图
+
+页面真正需要的往往只有主文档和那个数据接口，图片、字体、视频、统计脚本占了绝大部分流量与时间。
+
+```python title="route_block.py"
+from playwright.sync_api import sync_playwright
+
+NOISE = {"image", "font", "media"}
+MOCK = '{"code": 0, "rows": []}'
+
+with sync_playwright() as p:
+    browser = p.chromium.launch()
+    context = browser.new_context()
+
+    def handle(route):
+        if route.request.resource_type in NOISE:
+            route.abort()
+        elif "/api/check" in route.request.url:
+            route.fulfill(status=200, body=MOCK)
+        else:
+            route.continue_()
+
+    context.route("**/*", handle)
+    context.new_page().goto("https://example.com/")
+    browser.close()
+```
+
+`document`、`script`、`xhr`、`fetch` 必须放行，`image`、`font`、`media` 基本可全掐。`fulfill` 还能做离线测试：返回固定 JSON，前端逻辑在没有后端的环境里也能跑通。
+
+截图用于留证和排查「选到了但没显示」：`page.screenshot(full_page=True)` 存整页，`locator.screenshot()` 存单个元素，`page.pdf()` 只在无头 Chromium 下可用。整页截图随页面高度线性变长，几千像素的瀑布流容易超浏览器单图上限，遇到时先滚动分屏再逐段截。
+
+## headless 与合规边界
+
+`headless=True` 没有窗口，启动快、内存低，是服务器上的默认选择；`headless=False` 有真实窗口，便于调试，也让某些依赖可见性的页面正常工作。新版 Chromium 的 `--headless=new` 与有头模式渲染路径已基本一致，早年「无头必被识别」的结论不再成立。
+
+需要守住的原则只有三条，都与技术对抗无关：行为更像真人，有停顿、有滚动、有合理停留；规模匹配权限，并发与频率控制在站点能承受、你也获得许可的范围内；身份保持一致，UA、时区、语言、视口在同一会话内不要自相矛盾。
+
+::: danger 合规红线
+只在自有系统或已获授权的目标上做自动化。绕过检测、伪造指纹、模拟人类轨迹会直接触碰服务条款乃至法律，收益与风险完全不成比例。遇到明确的反爬声明，正确动作是停下并改走官方接口。
+:::
+
+## Selenium 的对应写法
+
+Selenium 更老、生态更广，基于浏览器厂商的原生驱动协议。同样的任务代码更长，但大量企业环境与既有脚本仍在使用。
+
+```python title="selenium_basic.py"
+from selenium import webdriver
+from selenium.webdriver.common.by import By
+from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.support.ui import WebDriverWait
+
+options = webdriver.ChromeOptions()
+options.add_argument("--headless=new")
+
+driver = webdriver.Chrome(options=options)
+wait = WebDriverWait(driver, timeout=15)
+try:
+    driver.get("https://example.com/list")
+    wait.until(EC.presence_of_element_located(
+        (By.CSS_SELECTOR, ".card")))
+    print(len(driver.find_elements(By.CSS_SELECTOR, ".card")))
+finally:
+    driver.quit()
+```
+
+Selenium 4.6 之后自带 Selenium Manager，按浏览器版本自动下载匹配驱动，`webdriver-manager` 只在离线或内网环境才需要。最大差异在等待模型：`find_element` 立即返回或立即抛异常，等待必须显式套 `WebDriverWait`；Playwright 的动作默认带重试，漏掉一处等待就是一处随机失败。
+
+| 对比项 | Playwright | Selenium |
+| --- | --- | --- |
+| 等待模型 | 动作自动等待 | 需显式 `WebDriverWait` |
+| 选择器 | 语义定位器加 CSS、XPath | CSS、XPath、id、name |
+| 多标签与 iframe | `context` 内多 `page` | 切窗口句柄与 `switch_to` |
+| 网络拦截 | 原生 `page.route` | 需 CDP 或代理 |
+| 驱动管理 | 自带二进制 | Selenium Manager 匹配 |
+
+## 性能成本与资源控制
+
+浏览器是重型依赖，量级要和 requests 明确区分，否则容量规划会全盘错位。压成本按收益排序：复用 `browser` 而不是每任务重启；一个 `context` 承担同类任务；拦掉图片字体；控制并发。
+
+| 方案 | 单实例内存 | 启动耗时 | 单机并发 | 适用场景 |
+| --- | --- | --- | --- | --- |
+| requests | 约 30 MB | 毫秒级 | 数百 | 接口可直接访问 |
+| Playwright 无头 | 150 至 300 MB | 1 至 3 秒 | 4 至 8 | 数据靠 JS 渲染 |
+| Playwright 有头 | 300 MB 以上 | 2 至 5 秒 | 1 至 2 | 调试、需窗口的页面 |
+| Selenium 无头 | 200 MB 以上 | 2 至 5 秒 | 3 至 6 | 既有脚本与特定浏览器 |
+
+```python title="launch_args.py"
+from playwright.sync_api import sync_playwright
+
+ARGS = [
+    "--blink-settings=imagesEnabled=false",
+    "--disable-dev-shm-usage",
+    "--no-first-run",
+]
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(headless=True, args=ARGS)
+    page = browser.new_page()
+    page.goto("https://example.com/", wait_until="load")
+    page.close()
+    browser.close()
+```
+
+`--blink-settings=imagesEnabled=false` 就是关图开关，老版本写作 `--disable-images`，两者择一。`--disable-dev-shm-usage` 在容器里几乎是必选项：默认 `/dev/shm` 只有 64 MB，Chromium 渲染大页面就会崩，报错还极难看懂。每处理完一个页面就 `page.close()`，否则标签页只增不减，内存曲线一路向上。
+
+::: tip 一批任务的标准骨架
+一个 `browser` 全程复用；每 5 到 10 个页面换一个 `context`；页面用完立即 `close`；收尾放在 `try/finally`。按这个骨架写，跑一夜的脚本也能维持平稳的内存占用。
+:::
+
+## 小结
+
+- 只有「不执行 JS 就拿不到数据」才需要浏览器，能直接打接口就不要启动浏览器。
+- 安装是两步，服务器上还要 `--with-deps` 补系统库，否则一启动就缺库报错。
+- `wait_until` 用 `domcontentloaded` 加显式条件，`networkidle` 在有轮询和埋点的页面上必然超时。
+- 定位器优先级是 role、label、placeholder、text、css、xpath，语义越强越抗改版。
+- 动作自带自动等待，断言用 `expect`，`count()` 这类读取不会等，顺序写反就拿到空结果。
+- iframe 用 `frame_locator` 串起来，弹窗要挂 `dialog` 处理器，下载先 `expect_download` 再点击。
+- 一个 `browser` 复用到底，`context` 隔离会话，`storage_state` 复用登录态，`page` 用完即关。
+- 成本差一到两个量级，先估单页耗时再定方案，压成本优先复用浏览器与拦截资源。
+""""",
+                    Summary: "什么时候必须用浏览器、Playwright 的定位与等待、Selenium 的差异、处理 iframe 与弹窗、执行 JS 与截图、性能与资源控制。",
+                    Index: 8),
+                new(
+                    Id: "v9.spider.09",
+                    Title: "接口分析与逆向入门",
+                    BodyMd:
+"""""
+打开一个商品详情页，屏幕上写着「共 42 条评价」，把页面源码存下来搜 `42`，一条也搜不到。列表页更直接：滚动条的每一屏都是新内容，HTML 里却始终只有两三个骨架屏占位符。数据确实传到了浏览器，只是没走「服务端拼 HTML」这条路。
+
+要拿到它，就得从网络层理解这个页面：请求了哪些接口、参数怎么来的、哪些值每次都要重算。这套手艺通常叫接口分析，往深里走涉及对前端 JS 的阅读，也就是常说的逆向。
+
+## 先判断页面是怎么渲染的
+
+判断错了，后面全是无用功。四种检查方式按成本从低到高排列。
+
+| 检查方式 | 典型结果 | 结论 |
+| --- | --- | --- |
+| 右键查看网页源代码 | 商品名、价格都在 | 服务端渲染，直接解析 HTML |
+| 源码与 Elements 面板对比 | 源码空壳，Elements 有内容 | 前端渲染，去找请求接口 |
+| `curl` 或 requests 直取 | 只有 `<div id="app">` | 前端渲染，且无内嵌数据 |
+| 源码里有大段 script | `__NEXT_DATA__`、`window.__STATE__` | 数据已内嵌，直接抽 JSON |
+
+区分「查看源代码」和「Elements」是最关键的一步：前者是服务器返回的原始字节，后者是 JS 执行后的实时 DOM。两者不一致，就说明数据是后到的。
+
+```python title="render_check.py"
+import requests
+
+html = requests.get("https://example.com/feed", timeout=10).text
+print("字节数", len(html))
+print("含目标文案", "共 42 条" in html)
+print("含空容器", '<div id="app">' in html)
+print("含内嵌 JSON", "__NEXT_DATA__" in html)
+```
+
+## Network 面板的过滤技巧
+
+列表里有几百条请求，肉眼找接口效率极低。按顺序用这几招，通常半分钟能定位。
+
+- 点 `Fetch/XHR` 过滤，直接排掉文档、图片、字体。
+- 在 filter 输入框里填域名关键字，比如 `api`，只看接口域。
+- 勾上 `Preserve log` 与 `Disable cache`，避免跳转清空记录、缓存掩盖真实请求。
+- 看 `Initiator` 列，能直接跳到发起该请求的 JS 代码位置。
+- 右键 `Copy as cURL`，得到一条可复现的完整命令。
+
+```bash title="copy_as_curl.sh"
+curl 'https://api.example.com/v1/feed?page=1&size=20' \
+  -H 'accept: application/json' \
+  -H 'referer: https://example.com/feed' \
+  -H 'x-sign: 9f2c1a8e7b' \
+  --compressed
+```
+
+把这条命令先原样跑通，确认能拿到数据，再翻译成代码。`Copy as cURL (bash)` 保留的头部顺序和编码方式都是浏览器当时的样子，直接照搬最省事。
+
+```python title="replay.py"
+import requests
+
+url = "https://api.example.com/v1/feed"
+params = {"page": 1, "size": 20}
+headers = {
+    "accept": "application/json",
+    "referer": "https://example.com/feed",
+    "x-sign": "9f2c1a8e7b",
+}
+resp = requests.get(url, params=params, headers=headers, timeout=10)
+print(resp.status_code, resp.json()["data"][:2])
+```
+
+::: tip 三条快速定位法
+一、按响应大小排序，列表接口通常几十 KB，一眼就能看到。二、搜响应内容里的一个特征字段名（比如 `"author"`），比搜 URL 准。三、翻到第二页再点一次，Network 里只会多出一条新请求，那就是分页接口。
+:::
+
+## 数据不在 HTML 里时的三条路
+
+按性价比排序，绝大多数情况停在第一条就够了。
+
+1. **找接口**：数据总得从某处来，Network 里那个返回 JSON 的请求就是源头。
+2. **找内嵌 JSON**：源码里可能已经有整份数据，等着被前端读走，不必再发请求。
+3. **上浏览器**：前两条都走不通，才考虑驱动浏览器渲染后取 DOM。
+
+第二条常被忽略。Next.js、Nuxt、Vue 服务端注入都会把初始状态序列化进 HTML，格式稳定，取出来就是一个完整对象。
+
+```python title="embedded_json.py"
+import json
+import re
+
+import requests
+
+html = requests.get("https://example.com/item/1", timeout=10).text
+m = re.search(r'id="__NEXT_DATA__"[^>]*>(.*?)</script>', html, re.S)
+data = json.loads(m.group(1))
+print(list(data["props"]["pageProps"].keys()))
+```
+
+这类 JSON 一般是「首屏那几十条」，翻页仍然要打接口。所以正确的组合是：内嵌 JSON 拿首屏，接口接力拿后续，浏览器只在最后兜底。
+
+## 参数分析：分清哪些值会变
+
+抓到一个接口，把参数逐项分类，才知道哪些能照抄、哪些必须现算。
+
+| 参数形态 | 例子 | 是否需要每次重算 |
+| --- | --- | --- |
+| 固定值 | `appid=web`、`lang=zh` | 否，照抄即可 |
+| 时间戳 | `ts=1700000000000` | 是，取当前毫秒 |
+| 随机数 | `nonce=8f3a1c` | 是，每次新值 |
+| 分页游标 | `cursor=eyJpZCI6MX0` | 是，来自上一页响应 |
+| 签名 | `sign=9f2c1a8e7b` | 是，参与字段一变就变 |
+
+判断某个参数是否参与签名，最有效的办法是**逐个删改试探**：把签名参数留空、改成固定值、把时间戳换成昨天，观察返回是否从 `200` 变成 `403` 或 `{"code":-1}`。
+
+```python title="param_probe.py"
+import requests
+
+URL = "https://api.example.com/v1/list"
+BASE = {"page": 1, "size": 10, "ts": "1700000000000",
+        "sign": "a1b2c3d4"}
+
+
+def probe(**patch):
+    params = {**BASE, **patch}
+    r = requests.get(URL, params=params, timeout=10)
+    return r.status_code, r.text[:60]
+
+
+print("原样", probe())
+print("删签名", probe(sign=""))
+print("改签名", probe(sign="0000"))
+print("删时间戳", probe(ts=""))
+```
+
+结果会告诉你三件事：哪些参数必不可少、哪些只是摆设、哪些改动后错误信息最详细。错误信息越详细，说明校验越靠前，也越容易反推规则。
+
+::: warn 别把「加个头就能过」当成规律
+换个 IP、换个 UA 就放行，说明校验的是环境而不是算法；这类「绕过」随时会失效，而且通常伴随明确的反爬声明。真正稳定的路径是拿到可解释的签名规则，或者干脆改用官方接口。
+:::
+
+## 分页参数与无限滚动
+
+分页有三种主流形态，识别方式看参数名和响应结构。
+
+- `page` 加 `size`：页码制，最直白，可以直接跳到任意页。
+- `offset` 加 `limit`：偏移量制，本质同页码制，只是换算方式不同。
+- `cursor` 或 `last_id`：游标制，必须按顺序翻，返回值里带一个「下一页凭证」。
+
+游标制不能凭自己的猜测构造，只能一路跟着响应走；终止条件也不是总页数，而是「返回空数组」或「游标为空」。
+
+```python title="cursor_paging.py"
+import requests
+
+URL = "https://api.example.com/v1/feed"
+cursor, seen = "", set()
+while True:
+    r = requests.get(URL, params={"cursor": cursor},
+                     timeout=10).json()
+    rows = r["data"]
+    if not rows:
+        break
+    for row in rows:
+        if row["id"] in seen:  # 防御重复页
+            continue
+        seen.add(row["id"])
+    cursor = r.get("next_cursor") or ""
+    if not cursor:
+        break
+print("去重后条数", len(seen))
+```
+
+防御重复页是游标制必须写的一行：接口在边界处偶尔会重复返回最后一页，没有这一行就会死循环。
+
+## Referer 与 Origin 的校验
+
+很多接口会检查请求来自哪个页面。缺 `Referer` 返回 `403`，`Origin` 不匹配直接拒绝，这类校验的成本极低而效果好。
+
+```python title="headers_demo.py"
+import requests
+
+headers = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+    "Referer": "https://example.com/detail/1",
+    "Origin": "https://example.com",
+}
+r = requests.get("https://api.example.com/v1/detail/1",
+                 headers=headers, timeout=10)
+print(r.status_code, r.text[:60])
+```
+
+注意 `Origin` 只在跨域请求和 POST 上才有意义，GET 一般不带；`Referer` 则要与实际打开页面的地址一致，写成首页通常也能过，但写成不存在的路径很快会被拦。
+
+## 加密参数的分析思路
+
+签名或加密参数的规则一定存在于前端代码里。找它的过程有固定套路，按顺序试。
+
+1. **全局搜索参数名**：在 Sources 面板里搜 `sign`、`x-sign`、`_signature`，注意排除打包库里同名的无关变量。
+2. **打 XHR 断点**：在 Sources 的 `XHR/fetch Breakpoints` 里加 URL 关键字，请求发出前会停下，此时能看调用栈和当时的变量。
+3. **对 `JSON.stringify` 下断点**：请求体是 JSON 时，断在序列化的那一刻，能拿到完整的原始对象。
+4. **跟调用栈**：从断点处往上翻，找到「参数从哪来」的那一层，那里就是签名入口。
+
+```text title="call_stack.txt"
+sign          app.7f3c.js:2:18422
+buildQuery    app.7f3c.js:2:19011
+fetchFeed     app.7f3c.js:3:4412
+```
+
+栈里最上面那一帧通常只是哈希函数，真正的「拼接规则」在下面一两层。断点命中的瞬间，把入参在 Console 里打印出来，比读代码快得多。
+
+```javascript title="sign_demo.js"
+const crypto = require("crypto");
+
+function sign(params, secret) {
+  const keys = Object.keys(params).sort();
+  const raw = keys.map((k) => `${k}=${params[k]}`).join("&");
+  return crypto.createHash("md5").update(raw + secret).digest("hex");
+}
+console.log(sign({ page: 1, size: 20 }, "s3cr3t"));
+```
+
+这是最常见的形态：取所有参数、按字典序排序、拼成 `k=v&k=v`、末尾追加固定密钥、再做一次哈希。识别出这个结构后，用 Python 实现只需十来行。
+
+## JS 调试的基本动作
+
+- `Sources` 里找到目标文件，点 `{}` 格式化压缩代码，断点才下得准。
+- 行号处点一下加断点；想临时拦截，直接在代码里插一句 `debugger`。
+- `Scope` 面板看当前作用域变量，`Watch` 里加表达式持续观察。
+- 断点命中后在 `Console` 里直接调用页面函数，输入参数拿返回值，这就是最快的验证手段。
+- 条件断点用于循环里只停一次，避免在几千次迭代里反复点击。
+
+```javascript title="probe_in_console.js"
+// 断点命中后，在 Console 里逐项确认
+copy(params);            // 拿到完整入参对象
+Object.keys(params);     // 哪些键参与计算
+params.page = 2;         // 改一个值，看签名是否跟着变
+sign(params, secret);    // 直接调用页面函数
+```
+
+`copy()` 是 DevTools 提供的控制台函数，把对象写入剪贴板，省掉手动展开层级。
+
+::: danger 合规红线
+只在自有系统或已获授权范围内分析前端逻辑。把第三方站点的签名算法完整还原并封装成工具对外分发，属于明确的越界行为；遇到商业风控产品时更应停止，改走官方开放平台。
+:::
+
+## 常见混淆形态的识别
+
+前端代码被工具处理过之后，可读性会断崖式下降，但结构特征仍然清晰。
+
+| 形态 | 识别特征 | 阅读方法 |
+| --- | --- | --- |
+| webpack 打包 | 大量 `__webpack_require__` 调用 | 找模块边界，从入口函数往下走 |
+| 字符串数组 | 长数组加索引访问 `_0x3a1f[0]` | 先把数组整个打印出来对照 |
+| 控制流平坦化 | 一个 `while` 套 `switch` 分发状态 | 把每个 `case` 还原成顺序语句 |
+| 变量名替换 | 全是 `a`、`b`、`_0x4f2` | 靠调用栈与返回值反推含义 |
+
+```javascript title="obfuscated.js"
+const _0x3a1f = ["page", "size", "ts"];
+function _0x5c2d(a, b) {
+  return a[_0x3a1f[0]] + "|" + a[_0x3a1f[1]] + "|" + b;
+}
+console.log(_0x5c2d({ page: 1, size: 20 }, "s3cr3t"));
+```
+
+这类代码不需要重命名所有变量。把字符串数组打印出来，对照索引读两遍，规则自然浮出来；剩下真正需要读的往往只有十几行。
+
+## 什么时候在 Node 里跑 JS
+
+逻辑简单、结构清晰，重写成 Python 更好；逻辑复杂、涉及大量浏览器 API 或第三方库，硬啃不如让 Node 执行原脚本。前提是脚本来自自有系统或已获授权的环境。
+
+```python title="run_node.py"
+import json
+import subprocess
+
+payload = {"page": 1, "size": 20}
+out = subprocess.run(
+    ["node", "sign.js", json.dumps(payload)],
+    capture_output=True, text=True, timeout=10,
+)
+if out.returncode != 0:
+    raise RuntimeError(out.stderr)
+print(out.stdout.strip())
+```
+
+`execjs` 或已停更的 `PyExecJS` 曾是这个场景的流行选择，但底层依赖本机的 JS 运行时，报错信息含糊、版本兼容问题多。直接 `subprocess` 调 `node` 更透明：进程隔离，超时可控，出错能看到完整 stderr。
+
+::: note 调 JS 的三条纪律
+脚本要写成命令行入口：从 `argv` 读入参数，往 stdout 打结果。绝不要在脚本里 `require` 浏览器专属对象（`window`、`document`、`navigator`），它们在 Node 里不存在，需要自己在脚本里垫一层。每次调用都设 `timeout`，进程卡死时不要拖垮整个任务。
+:::
+
+## 重写还是调 JS
+
+两条路都能跑，长期看差别集中在两处：性能与抗变化能力。
+
+| 维度 | 在 Python 重写 | 调用 Node 执行 |
+| --- | --- | --- |
+| 单次开销 | 微秒级，纯函数 | 毫秒级，含进程启动 |
+| 吞吐 | 高，可并发几千次 | 低，进程池也要几十毫秒 |
+| 抗变化 | 页面一改就失效 | 脚本一换就跟随 |
+| 可维护性 | 需要读懂算法 | 只需约定入参与出参 |
+| 部署依赖 | 只有 Python | 需要 Node 与目标脚本 |
+
+经验分界线：签名逻辑在 30 行以内、只涉及哈希与字符串拼接，重写；涉及 `window`、`canvas`、第三方加密库、或每周都在变，走 Node。折中方案是把签名做成独立小服务，Python 侧只发 HTTP，省掉反复启动进程的开销。
+
+## 请求重放的坑
+
+把接口跑通不等于能长期跑通。会话级凭证常带时效，直接复用会得到一批看似成功的错误响应。
+
+```python title="replay_guard.py"
+import time
+
+import requests
+
+URL = "https://api.example.com/v1/order"
+
+
+def fetch(ts: int, token: str) -> dict:
+    if time.time() * 1000 - ts > 60_000:
+        raise ValueError("时间戳过期，重新取")
+    r = requests.get(URL, params={"ts": ts, "token": token},
+                     timeout=10)
+    if r.status_code in (401, 403):
+        raise PermissionError("token 一次性，需重新获取")
+    return r.json()
+```
+
+常见陷阱有四个：时间戳允许偏差可能只有 30 秒，脚本跑久了全部失效；`token` 是一次性的，重放第二次直接拒绝；参数参与签名的顺序与编码方式必须与前端完全一致，`+` 与 `%20` 的差别都会改变结果；签名通常只覆盖 URL 与表单体，不含请求头，多拼一个字段就会失败。
+
+::: key 排错顺序
+先原样重放 curl 命令，能通说明参数没问题；再去掉可疑头部逐个加回，定位必填项；最后才怀疑签名。顺序反了，会在算法上浪费一整天。
+:::
+
+## 小结
+
+- 先分清服务端渲染与前端渲染：源码与 Elements 不一致，说明数据是后到的。
+- Network 面板用 `Fetch/XHR` 过滤加域名关键字，`Copy as cURL` 是通往可复现请求的最短路径。
+- 数据不在 HTML 里时，优先级是找接口、找内嵌 JSON、最后才上浏览器。
+- 参数要分五类：固定值、时间戳、随机数、游标、签名，只有后四类需要现算。
+- 用逐个删改试探法确认哪些参数参与校验，错误信息越详细，规则越容易反推。
+- 游标分页只能跟着响应走，终止条件是空数据或空游标，并且必须防重复页。
+- 签名逻辑短就重写成 Python，涉及浏览器 API 就交给 Node，折中是做成独立小服务。
+- 重放前先验时间戳与 token 时效，顺序、编码、参与字段任何一处不同都会失败。
+""""",
+                    Summary: "从 Network 面板找真实接口、请求参数与签名规律、动态加载与分页参数、加密参数的分析思路、JS 调试断点、常见混淆的识别。",
+                    Index: 9),
+                new(
+                    Id: "v9.spider.10",
+                    Title: "验证码与风控识别",
+                    BodyMd:
+"""""
+前 200 条请求一切正常，第 201 条返回的 `code` 变成 `10003`，`data` 为 `null`；再跑几分钟，响应直接变成一张验证码页面的 HTML。代码没改过，频率也没改过，变的只是对方的判断。
+
+这类现象通常被笼统称为「被封」或「被风控」。要处理好它，先得分清三件事：对方在用什么手段识别、此刻是哪种拦截、以及自己有没有资格继续。
+
+## 先看清验证码的类型
+
+验证码不是一种东西，不同形态背后的判断逻辑完全不同。
+
+| 类型 | 页面特征 | 交互方式 | 常见位置 |
+| --- | --- | --- | --- |
+| 字符图形码 | 4 到 6 位扭曲字符加干扰线 | 输入字符 | 登录、注册 |
+| 算术验证码 | `3 + 7 = ?` 这类题面 | 输入结果 | 找回密码 |
+| 点选验证码 | 提示语加一张多目标图 | 依次点击 | 登录、发帖 |
+| 滑块验证 | 一张图加一个可拖缺口 | 一次拖拽 | 登录、搜索 |
+| 旋转验证 | 一张倾斜的图 | 拖拽旋转 | 账号异常页 |
+| 无感验证 | 无任何交互，直接放行或拒绝 | 无 | 高频接口 |
+
+类型决定了处置成本。字符码有成熟的识别路径，滑块与点选的成本陡增，无感验证根本不给「解题」的机会——它只给结论。
+
+::: tip 先判断是「验证」还是「拒绝」
+把验证码页面的 HTML 存下来，看它是否带独立 URL、是否带 `Set-Cookie` 写标记位。带标记位的通常意味着后续请求会被持续拦截，单纯换个验证码没有意义。
+:::
+
+## 风控在观察哪些维度
+
+风控系统由一组信号加一个评分构成，理解信号本身比对付页面更有用。
+
+| 维度 | 站点能观察到什么 | 自查方式 |
+| --- | --- | --- |
+| IP 频率 | 同一 IP 的请求条数与间隔 | 按 IP 统计每分钟请求数 |
+| UA 与指纹一致性 | UA 声称 Chrome，连接特征却不是 | 对比请求头与真实连接 |
+| 行为节奏 | 间隔过于均匀，没有鼠标与滚动 | 看日志里间隔的方差 |
+| 账号维度 | 同一 Cookie 的并发与活跃时段 | 按会话统计请求量 |
+| 设备指纹 | canvas、字体、时区、屏幕尺寸 | 同一机器多次访问的结果 |
+| TLS 指纹 | ClientHello 的扩展顺序与套件 | 与真实浏览器抓同一站对比 |
+
+最后一项最容易被忽略。HTTP 层的头部可以随意伪造，但 TLS 握手阶段的参数组合由客户端库决定，`requests`、`curl`、Chrome 三者的握手特征互不相同。站点不需要抓包分析内容，只看握手就能把「非浏览器客户端」筛掉一批。
+
+::: warn 不要试图伪造全部指纹
+TLS 指纹、canvas 指纹、字体列表之间存在一致性约束，伪造一处就要伪造全部，任何一处矛盾反而更容易被标记。工作量与现实收益完全不成比例，多数情况下直接走官方接口更快。
+:::
+
+## 怎么确认自己被风控了
+
+「没抓到数据」有十几种原因，先把现象分类，再决定动作。
+
+- 状态码从 `200` 变 `403`、`429`，或响应头出现 `Retry-After`、`X-RateLimit-Remaining: 0`。
+- 状态码仍是 `200`，但 `code` 从 `0` 变成非零，`data` 为空数组或 `null`。
+- 响应从 JSON 变成 HTML，且内容是一张验证码页或「访问过于频繁」提示。
+- 条数断崖：前几十页每页 20 条，突然变成 0 条，且翻页仍有响应。
+- 验证码出现频率显著上升，同一 IP 每隔十几分钟就触发一次。
+
+```json title="blocked_response.json"
+{
+  "code": 10003,
+  "msg": "请求过于频繁",
+  "data": null,
+  "retry_after": 60
+}
+```
+
+把判断写进代码，比事后翻日志靠记忆可靠得多。
+
+```python title="detect_block.py"
+import requests
+
+
+def classify(resp):
+    if resp.status_code in (403, 429):
+        return "rate_limited"
+    if "captcha" in resp.url or "验证" in resp.text:
+        return "captcha"
+    if not resp.text.strip():
+        return "empty"
+    try:
+        data = resp.json()
+    except ValueError:
+        return "html"
+    return "ok" if data.get("code") == 0 else "api_error"
+
+
+r = requests.get("https://example.com/api/list", timeout=10)
+print(classify(r), r.status_code)
+```
+
+连续几页的空结果往往比单次 `403` 更值得警惕：状态码没变，说明对方不想让你察觉，只是不再给数据。
+
+```text title="crawl.log"
+12:01:02 page=200 status=200 items=20
+12:01:05 page=201 status=200 items=0
+12:01:07 page=202 status=200 items=0
+12:01:09 page=203 status=403 retry_after=60
+```
+
+## 合规边界：先证明你有权抓
+
+::: danger 合规红线
+关于验证码识别与风控判断的内容，只适用于自有系统、内部测试环境或已获得书面授权的目标。对第三方站点破解验证码、绕过风控、伪造指纹，属于违反服务条款的行为，情节严重的涉及法律责任。任何情况下都优先使用官方开放接口。
+:::
+
+三条底线在任何技术讨论之前：
+
+1. **官方接口优先**：有开放平台就用开放平台，有付费 API 就用付费 API，用钱换时间与合法性。
+2. **遵守 robots 与条款**：`Disallow` 的路径不抓，条款明确禁止自动化的服务不抓。
+3. **控制频率**：把单个 IP 的请求压到对方能承受的量级，宁慢勿快。
+
+```python title="check_robots.py"
+from urllib.robotparser import RobotFileParser
+
+rp = RobotFileParser("https://example.com/robots.txt")
+rp.read()
+for path in ("/", "/api/", "/search"):
+    print(path, rp.can_fetch("MyBot", path))
+print("crawl-delay", rp.crawl_delay("MyBot"))
+```
+
+`crawl_delay` 返回 `None` 不是「随便抓」的意思，只是对方没在 robots 里写延迟。真实的限速要求通常写在服务条款或接口文档里。
+
+## 遇到验证码时的正当处置顺序
+
+先把顺序摆正，再谈手段。多数人第一步就走错了——看到验证码就去研究识别，而正确顺序是先在源头解决问题。
+
+| 顺序 | 动作 | 触发条件 | 收益 |
+| --- | --- | --- | --- |
+| 1 | 立即降速，拉长间隔 | 出现任意拦截信号 | 最快的止损，多数站点吃这一套 |
+| 2 | 换时段、换策略 | 降速后仍反复出现 | 避开高峰与集中检测窗口 |
+| 3 | 申请官方接口或 API | 长期需要该数据 | 一次性解决，最省总成本 |
+| 4 | 人工介入处理少量必要请求 | 数据量小但必须有 | 兜底，成本可控 |
+| 5 | 停止采集 | 对方明确拒绝 | 唯一无法律风险的选项 |
+
+落地到代码，就是一个会自我调节的节流器：被拦就慢下来，恢复就一点点提速，永远不要瞬间打满。
+
+```python title="adaptive_rate.py"
+import random
+import time
+
+MAX_QPS, MIN_QPS = 6.0, 0.3
+
+
+class Pacer:
+    def __init__(self, qps: float = 2.0) -> None:
+        self.qps = qps
+
+    def wait(self) -> None:
+        time.sleep(1 / self.qps + random.uniform(0, 0.2))
+
+    def on_block(self) -> None:
+        self.qps = max(MIN_QPS, self.qps * 0.7)
+
+    def on_ok(self) -> None:
+        self.qps = min(MAX_QPS, self.qps + 0.2)
+```
+
+`wait()` 里那点随机抖动不是玄学：间隔完全均匀本身就是一个强特征，加入 jitter 后节奏更像人工操作。降速按比例乘、提速按固定步长加，是为了「慢得快、快得慢」。
+
+```yaml title="crawl.yaml"
+rate:
+  qps: 2.0
+  min_qps: 0.3
+  max_qps: 6.0
+  jitter_ms: 200
+policy:
+  on_captcha: stop
+  on_403: slowdown
+  on_empty: verify
+```
+
+把策略写成配置而不是散落在代码里，出问题时才能快速切换。
+
+如果项目用的是 Scrapy，限速有现成开关，不必自己写节流器：`DOWNLOAD_DELAY` 控制间隔，`RANDOMIZE_DOWNLOAD_DELAY` 在 0.5 到 1.5 倍之间随机，`AUTOTHROTTLE` 会按响应延迟自动调速。
+
+```python title="settings.py"
+DOWNLOAD_DELAY = 3.0
+RANDOMIZE_DOWNLOAD_DELAY = True
+CONCURRENT_REQUESTS_PER_DOMAIN = 2
+AUTOTHROTTLE_ENABLED = True
+AUTOTHROTTLE_TARGET_CONCURRENCY = 1.0
+```
+
+换时段也是有效的低成本手段。多数站点的检测阈值是按时段动态调整的：白天宽松、夜里收紧，或者相反。把任务从「连续跑满 24 小时」改成「每天固定两小时」，往往比任何技巧都有效。
+
+## 图形码识别：仅限自有系统
+
+::: tip 场景限定
+下面两段代码只用于自有系统的质量检测、内部测试环境，或已获授权并明确允许自动化的场景。把它指向别人的登录页属于越界。
+:::
+
+字符型图形码的识别已经高度工程化。`ddddocr` 内置了针对这类图片的模型，装上就能跑，不需要自己训练。
+
+```bash title="ocr_install.sh"
+pip install ddddocr pillow
+# pytesseract 还需要系统装 tesseract-ocr
+sudo apt install tesseract-ocr
+```
+
+```python title="ddddocr_demo.py"
+import ddddocr
+
+ocr = ddddocr.DdddOcr(show_ad=False)
+with open("code.png", "rb") as f:
+    print(ocr.classification(f.read()))
+```
+
+识别率取决于图片质量。带干扰线、粘连字符、极低对比度的图，模型也会错。这时要么提高输入质量，要么接受失败重试。
+
+另一条路是传统 OCR 加预处理。它不依赖现成模型，对规整字体效果好，但对扭曲变形无能为力。
+
+```python title="preprocess.py"
+import pytesseract
+from PIL import Image, ImageFilter
+
+img = Image.open("code.png").convert("L")
+img = img.resize((img.width * 2, img.height * 2))
+img = img.point(lambda x: 0 if x < 140 else 255, "1")
+img = img.filter(ImageFilter.MedianFilter(3))
+print(pytesseract.image_to_string(img, config="--psm 7"))
+```
+
+四步分别是灰度、放大、二值化、中值去噪。阈值 `140` 不是通用值，要看直方图选；`--psm 7` 表示单行文本，字符码基本都适用。预处理的效果通常比换 OCR 引擎更明显。
+
+需要明确一点：识别一个字符码不等于能突破风控。对方看到的是「这个会话的验证码通过率 100%、平均耗时 0.8 秒」，这组统计本身就异常。
+
+## 滑块为什么不建议自动破解
+
+滑块验证看起来是个几何题：找到缺口位置，拖动到那里。但真正被判定的是过程，不是结果。
+
+- 轨迹形态：真人先快后慢、有小幅回退、有轻微上下抖动；程序往往匀速直线。
+- 时间分布：拖动用时、按下到松手的间隔、松手前的停顿，都是有统计分布的。
+- 设备事件：真机拖拽带 `touchstart` / `touchmove` / `touchend` 的完整序列，坐标精度也不均匀。
+- 结果校验：提交的轨迹数据会与最终位置一起送服务端，事后复核。
+
+更现实的阻力来自对抗升级：一次成功会促使对方加强检测，而轨迹仿真没有终点——越仿真越复杂，投入产出越来越差。加上前面提到的法律与服务条款风险，收益曲线直接为负。
+
+::: warn 承认结论比硬刚更划算
+滑块出现在「登录、搜索、高频接口」这些位置，说明对方明确不希望被自动化。此时正确动作是找官方接口、降低需求范围，或者接受无法采集这部分数据。
+:::
+
+## 无感验证与风控 SDK 的含义
+
+页面里没有任何验证码，接口却开始返回空数据——这通常意味着对方的判定在客户端持续进行，验证码只是最终展示形式。
+
+识别这类系统有几个信号：页面引入了体积不小、域名陌生的 SDK 脚本；请求里带了由 SDK 生成的短时效 token；同一账号换设备后行为立刻变化；页面在后台持续上报鼠标、滚动、可见性事件。
+
+这层机制的存在本身就是一个明确表态：站点已经划定了边界。此时继续对抗，等于在一个专门为此设计的系统上和一支专业团队比投入。
+
+```python title="official_api.py"
+import requests
+
+URL = "https://api.example.com/open/v1/items"
+headers = {"Authorization": "Bearer YOUR_TOKEN"}
+r = requests.get(URL, params={"page": 1, "per_page": 50},
+                 headers=headers, timeout=15)
+r.raise_for_status()
+print(r.json()["items"][0]["name"])
+```
+
+大量站点的公开数据其实有官方通道：开放平台、RSS、数据导出功能、付费 API。这些通道的稳定性、字段完整性、合法性与自己解析页面完全不在一个层级。
+
+## 少量必需数据的人工兜底
+
+确有少量数据必须拿到，又找不到官方通道，剩下的合法选项是人工介入。做法是把卡住的请求攒起来，交给人工处理，而不是让程序去猜。
+
+```python title="human_queue.py"
+import json
+from pathlib import Path
+
+URL = "https://example.com/detail/1"
+Path("pending").mkdir(exist_ok=True)
+with open("pending/todo.jsonl", "a", encoding="utf-8") as f:
+    row = {"url": URL, "reason": "captcha"}
+    f.write(json.dumps(row, ensure_ascii=False) + "\n")
+```
+
+人工处理一条的成本是分钟级，所以这条路只在「条数少、价值高」时成立。如果待办队列一天涨几千条，说明需求本身已经超出合理范围。
+
+```python title="monitor.py"
+import time
+from collections import Counter
+
+STATS = Counter()
+
+
+def record(kind: str) -> None:
+    STATS[kind] += 1
+    if sum(STATS.values()) % 50 == 0:
+        print(time.strftime("%H:%M"), dict(STATS))
+```
+
+把拦截类型打成计数，能在第一时间看出「偶发」与「系统性」的区别。偶发降速即可，系统性拦截就必须停下来改方案。
+
+## 小结
+
+- 先分清验证码类型与拦截级别，字符码、滑块、无感验证的处置成本差着数量级。
+- 风控看的是频率、一致性、节奏、账号、设备与 TLS 指纹，伪造单一维度反而暴露。
+- 「没数据」要分类：状态码、业务码、响应类型、条数断崖，四种信号含义不同。
+- 出现拦截先降速再谈其他，按比例降、按步长升，并加入随机抖动。
+- 合规优先级是官方接口、robots 与条款、频率控制，三者任一不满足就停。
+- 图形码识别只用于自有系统或已获授权场景，且识别率不等于能过风控。
+- 滑块被判的是轨迹与时间分布，仿真没有终点，投入产出为负。
+- 无感验证与风控 SDK 是站点的明确表态，此时最优解是换通道或缩小需求。
+""""",
+                    Summary: "验证码类型全景、图形码与滑块的行为特征、设备指纹与 TLS 指纹的概念、识别与应对的合规边界、何时应该改用官方接口。",
+                    Index: 10),
+                new(
+                    Id: "v9.spider.11",
+                    Title: "并发与异步爬虫",
+                    BodyMd:
+"""""
+1000 个页面，单线程跑完要 13 分钟；打开任务管理器看，CPU 几乎全程睡着。把每个请求拆开看：建立连接几十毫秒、等待首字节几百毫秒、传输几十毫秒、解析几毫秒。真正消耗算力的部分不到总时间的百分之五。
+
+爬虫慢，几乎从不因为算不动，而是因为在等。并发就是对「等」做并行：等待网络时可以去做别的请求。
+
+## 先量清楚瓶颈在哪
+
+优化之前先分解耗时，否则容易把力气花在解析器上。
+
+```python title="time_breakdown.py"
+import time
+
+import requests
+
+urls = [f"https://example.com/item/{i}" for i in range(5)]
+t0 = time.perf_counter()
+for u in urls:
+    requests.get(u, timeout=10)
+print("总计", f"{time.perf_counter() - t0:.2f}s")
+```
+
+若总耗时 ≈ 单页耗时 × 页数，而解析只占其中极小一段，答案就是并发，而不是换解析库或加正则。
+
+## 线程池：最快见效的一步
+
+同步库配线程池，几乎不改原有代码就能把吞吐提上去。`as_completed` 让结果按完成顺序返回，避免一个慢请求拖住整批。
+
+```python title="thread_pool.py"
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
+import requests
+
+URLS = [f"https://example.com/item/{i}" for i in range(200)]
+
+
+def fetch(url: str) -> tuple[str, int]:
+    r = requests.get(url, timeout=10)
+    return url, len(r.text)
+
+
+ok, failed = [], []
+with ThreadPoolExecutor(max_workers=8) as pool:
+    futures = {pool.submit(fetch, u): u for u in URLS}
+    for fut in as_completed(futures):
+        try:
+            ok.append(fut.result())
+        except Exception as exc:
+            failed.append((futures[fut], repr(exc)))
+print("成功", len(ok), "失败", len(failed))
+```
+
+三个细节：`submit` 比 `map` 好在能单独处理异常；`fut.result()` 必须放进 `try`，否则一个失败会让整批中断；`futures` 字典把 future 映射回 URL，出错时才知道是哪条链接。
+
+::: warn Session 不是线程安全的
+`requests.Session` 的文档写明它并非为多线程共享而设计，连接池与 Cookie 在并发下可能互相干扰，表现为随机丢 Cookie 或连接报错。一个线程一个 Session，用 `threading.local()` 管理。
+:::
+
+```python title="thread_local.py"
+import threading
+
+import requests
+
+local = threading.local()
+
+
+def get_session() -> requests.Session:
+    if not hasattr(local, "session"):
+        local.session = requests.Session()
+        local.session.headers["User-Agent"] = "Mozilla/5.0"
+    return local.session
+```
+
+## 进程池：只在 CPU 真的忙时才用
+
+Python 有全局解释器锁，线程无法并行执行字节码。正则回溯、复杂 XPath、图片处理这类吃 CPU 的环节，放进线程池不会有任何提速，只会让调度变复杂。
+
+```python title="process_pool.py"
+from concurrent.futures import ProcessPoolExecutor
+
+from bs4 import BeautifulSoup
+
+PAGES = ["<div><h3>a</h3></div>", "<div><h3>b</h3></div>"]
+
+
+def parse(html: str) -> str:
+    return BeautifulSoup(html, "lxml").h3.get_text(strip=True)
+
+
+with ProcessPoolExecutor(max_workers=4) as pool:
+    print(list(pool.map(parse, PAGES)))
+```
+
+代价是序列化：任务与结果都要在进程间传递，传大对象时开销可能超过省下的计算时间。经验分界线——单页解析超过 50 毫秒才考虑进程池，否则纯属自找麻烦。
+
+## asyncio 与 aiohttp
+
+协程在单线程内切换，没有线程创建与切换成本，几千个并发连接是常规水平而非极限。
+
+```python title="aio_basic.py"
+import asyncio
+
+import aiohttp
+
+URLS = [f"https://example.com/item/{i}" for i in range(200)]
+LIMIT = asyncio.Semaphore(16)
+
+
+async def fetch(session, url: str) -> int:
+    async with LIMIT:
+        async with session.get(url) as resp:
+            return len(await resp.text())
+
+
+async def main() -> None:
+    async with aiohttp.ClientSession() as session:
+        tasks = [fetch(session, u) for u in URLS]
+        sizes = await asyncio.gather(*tasks)
+    print("完成", len(sizes), "总字节", sum(sizes))
+
+
+asyncio.run(main())
+```
+
+四个必须照做的点：`ClientSession` 复用到底，每次请求新建会丢掉连接池；`Semaphore` 控制并发，不设上限时 `gather` 会一次性创建几千个连接；`gather` 默认在第一个异常处整体失败，要 `return_exceptions=True` 才不丢结果；读取响应体必须在 `async with` 块内完成，出了块就关闭了。
+
+::: danger 不要一次性 gather 十万个 URL
+`gather` 会把所有协程同时实例化并推进到第一次挂起，内存随任务数线性增长，十万个 URL 足以吃掉几个 G。做法是分批：每批几百到一千，批内并发，批间串行。
+:::
+
+```python title="batch.py"
+import asyncio
+
+
+async def run_batch(urls):
+    tasks = [fetch(u) for u in urls]
+    return await asyncio.gather(*tasks, return_exceptions=True)
+
+
+async def main(urls, size=200):
+    for i in range(0, len(urls), size):
+        chunk = urls[i:i + size]
+        results = await run_batch(chunk)
+        bad = sum(isinstance(r, Exception) for r in results)
+        print(i, len(chunk), "失败", bad)
+```
+
+## httpx 的双 API
+
+`httpx` 同时提供同步与异步两套接口，签名几乎一致，切换成本极低。需要 HTTP/2 时也只差一个参数。
+
+```python title="httpx_demo.py"
+import asyncio
+
+import httpx
+
+resp = httpx.get("https://example.com/", timeout=10)
+print(resp.status_code)
+
+
+async def main() -> None:
+    async with httpx.AsyncClient(http2=True) as client:
+        r = await client.get("https://example.com/")
+        print(r.status_code)
+
+
+asyncio.run(main())
+```
+
+选择上有个实用判断：代码里已有大量 `requests` 的会话与代理配置，用线程池改写风险最小；新项目、要接入 `asyncio` 服务、或必须用 HTTP/2，直接上 `httpx` 或 `aiohttp`。
+
+## 并发数与限速
+
+并发数不是越高越好。它受三个约束：目标站点的承受能力、本机文件描述符与内存、以及被限速的临界点。前两个可以算，第三个只能测：从每秒 1 个开始阶梯提升，记录每一级的拦截率，取「拦截率开始上升」的前一档作为工作值。
+
+| 目标类型 | 建议并发 | 依据 |
+| --- | --- | --- |
+| 小型个人站点 | 2 到 4 | 带宽与稳定性有限 |
+| 普通商业站点 | 5 到 10 | 常规限流阈值 |
+| 有官方 API | 按文档配额 | 文档写的上限就是上限 |
+| 自家内网服务 | 20 以上 | 资源可控 |
+
+要的是「稳定的每秒 N 个」，而不是「同时开 N 个」。前者是速率，后者是并发度，两者在高延迟下差别巨大。
+
+```python title="limiter.py"
+import asyncio
+
+import aiohttp
+from aiolimiter import AsyncLimiter
+
+limiter = AsyncLimiter(5, 1)  # 每秒 5 个
+
+
+async def fetch(session, url):
+    async with limiter:
+        async with session.get(url) as resp:
+            return resp.status
+```
+
+`AsyncLimiter(5, 1)` 表示 1 秒内最多 5 次，是滑动窗口而非固定间隔，突发被削平后长期速率精确。没有这个库时可以手写：每次请求前 `await asyncio.sleep(max(0, next_at - now))`，然后 `next_at += 1 / qps`。
+
+## 超时、重试与失败重跑
+
+超时是必填项。不设超时时，一个卡住的连接能让整个批次挂到天荒地老。重试要分级，不是所有错误都值得重试。
+
+| 错误类型 | 是否重试 | 策略 |
+| --- | --- | --- |
+| 连接超时 | 是 | 立即重试，最多 3 次 |
+| 读超时 | 是 | 指数退避 |
+| 429 或 503 | 是 | 按 `Retry-After` 等待 |
+| 403 或 401 | 否 | 检查权限与凭证 |
+| 404 | 否 | 记录并跳过 |
+| JSON 解析失败 | 视情况 | 先保存原文再分析 |
+
+```python title="retry_tenacity.py"
+import requests
+from tenacity import (retry, retry_if_exception_type,
+                      stop_after_attempt, wait_exponential)
+
+
+@retry(retry=retry_if_exception_type(requests.Timeout),
+       wait=wait_exponential(multiplier=1, max=20),
+       stop=stop_after_attempt(4), reraise=True)
+def get(url: str) -> requests.Response:
+    return requests.get(url, timeout=10)
+```
+
+重试次数乘以并发数，就是最坏情况下的瞬时压力。5 次重试配 20 并发，等于对同一个接口打出 100 次请求。失败的请求不能只打日志，要落盘，否则重跑时无从下手；重跑脚本读回这批 URL 用小并发重放，三轮仍失败的直接进死信队列。
+
+```python title="failures.py"
+import json
+from pathlib import Path
+
+FAIL = Path("failures.jsonl")
+
+
+def save_failure(url: str, err: str) -> None:
+    with FAIL.open("a", encoding="utf-8") as f:
+        f.write(json.dumps({"url": url, "err": err}) + "\n")
+
+
+def load_failures() -> list[str]:
+    text = FAIL.read_text(encoding="utf-8") if FAIL.exists() else ""
+    rows = text.splitlines()
+    return [json.loads(row)["url"] for row in rows]
+```
+
+## 队列与内存控制
+
+生产速率与消费速率不一致时，用队列解耦。`asyncio.Queue` 带 `maxsize`，满了会反压生产者，天然形成背压控制。
+
+```python title="queue_consumer.py"
+import asyncio
+
+
+async def worker(q: asyncio.Queue) -> None:
+    while True:
+        item = await q.get()
+        try:
+            await asyncio.sleep(0.1)  # 换成真实请求
+        finally:
+            q.task_done()
+
+
+async def main() -> None:
+    q: asyncio.Queue = asyncio.Queue(maxsize=100)
+    workers = [asyncio.create_task(worker(q)) for _ in range(4)]
+    for i in range(500):
+        await q.put(i)
+    await q.join()
+    for w in workers:
+        w.cancel()
+```
+
+`task_done()` 必须放在 `finally` 里，否则一次异常就让 `q.join()` 永远等下去，这是队列卡死最常见的原因。`maxsize` 不设时，生产者的速度只受内存限制。
+
+## 取消与优雅退出
+
+任务跑到一半被 Ctrl+C 或容器销毁，最怕数据半写、断点丢失。正确处理 `CancelledError` 是基本要求。
+
+```python title="graceful.py"
+import asyncio
+import signal
+
+STOP = asyncio.Event()
+
+
+async def main() -> None:
+    loop = asyncio.get_running_loop()
+    loop.add_signal_handler(signal.SIGINT, STOP.set)
+    task = asyncio.create_task(asyncio.sleep(3600))  # 换成真实任务
+    await STOP.wait()
+    task.cancel()
+    try:
+        await task
+    except asyncio.CancelledError:
+        print("已停止，进度已保存")
+
+
+asyncio.run(main())
+```
+
+两个要点：`CancelledError` 在 3.8 之后继承自 `BaseException`，`except Exception` 抓不到，必须单独捕获；捕获后要么重新 `raise`，要么做完了收尾，绝不要静默吞掉。
+
+::: note Windows 上的差异
+`loop.add_signal_handler` 在 Windows 的默认事件循环里不受支持，会抛 `NotImplementedError`。跨平台写法是 `signal.signal(signal.SIGINT, handler)` 配合 `asyncio.Event`，或直接在 `except KeyboardInterrupt` 里收尾。
+:::
+
+## 三种模型怎么选
+
+| 方案 | 代码复杂度 | 吞吐 | 调试难度 | 适用场景 |
+| --- | --- | --- | --- | --- |
+| 同步串行 | 最低 | 最低 | 最容易 | 几十到几百页 |
+| 线程池 | 低 | 中高 | 中 | 现成 requests 代码 |
+| 进程池 | 中 | 看核数 | 难 | 单页解析超过 50 毫秒 |
+| asyncio | 高 | 最高 | 最难 | 数千连接、长时间运行 |
+
+::: key 一条实用的取舍线
+代码里已有成熟的同步逻辑，用线程池，改动最小；新项目且要长期跑，用 asyncio；解析吃掉一半以上时间，才把解析环节单独放进进程池。三种手段可以组合，但每加一层都多一份调试成本。
+:::
+
+## 小结
+
+- 爬虫慢是因为在等，先量出等待与计算的占比，再决定优化方向。
+- 线程池最快见效，`as_completed` 收集结果，异常必须逐条捕获。
+- `requests.Session` 不能跨线程共享，一线程一 Session，用 `threading.local` 管理。
+- 进程池只解决 CPU 密集，线程在 GIL 下没有并行收益，序列化开销要算进去。
+- asyncio 配 `ClientSession` 与 `Semaphore`，复用会话、限制并发、别一次性 `gather` 十万个。
+- 并发要的是稳定速率而不是瞬时并发度，用令牌桶或 `AsyncLimiter` 控速。
+- 超时必填，重试分级并带指数退避，失败请求落盘再单独重跑。
+- 队列设 `maxsize` 形成背压，`task_done()` 放 `finally`，退出时正确处理 `CancelledError`。
+""""",
+                    Summary: "线程池与进程池的取舍、asyncio 与 aiohttp/httpx、并发数与限速、任务队列与失败重试、GIL 对爬虫的影响、压测与稳定性。",
+                    Index: 11),
+                new(
+                    Id: "v9.spider.12",
+                    Title: "Scrapy 框架",
+                    BodyMd:
+"""""
+手写的采集脚本长到四百行时，问题开始集中爆发：重试逻辑散在十几个 `try` 里，并发和限速互相打架，去重靠一个全局 `set` 一重启就清空，某次跑到一半被杀，第二天不知道从哪继续。这些需求本身不复杂，复杂的是它们要在同一个循环里共存。
+
+Scrapy 把「调度、去重、重试、并发、限速、管道」拆成独立部件，每个部件有固定的接口。代价是要接受它的运行方式和目录约定。
+
+## 什么时候该上框架
+
+框架不是默认选项。几十个页面、跑一次就结束的任务，`requests` 加一个循环最省事；引框架反而要额外理解中间件顺序、信号、设置优先级。
+
+| 场景 | 手写 requests | Scrapy |
+| --- | --- | --- |
+| 几十个页面，一次性抓取 | 合适 | 偏重 |
+| 需要重试、限速、并发 | 要自己实现 | 内置 |
+| 需要调度队列与优先级 | 很难写好 | 内置 |
+| 强依赖浏览器渲染 | 配合 Playwright | 要装插件 |
+| 团队协作、长期维护 | 结构松散 | 结构统一 |
+
+判断标准很实际：当「采集逻辑」和「工程逻辑」开始互相污染——改一个选择器要顺手改重试，调一次并发会影响去重——就该上框架了。
+
+## 项目结构
+
+```bash title="创建项目"
+scrapy startproject books
+cd books
+scrapy genspider book books.toscrape.com
+```
+
+生成的结构固定，每个文件职责单一：
+
+```text title="目录结构"
+books/
+    scrapy.cfg          部署配置，指定 settings 模块
+    books/
+        __init__.py
+        items.py        字段定义
+        middlewares.py  下载器与 Spider 中间件
+        pipelines.py    落库与清洗
+        settings.py     全局配置
+        spiders/
+            __init__.py
+            book.py     具体爬虫
+```
+
+`scrapy.cfg` 里的 `[settings]` 段决定 `scrapy crawl` 读哪份配置，多环境部署时靠它切 `default`。`spiders/` 下的每个文件是一个独立爬虫，`name` 属性必须全局唯一，`scrapy crawl` 用的就是这个名字。
+
+## Spider：start_urls 与 parse
+
+```python title="spiders/book.py"
+import scrapy
+
+
+class BookSpider(scrapy.Spider):
+    name = "book"
+    allowed_domains = ["books.toscrape.com"]
+    start_urls = ["https://books.toscrape.com/"]
+
+    def parse(self, response):
+        for card in response.css("article.product_pod"):
+            yield {
+                "title": card.css("h3 a::attr(title)").get(),
+                "price": card.css(".price_color::text").get(),
+            }
+        nxt = response.css("li.next a::attr(href)").get()
+        if nxt:
+            yield response.follow(nxt, callback=self.parse)
+```
+
+`parse` 是默认回调，Scrapy 拿到 `start_urls` 的响应后自动调用它。方法里 `yield` 出去的两种东西含义不同：`dict` 或 `Item` 进入管道，`Request` 回到调度器排队。翻页就是 `yield response.follow(...)`——它比手写 `urljoin` 可靠，会自动处理相对路径、`<base>` 标签和编码。
+
+`response.follow` 与 `Request(url, ...)` 的差别值得记：前者接受选择器结果、相对 URL、甚至整个 `<a>` 元素，后者只接受绝对 URL。
+
+::: warn 忘了 yield 是最常见的「没输出」
+`parse` 里写成 `return {"title": ...}` 不会报错，也不会有任何数据。只有 `yield` 或 `return` 一个可迭代对象才会进管道。调试时先确认回调真的被调用，再确认里面有 `yield`。
+:::
+
+## Item 与 Field
+
+`dict` 能跑，但字段名拼错没人管。`Item` 声明字段后，拼错键名会直接抛 `KeyError`，还能在管道里统一做类型声明。
+
+```python title="items.py"
+import scrapy
+
+
+class BookItem(scrapy.Item):
+    title = scrapy.Field()
+    price = scrapy.Field()
+    url = scrapy.Field()
+    crawled_at = scrapy.Field()
+    stock = scrapy.Field()
+```
+
+`Item` 本质是带字段白名单的 `dict`，`Field()` 不存值，只做元数据占位——可以给 `Field(serializer=float)` 这类提示，但 Scrapy 不会自动转换类型，转换仍要写在管道里。
+
+用 `Item` 还有一个隐性收益：`Feed Exports` 导出 CSV 时，列顺序按字段声明顺序排，不会因为某条记录缺字段而错列。
+
+## Pipeline：写库的正确位置
+
+管道是同步的、按优先级串行执行的。适合做清洗、校验、去重、落库；不适合做网络请求。
+
+```python title="pipelines.py"
+import sqlite3
+
+
+class SqlitePipeline:
+    def __init__(self):
+        self.conn = None
+        self.buf = []
+
+    def open_spider(self, spider):
+        self.conn = sqlite3.connect(spider.settings.get("DB_PATH"))
+        self.conn.execute(
+            "CREATE TABLE IF NOT EXISTS book ("
+            "url TEXT PRIMARY KEY, title TEXT, price REAL)"
+        )
+
+    def process_item(self, item, spider):
+        self.buf.append((item["url"], item["title"], item["price"]))
+        if len(self.buf) >= 100:
+            self.flush()
+        return item
+
+    def flush(self):
+        self.conn.executemany(
+            "INSERT OR REPLACE INTO book VALUES (?, ?, ?)", self.buf)
+        self.conn.commit()
+        self.buf.clear()
+
+    def close_spider(self, spider):
+        self.flush()
+        self.conn.close()
+```
+
+三个钩子的分工：`open_spider` 建连接和表，`process_item` 处理单条，`close_spider` 收尾。连接必须在这里建而不是 `__init__`，因为 `__init__` 在爬虫启动前就执行，那时 `spider.settings` 还拿不到。
+
+`process_item` 必须 `return item`，否则后续管道收不到数据——这是第二个高频「没输出」的原因。要丢弃某条记录，抛 `DropItem` 而不是返回 `None`。
+
+缓冲区攒批是性能关键，但 `close_spider` 才提交意味着进程被强杀时整批丢失。折中做法是按条数或时间双阈值提交，并把「已写入」的水位也持久化。
+
+## Downloader Middleware：改 UA、加代理、加延迟
+
+下载器中间件夹在引擎和下载器之间，`process_request` 改请求，`process_response` 看响应。改 UA、加代理、随机延迟都在这一层。
+
+```python title="middlewares.py"
+import random
+import time
+
+
+class RotateUAMiddleware:
+    def __init__(self, agents, max_delay):
+        self.agents = agents
+        self.max_delay = max_delay
+
+    @classmethod
+    def from_crawler(cls, crawler):
+        return cls(
+            crawler.settings.getlist("USER_AGENTS"),
+            crawler.settings.getfloat("MAX_DELAY", 0.5),
+        )
+
+    def process_request(self, request, spider):
+        request.headers["User-Agent"] = random.choice(self.agents)
+        time.sleep(random.uniform(0, self.max_delay))
+        return None
+
+    def process_response(self, request, response, spider):
+        if response.status == 403:
+            spider.logger.warning("403 on %s", request.url)
+        return response
+```
+
+`process_request` 返回 `None` 表示继续往下走；返回 `Request` 会重新调度；返回 `Response` 则直接短路，不再发请求。`from_crawler` 是标准入口，它拿得到全局配置，不要在 `__init__` 里读 `settings`。
+
+`time.sleep` 在中间件里会阻塞整个下载器线程池中的一个槽位。小延迟无所谓，要做精细限速用 `AUTOTHROTTLE` 或 `DOWNLOAD_DELAY`，让 Scrapy 自己排。
+
+代理只需在 `process_request` 里写一行：
+
+```python title="middlewares.py"
+class ProxyMiddleware:
+    def process_request(self, request, spider):
+        request.meta["proxy"] = "http://127.0.0.1:7890"
+```
+
+`request.meta` 是请求级上下文字典，`proxy` 是 Scrapy 认识的保留键。真实代理池要在 `from_crawler` 里初始化客户端，并在 `process_exception` 里处理代理失效重试——这部分与代理池的构建放在第 15 章。
+
+## Spider Middleware：少见但有用
+
+Spider 中间件夹在引擎和 Spider 之间，处理的是「已经解析出来的响应和 Item」，适合做全局过滤、补字段、统计。
+
+```python title="middlewares.py"
+class DropEmptyMiddleware:
+    def process_spider_output(self, response, result, spider):
+        for obj in result:
+            if isinstance(obj, dict) and not obj.get("title"):
+                spider.logger.debug("丢弃空标题: %s", response.url)
+                continue
+            yield obj
+```
+
+`process_spider_output` 必须 `yield`，不能 `return` 一个列表——它返回的是生成器，Scrapy 边产边消费。这个钩子用得不多，但「统一丢弃无效记录」比在每个爬虫里写一遍判断要干净。
+
+## settings.py 的关键项
+
+```python title="settings.py"
+BOT_NAME = "books"
+SPIDER_MODULES = ["books.spiders"]
+
+ROBOTSTXT_OBEY = True
+DOWNLOAD_DELAY = 1.0
+CONCURRENT_REQUESTS = 8
+CONCURRENT_REQUESTS_PER_DOMAIN = 4
+RETRY_TIMES = 2
+AUTOTHROTTLE_ENABLED = True
+AUTOTHROTTLE_TARGET_CONCURRENCY = 2.0
+DEFAULT_REQUEST_HEADERS = {"Accept-Language": "zh-CN,zh;q=0.9"}
+ITEM_PIPELINES = {"books.pipelines.SqlitePipeline": 300}
+DOWNLOADER_MIDDLEWARES = {
+    "books.middlewares.RotateUAMiddleware": 400,
+}
+USER_AGENTS = ["Mozilla/5.0 (Windows NT 10.0; Win64; x64)"]
+DB_PATH = "books.db"
+```
+
+| 配置项 | 作用 | 常见取值 |
+| --- | --- | --- |
+| `ROBOTSTXT_OBEY` | 是否遵守 robots.txt | 保持 `True` |
+| `DOWNLOAD_DELAY` | 同域名请求间隔（秒） | `0.5` 到 `2` |
+| `CONCURRENT_REQUESTS` | 全局并发请求数 | `8` 到 `16` |
+| `AUTOTHROTTLE_ENABLED` | 按响应时间自动调速 | `True` |
+| `RETRY_TIMES` | 失败重试次数 | `2` 到 `3` |
+| `ITEM_PIPELINES` | 管道与优先级 | 数字小的先执行 |
+| `DEFAULT_REQUEST_HEADERS` | 默认请求头 | 至少补 `Accept-Language` |
+
+`ITEM_PIPELINES` 的值是优先级，0 到 1000，数字越小越先执行。清洗放前面（100），去重放中间（300），落库放最后（800）——顺序错了会导致「先入库再清洗」。
+
+::: key 三个默认值要留意
+`ROBOTSTXT_OBEY` 默认就是 `True`，站点禁止抓取时会一条都拿不到；`RETRY_TIMES` 默认 2；`DOWNLOAD_DELAY` 默认 0，等于不限速。上手第一个项目就要按目标站的实际承受能力改这三项。
+:::
+
+## CrawlSpider 与 Rule
+
+规则化翻页不用手写 `parse` 里的翻页逻辑，`CrawlSpider` 按 `Rule` 自动跟进链接。
+
+```python title="spiders/catalog.py"
+from scrapy.linkextractors import LinkExtractor
+from scrapy.spiders import CrawlSpider, Rule
+
+
+class CatalogSpider(CrawlSpider):
+    name = "catalog"
+    allowed_domains = ["books.toscrape.com"]
+    start_urls = ["https://books.toscrape.com/"]
+
+    rules = (
+        Rule(LinkExtractor(restrict_css="li.next a"),
+             callback="parse_item", follow=True),
+        Rule(LinkExtractor(restrict_css="h3 a"),
+             callback="parse_item"),
+    )
+
+    def parse_item(self, response):
+        yield {"title": response.css("h1::text").get()}
+```
+
+`LinkExtractor` 的 `restrict_css`、`restrict_xpaths`、`allow`、`deny` 决定跟进哪些链接，`follow` 决定是否继续从新页面抽链接。`callback` 是字符串方法名，不是函数对象。
+
+最大的坑：`CrawlSpider` 已经占用了 `parse` 方法做规则调度，**不能再定义 `parse`**，否则规则失效且不报错。回调一律另起名字。
+
+## scrapy shell 与导出
+
+选择器写不对时不要反复改代码重跑，用 shell 交互验证：
+
+```bash title="调试与导出"
+scrapy shell "https://books.toscrape.com/"
+# 进入后直接试选择器
+response.css("h1::text").get()
+response.xpath("//article//h3/a/@title").getall()
+```
+
+`response` 已带好编码、Cookie 和请求头，写对再搬进 `parse`。抓取结果直接导出：
+
+```bash title="运行与导出"
+scrapy crawl book -o books.jsonl
+scrapy crawl book -o books.csv
+scrapy crawl book -O books.csv
+```
+
+`-o` 是追加，`-O` 是覆盖，两个大小写差别经常导致「跑了两遍数据翻倍」。导出格式由扩展名推断，`.jsonl` 比 `.json` 更适合中途被杀后继续。
+
+## 常见坑
+
+| 现象 | 原因 |
+| --- | --- |
+| 一条数据都没有 | `allowed_domains` 把目标域名拦掉了 |
+| 全部 403 或空响应 | `ROBOTSTXT_OBEY` 为 `True` 且 robots 禁止 |
+| 回调不执行 | `parse` 里忘了 `yield`，或返回了 `dict` |
+| 管道拿不到数据 | `process_item` 忘了 `return item` |
+| 重跑数据翻倍 | 没做幂等，主键不是业务 ID |
+| 内存持续上涨 | 管道里攒 `list` 不落地，或 `DONT_FILTER` 关了 |
+| CrawlSpider 规则不生效 | 自定义了 `parse` 方法覆盖掉默认实现 |
+
+最后一条最容易查半天：`CrawlSpider` 的 `parse` 是框架实现，覆盖后规则静默失效，日志里没有任何提示。
+
+::: note 框架不改变合规要求
+Scrapy 让「抓得更快」变得容易，但 `robots.txt`、服务条款、访问频率的约束一条都没少。默认 `ROBOTSTXT_OBEY=True` 是有意为之；调高并发前先确认对方站点能承受，并给自己留退避空间。
+:::
+
+## 小结
+
+- 采集逻辑与工程逻辑开始互相污染时再上 Scrapy，小任务用 requests 更轻。
+- `yield` 出去的 `dict` 进管道，`Request` 进调度器，翻页用 `response.follow`。
+- `Item` 提供字段白名单，拼错键名立刻报错，导出时列顺序稳定。
+- 管道里连接在 `open_spider` 建、`process_item` 必须 `return item`、`close_spider` 收尾。
+- 下载器中间件的 `process_request` 返回 `None` 继续，返回 `Response` 短路。
+- `ITEM_PIPELINES` 数字小的先执行，顺序按「清洗、去重、落库」排。
+- `CrawlSpider` 不能再定义 `parse`，回调必须换名字。
+- `-o` 追加、`-O` 覆盖，重跑前先确认幂等。
+""""",
+                    Summary: "项目结构、Spider 与 Item、Pipeline、Downloader Middleware、Settings 调优、CrawlSpider 规则、与 requests 方案的分工。",
+                    Index: 12),
+                new(
+                    Id: "v9.spider.13",
+                    Title: "分布式与调度",
+                    BodyMd:
+"""""
+一台机器连跑三天，速度会从每分钟一百多条掉到四十条左右，日志里 403 的比例从零涨到三成，而 CPU 始终没超过四分之一。这时候优化解析函数已经没有意义，瓶颈在另外两个看不见的地方：所有请求都从同一个出口 IP 发出，以及单位时间只能做这么多请求。把一台机器换成十台，速度不一定涨十倍；把一台机器拆成十个进程、十个出口，才有机会。
+
+规模上去之后，工作量的性质会变。原来的问题是「怎么把一个页面抓下来」，现在的问题变成「怎么让十台机器不重复抓同一个页面、某一台挂掉任务不丢、同一批数据被跑两次不写出两份脏记录」。这些没法靠加线程解决，需要一层共享的调度与去重。
+
+## 先量瓶颈，再决定拆不拆
+
+看到变慢就加机器是最贵的一种排查方式。先花十分钟采样四个数：CPU、内存、出站带宽、每分钟成功请求数。四个数里只有一个是短板，加机器只对其中一种有效。
+
+```python title="bottleneck.py"
+import time
+import psutil
+
+
+def sample(sec=5):
+    before = psutil.net_io_counters()
+    cpu = psutil.cpu_percent(interval=sec)
+    mem = psutil.virtual_memory()
+    after = psutil.net_io_counters()
+    up = after.bytes_sent - before.bytes_sent
+    down = after.bytes_recv - before.bytes_recv
+    print(f"CPU {cpu:.1f}%  内存 {mem.percent:.1f}%")
+    print(f"出站 {up / sec / 1024:.0f} KB/s")
+    print(f"入站 {down / sec / 1024:.0f} KB/s")
+
+
+if __name__ == "__main__":
+    sample()
+```
+
+| 现象 | 真正的根因 | 该怎么处理 |
+| --- | --- | --- |
+| CPU 长期 90% 以上 | 解析或正则太耗 | 换 lxml、拆进程、解析挪给独立 worker |
+| 出站带宽打满 | 页面大、带图片 | 只要 HTML、关图片、加带宽 |
+| 403 与 429 上升 | 出口 IP 被限流 | 降速、换出口，加机器会更快被封 |
+| 内存持续上涨 | 去重集合与缓存不释放 | 指纹落 Redis、给缓存设上限 |
+
+::: note 403 不是性能问题
+成功率下滑时先看状态码分布。CPU 空闲而 403 上升，说明对方在按 IP 计数，此时把并发从 8 加到 32 只会让封禁来得更快。
+:::
+
+## 三种切分方式
+
+分布式不是只有一种拆法。选哪一种，取决于任务本身的形状。
+
+### 按 URL 切
+
+所有 worker 抢同一个队列，谁空谁取。负载最均匀，扩缩容只要多起一个进程。代价是必须有一个全局共享的去重集合，否则两台机器会同时抓同一个页面。
+
+### 按站点切
+
+一台机器只负责一个或几个域名。好处是 Cookie、代理、限速都能按站点独立配置，某个站点被封不影响其他站点。代价是站点之间的工作量天然不均，需要人工分配机器。
+
+### 按优先级切
+
+队列里的任务带分数，热点数据、时效性强的数据先出队。适合「先入库再补全」的场景，例如先抓列表页拿到标题，详情页慢慢补。代价是低优先级任务可能长期饿死，需要设置最大等待时间。
+
+三种规模的成本结构不同，「多台机器各跑各的」不算分布式，共享队列才算。
+
+| 形态 | 状态放在哪 | 扩容方式 | 适用 |
+| --- | --- | --- | --- |
+| 单机 | 进程内存 | 加线程、加进程 | 日抓十万级以内 |
+| 多机 | 每台各自独立 | 手工按站点分配 | 各站点互不相关 |
+| 分布式 | Redis 等共享存储 | 加 worker | 百万级以上、任务同构 |
+
+## scrapy-redis 的四个组件
+
+Scrapy 默认把待抓队列和去重集合放在进程内存里，所以两个 `scrapy crawl` 进程互相不知道对方抓了什么。scrapy-redis 做的事很单一：把这两样东西挪到 Redis，让多台机器看见同一份队列。
+
+它只替换了四个部件，其余下载、解析、中间件全部沿用 Scrapy。
+
+```text title="scrapy-redis-flow.txt"
+1 放种子    lpush book:start_urls https://a.com/list
+2 取种子    Scheduler 用 blpop 阻塞等待新种子
+3 去重      SADD 指纹到 book:dupefilter，返回 1 才入队
+4 入队      ZADD book:requests，score = -priority
+5 出队      worker 取 score 最小的请求下载
+6 产出      RedisPipeline 把 item 写进 book:items
+7 消费      独立进程 blpop book:items 落库
+```
+
+- `Scheduler`：取代内存队列，从 Redis 里取 Request、把新 Request 写回 Redis。
+- `Duplication Filter`：默认是 `RFPDupeFilter`，把 Request 的指纹 `SADD` 进一个 set，返回 0 表示抓过，直接丢弃。
+- `RedisPipeline`：把 Item 序列化后 `RPUSH` 进一个 list，落库速率和抓取速率彻底解耦。
+- `Spider`：`RedisSpider` 与 `RedisCrawlSpider`，启动时不读 `start_urls`，而是阻塞等 `redis_key` 里出现种子。
+
+::: key 一句话记住
+Scheduler 管「接下来抓什么」，DupeFilter 管「什么已经抓过」，Pipeline 管「抓完的东西放哪」，Spider 管「怎么等活干」。
+:::
+
+## Redis 里的 key 设计
+
+跑起来之后，Redis 里就四个 key，名字前缀是 spider 的名字。排查问题时直接 `redis-cli` 看，比翻日志快。
+
+| key | 类型 | 作用 |
+| --- | --- | --- |
+| `book:start_urls` | list | 种子队列，worker 阻塞等待新种子 |
+| `book:requests` | zset | 待抓请求，score 越小越先出队 |
+| `book:dupefilter` | set | 已抓请求指纹，全局去重 |
+| `book:items` | list | 结果缓冲，等落库进程消费 |
+
+```bash title="inspect-keys.sh"
+redis-cli -h 10.0.0.5 -a "$REDIS_PASS" LLEN book:start_urls
+redis-cli -h 10.0.0.5 -a "$REDIS_PASS" ZCARD book:requests
+redis-cli -h 10.0.0.5 -a "$REDIS_PASS" SCARD book:dupefilter
+```
+
+`ZCARD` 长期不降，说明生产速度大于消费速度，worker 不够或者卡在某个慢站点；`SCARD` 只涨不降是正常的，它就是历史记录。
+
+## 最小可跑的配置
+
+改三处 settings、换一个基类，一个 Scrapy 项目就变成分布式。`REDIS_URL` 建议带上密码和独立库号，避免和别的业务混用一个库。
+
+```python title="settings.py"
+SCHEDULER = "scrapy_redis.scheduler.Scheduler"
+DUPEFILTER_CLASS = "scrapy_redis.dupefilter.RFPDupeFilter"
+SCHEDULER_PERSIST = True
+SCHEDULER_QUEUE_CLASS = "scrapy_redis.queue.PriorityQueue"
+REDIS_URL = "redis://:secret@10.0.0.5:6379/0"
+ITEM_PIPELINES = {
+    "scrapy_redis.pipelines.RedisPipeline": 300,
+}
+```
+
+`SCHEDULER_PERSIST = True` 这一项别漏。它为真时，进程退出不会清空 `requests` 与 `dupefilter`，第二天接着跑；为假时每次重启都从头开始。
+
+```python title="spiders/books.py"
+from scrapy.linkextractors import LinkExtractor
+from scrapy.spiders import Rule
+from scrapy_redis.spiders import RedisCrawlSpider
+
+
+class BookSpider(RedisCrawlSpider):
+    name = "book"
+    redis_key = "book:start_urls"
+    rules = (
+        Rule(LinkExtractor(allow=r"/book/\d+"),
+             callback="parse_book"),
+        Rule(LinkExtractor(allow=r"/list\?page=\d+")),
+    )
+
+    def parse_book(self, response):
+        yield {
+            "id": response.url.rstrip("/").split("/")[-1],
+            "name": response.css("h1::text").get(),
+            "price": response.css(".price::text").get(),
+            "url": response.url,
+        }
+```
+
+`redis_key` 必须和启动时 `lpush` 的 key 一致，写错的表现是 worker 起来了但一条都不抓，日志里没有任何报错。
+
+::: tip 队列类型选哪个
+`PriorityQueue` 按 score 排序，适合有冷热之分的站点；`FifoQueue` 先进先出，排序开销更小；`LifoQueue` 是深度优先，只适合顺着链接一路往下钻的场景。
+:::
+
+## 多机部署
+
+三件事决定了多机能不能稳定跑：Redis 只部署一份、worker 完全无状态、停机时不丢任务。
+
+Redis 是唯一的共享状态，所以它必须能被所有 worker 访问，生产环境至少开 AOF 或者定时 `BGSAVE`，否则机器重启一次种子队列就没了。worker 端除了代码，不该有任何本地状态，去重靠 Redis、断点靠 Redis、日志靠 stdout，这样任何一台都能随时被替换。
+
+优雅停机靠信号。编排工具停容器时先发 `SIGTERM`，worker 收到后设置停止标志，把手上这一条做完再退出，而不是被 `SIGKILL` 打断在半路。
+
+```python title="worker_loop.py"
+import signal
+import time
+from collections import deque
+
+QUEUE = deque(["https://a.com/book/1", "https://a.com/book/2"])
+stop = False
+
+
+def on_term(signum, frame):
+    global stop
+    stop = True
+    print("收到 SIGTERM，处理完当前任务再退")
+
+
+signal.signal(signal.SIGTERM, on_term)
+
+while not stop or QUEUE:
+    if not QUEUE:
+        time.sleep(0.2)
+        continue
+    url = QUEUE.popleft()
+    time.sleep(0.1)
+    print("done", url)
+```
+
+把 `deque` 换成 `redis.blpop("book:requests", timeout=5)`，逻辑完全一样。
+
+```bash title="start-workers.sh"
+export REDIS_URL="redis://:secret@10.0.0.5:6379/0"
+for host in 10.0.0.11 10.0.0.12 10.0.0.13; do
+  ssh crawler@$host "cd /srv/spider && \
+    REDIS_URL='$REDIS_URL' nohup scrapy crawl book \
+    >/data/log/book.log 2>&1 &"
+done
+```
+
+::: warn Redis 是单点
+去掉 Redis，整个集群立刻停摆。它不需要很强，但需要独立于爬虫机器，并且做持久化与监控。用云上的托管 Redis 是最省事的做法。
+:::
+
+## 调度：延迟、优先级与定时重跑
+
+有些任务不能立刻抓：某本书刚被改过价格，五分钟后才有意义再读一次；某个页面返回 503，应该等二十分钟再试。这类需求用有序集合表达最自然，把到期时间戳当作 score。
+
+```python title="delay_queue.py"
+import time
+import redis
+
+r = redis.Redis(decode_responses=True)
+KEY = "book:pending"
+
+
+def push(url, delay=300):
+    r.zadd(KEY, {url: time.time() + delay})
+
+
+def pop_due(now=None):
+    now = now or time.time()
+    rows = r.zrangebyscore(KEY, 0, now, start=0, num=1)
+    if not rows:
+        return None
+    if r.zrem(KEY, rows[0]):
+        return rows[0]
+    return None
+
+
+push("https://a.com/book/9", delay=60)
+push("https://a.com/book/8", delay=0)
+print(pop_due())
+```
+
+优先级和延迟是两个维度，混在一个 zset 的 score 里会互相干扰。常见做法是拆成两三个 zset，取任务时先看高优先级的集合，空了再看低优先级的。定时重跑交给系统 `cron` 或者 APScheduler，只要能幂等地补一次种子就行。
+
+## 失败重入与幂等
+
+分布式环境里，同一个 URL 被执行两次是常态：worker 刚抓到一半被重启、Redis 连接超时导致入队成功但确认丢失、人工补跑。指望「绝不重复」是不现实的，能做的是让重复执行不产生副作用。
+
+两步就够：给每条数据算一个稳定的唯一 ID，落库时用 upsert 而不是 insert。
+
+```python title="item_id.py"
+import hashlib
+
+
+def make_id(url, name):
+    raw = f"{url.strip()}|{name.strip()}".encode("utf-8")
+    return hashlib.sha1(raw).hexdigest()[:16]
+```
+
+用 URL 与标题拼出指纹，同一个页面重复进来得到的 ID 完全相同。
+
+```sql title="upsert_book.sql"
+INSERT INTO book (id, name, price, url, updated_at)
+VALUES (%s, %s, %s, %s, NOW())
+ON DUPLICATE KEY UPDATE
+  name = VALUES(name),
+  price = VALUES(price),
+  updated_at = VALUES(updated_at);
+```
+
+MySQL 用 `ON DUPLICATE KEY UPDATE`，PostgreSQL 用 `ON CONFLICT DO UPDATE`，MongoDB 用 `update_one(..., upsert=True)`。没有唯一键的时候，退一步至少让写入带 `updated_at` 并按时间取最新，也能挡住大部分脏数据。
+
+::: danger 重复不致命，脏数据才致命
+真正会出问题的是「重复执行导致计数翻倍、库存被减两次、金额被累加」。凡是带累加语义的写入，必须换成「以最新值为准」的覆盖语义。
+:::
+
+## 去重集合会一直涨
+
+`dupefilter` 是一个 set，只增不减。一个指纹按 40 字节估算，一千万条约 400 MB，一个亿就要 4 GB 以上，还要算上 Redis 自身的开销。跑到中途内存打满，表现是写入报错、worker 全部卡住。
+
+```bash title="clean-dupefilter.sh"
+redis-cli -h 10.0.0.5 -a "$REDIS_PASS" SCARD book:dupefilter
+redis-cli -h 10.0.0.5 -a "$REDIS_PASS" RENAME book:dupefilter \
+  book:dupefilter:archive
+```
+
+三种处理思路：把去重集合按天分片（`book:dupefilter:20260214`），给 key 设 TTL 让过期自动回收；换用 Bloom Filter，一亿条只要一百多 MB，代价是有极小的误判率，可能漏抓；或者把去重下沉到数据库的唯一键上，Redis 只做短周期缓存。
+
+## 不用 scrapy-redis 的方案
+
+项目里没用 Scrapy，或者只抓几个接口，硬上 scrapy-redis 反而累赘。此时最轻的是 Celery：RabbitMQ 或 Redis 当 broker，任务就是「抓一个 URL」，worker 横向扩，重试与超时都由 Celery 管。
+
+```python title="celery_app.py"
+import requests
+from celery import Celery
+
+app = Celery("spider", broker="redis://10.0.0.5:6379/1")
+app.conf.task_acks_late = True
+
+
+def grab(url):
+    return requests.get(url, timeout=5).text
+
+
+@app.task(bind=True, max_retries=3, default_retry_delay=30)
+def fetch(self, url):
+    try:
+        return grab(url)
+    except TimeoutError as exc:
+        raise self.retry(exc=exc)
+```
+
+`task_acks_late = True` 让任务在完成后才确认，worker 中途崩溃时消息会重新投递，代价是必须做幂等。
+
+规模再大一个量级的消息吞吐，会把 broker 换成 Kafka 或 RabbitMQ 的持久化队列，消费位点由自己管理；再往上就是让调度器和执行器彻底分离，调度器只负责往队列里塞 URL，执行器只负责消费。这三条路没有优劣，取决于团队已经在维护什么。
+
+## 小结
+
+- 先量 CPU、内存、带宽、成功率四个数，再决定拆不拆，只有被 IP 限流这一类才真正需要多出口。
+- 按 URL 切最省事，按站点切隔离最好，按优先级切适合冷热分明的数据，实际项目常混用前两种。
+- scrapy-redis 只替换 Scheduler、DupeFilter、Pipeline、Spider 四处，下载与解析逻辑一行不用改。
+- `SCHEDULER_PERSIST = True` 是不丢任务的前提，忘了它，每次重启都从零开始。
+- worker 必须无状态，停机靠 `SIGTERM` 加停止标志，别让进程被强杀在写库一半的位置。
+- 延迟队列用 zset 的到期时间实现，优先级用多个 zset 表达，两者不要挤在一个 score 里。
+- 唯一 ID 加 upsert 是分布式下最便宜的安全网，重复抓取不可怕，累加语义的重复写入才可怕。
+- 去重集合按天分片或者换 Bloom Filter，别等到 Redis 内存打满才发现它只增不减。
+""""",
+                    Summary: "为什么需要分布式、scrapy-redis 的组成、任务队列与去重集合、多机部署、调度与优先级、失败重入与幂等设计。",
+                    Index: 13),
+                new(
+                    Id: "v9.spider.14",
+                    Title: "登录态与会话管理",
+                    BodyMd:
+"""""
+脚本跑了一夜，早上翻日志发现后半段抓回来的全是登录页的 HTML，状态码还是 200。解析器照样能跑，字段照样能取到，只是取到的是「用户名」「密码」「忘记密码」三个词。这类问题不会报错，只会安静地把数据变脏。登录是爬虫里少有的「一次成功、长期失效」的环节，请求写法本身很简单，难的是把登录成功的那份凭证稳定地带到后续每一个请求上，并且在它失效时知道该重来。
+
+## 三种登录形态
+
+不同站点的登录入口，维护成本差得很远，值得一开始就判断清楚属于哪一类。
+
+| 登录方式 | 维护成本 | 适用场景 |
+| --- | --- | --- |
+| 表单登录 | 低，要处理 CSRF 与验证码 | 自己注册的账号，接口相对稳定 |
+| 扫码登录 | 中，人工扫一次可长期复用 | 只支持扫码的国内站点 |
+| OAuth 第三方 | 高，涉及授权、刷新与回收 | 开放平台，有正式授权的接口 |
+
+表单登录最常见，也最容易被写成「直接 POST 用户名和密码」。扫码登录的实质是「人工完成一次授权，把结果转成 Cookie 或 token」。OAuth 则需要走完整的授权码流程，多数时候官方文档里有现成的示例，照着做即可。
+
+## 表单登录的完整流程
+
+直接 POST 用户名和密码，十次里有八次会失败，缺的往往不是账号，而是页面上那个随机会话一起生成、提交时必须原样带回的隐藏字段。
+
+正确的顺序是先 GET、再 POST：GET 登录页时拿到一个 Session，服务端在这个 Session 上绑定了一个 CSRF token；POST 时把同一个 token 带回去，服务端才认。
+
+```text title="login-form.html"
+<form action="/login" method="post">
+  <input type="hidden" name="_csrf" value="a1b2c3">
+  <input type="text" name="user">
+  <input type="password" name="pass">
+</form>
+```
+
+先用 `Session` 打开登录页，把表单里的隐藏字段全部收集起来。用哪个解析器都行，这里用 BeautifulSoup。
+
+```python title="fetch_login_page.py"
+import requests
+from bs4 import BeautifulSoup
+
+s = requests.Session()
+s.headers.update({"User-Agent": "Mozilla/5.0 (compatible; demo)"})
+
+LOGIN_URL = "https://example.com/login"
+html = s.get(LOGIN_URL, timeout=10).text
+soup = BeautifulSoup(html, "lxml")
+
+action = soup.select_one("form")["action"]
+payload = {
+    f.get("name"): f.get("value", "")
+    for f in soup.select("form input") if f.get("name")
+}
+print(action, payload)
+```
+
+注意 `action` 要取表单自己声明的地址，而不是浏览器地址栏里的那个，两者经常不一致。
+
+```python title="submit_login.py"
+payload.update({"user": "demo@example.com", "pass": "******"})
+resp = s.post("https://example.com" + action, data=payload,
+              allow_redirects=False, timeout=10)
+print(resp.status_code, resp.headers.get("location"))
+print(s.cookies.get_dict())
+```
+
+表单登录里有两个细节容易踩坑：一是 `allow_redirects=False`，先看清楚服务端跳到哪里，成功了再放行；二是 POST 之后不要新建 `Session`，Cookie 就存在这个对象里，换对象等于白登录。
+
+## CSRF token 的识别与处理
+
+CSRF token 一般放在三个位置：表单的隐藏字段、页面 `<meta>` 标签、以及一个单独的 Cookie。找到哪个就带哪个，找不到时优先看网络面板里那个真实的 POST 请求带了什么。
+
+```python title="csrf_meta.py"
+import re
+
+meta = re.search(
+    r'<meta name="csrf-token" content="([^"]+)"', html
+)
+token = meta.group(1) if meta else None
+
+s.headers.update({
+    "X-CSRF-Token": token,
+    "Referer": LOGIN_URL,
+})
+```
+
+有些站点把 token 放在 Cookie 里，提交时要求请求头与 Cookie 里的值一致，这种不需要额外解析，只要保持同一个 `Session` 就行。
+
+::: tip token 必须同会话取
+手动复制一个 token 写死在代码里，通常活不过几分钟。token 与 Session 绑定，必须在同一个会话里先取后用。
+:::
+
+## 验证码处在流程的哪个位置
+
+验证码的识别方法属于另一个话题，登录流程里要关心的是它在顺序中的位置：先拿到带验证码的登录页，取图、识别、拼进表单，再提交。任何一次失败都要重新取图，不能拿旧图和旧 token 反复试。
+
+```python title="captcha_flow.py"
+def login_with_captcha(session, user, password, recognize):
+    page = session.get(LOGIN_URL, timeout=10).text
+    img = session.get(LOGIN_URL + "/captcha", timeout=10).content
+    code = recognize(img)
+    data = {"user": user, "pass": password, "code": code}
+    resp = session.post(LOGIN_URL, data=data, timeout=10)
+    return resp.json().get("code") == 0
+```
+
+`recognize` 是一个把图片字节换成字符串的函数，内部用什么方案不影响这里的编排。失败时整段重来一次即可，重试超过三次就停下来，等下一轮。
+
+::: warn 重试要有上限
+验证码错了就重试，很容易把「密码错误」也当成「验证码错误」，几分钟内触发风控。重试次数设成 3 次，并且每次都换新会话。
+:::
+
+## 登录成功后怎么保存
+
+Cookie 存在 `Session` 对象里，进程一退出就没了。要复用，得把它导出成能落盘的结构。简单的做法是 `get_dict()`，只保留名字和值，适合那些 Cookie 不区分域名路径的站点。
+
+```python title="save_cookies.py"
+import json
+from pathlib import Path
+
+Path("cookies.json").write_text(
+    json.dumps(s.cookies.get_dict(), ensure_ascii=False),
+    encoding="utf-8",
+)
+
+
+def load_cookies(session, path="cookies.json"):
+    row = json.loads(Path(path).read_text(encoding="utf-8"))
+    session.cookies.update(row)
+    return session
+
+rows = [{"name": c.name, "value": c.value, "domain": c.domain,
+         "path": c.path, "expires": c.expires} for c in s.cookies]
+```
+
+严格一点的做法是连 `domain`、`path`、`expires` 一起保存，适合有多个子域名的站点。恢复时用 `requests.cookies.cookiejar_from_dict` 或者逐条 `session.cookies.set(...)`。Cookie 是带域名的，`domain` 写错的表现是请求发出去了但依然是未登录状态。
+
+## JWT 的结构、位置与过期
+
+有些站点不用 Cookie，登录接口直接返回一个 `token` 字符串，长得像 `xxx.yyy.zzz`。这是 JWT，三段分别是头、载荷、签名，中间用点分隔。
+
+载荷是 Base64Url 编码的 JSON，解出来就能看到 `exp`（过期时间戳）、`uid`、`scope` 等字段。爬虫不需要校验签名，只需要读出 `exp`，在过期之前提前换新。
+
+```python title="parse_jwt_exp.py"
+import base64
+import json
+import time
+
+
+def decode_payload(token):
+    part = token.split(".")[1]
+    pad = "=" * (-len(part) % 4)
+    raw = base64.urlsafe_b64decode(part + pad)
+    return json.loads(raw)
+
+
+def expires_in(token):
+    exp = decode_payload(token).get("exp", 0)
+    return exp - int(time.time())
+```
+
+解出来的载荷里，`exp` 是过期时间戳，`uid`、`scope` 是业务字段。JWT 放在请求头里，格式固定：`Authorization: Bearer <token>`。它和 Cookie 最大的区别是不需要服务端存储会话，所以服务端不给「续期」的余地，只能自己盯着 `exp`。判断方式就是 `expires_in(token) < 60`，留 60 秒余量给网络延迟与时钟误差，别等到刚好过期才换，那样会出现一批必然失败的请求。
+
+| 维度 | Cookie 会话 | JWT |
+| --- | --- | --- |
+| 携带位置 | 请求头 `Cookie` | 请求头 `Authorization` |
+| 过期判断 | 看 `expires` 或响应状态 | 解 `payload.exp` |
+| 续期方式 | 重新登录换 Cookie | refresh token 换新 token |
+| 抓取注意 | 域名、路径要对得上 | 不要手改签名部分 |
+
+::: key 只读 exp，不要验签
+解码载荷是为了知道还有多久过期，不是判断 token 真伪。签名由服务端校验，篡改载荷只会让请求被拒绝。
+:::
+
+## 扫码登录的轮询
+
+扫码没有表单可提交，它本质是一个状态机：服务端生成二维码与一个票据，客户端拿着票据反复问「扫了没」。
+
+```text title="qr-states.txt"
+0 等待扫码   还没人扫，继续轮询
+1 已扫码     手机上确认了，等授权
+2 已授权     返回 token 或写入 Cookie
+3 已失效     二维码过期，重新获取
+```
+
+```python title="qr_poll.py"
+import time
+
+
+QR_STATUS = "https://example.com/qr/status"
+
+
+def poll_ticket(ticket, timeout=180):
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        r = requests.get(QR_STATUS, params={"ticket": ticket},
+                         timeout=10).json()
+        if r.get("state") == 2:
+            return r.get("token")
+        if r.get("state") == 3:
+            return None
+        time.sleep(2)
+    return None
+```
+
+轮询间隔不要低于 1 秒，二维码有效期通常两分钟左右。拿到 token 之后立刻把它写进 Cookie 池或配置，不要留在内存里等下次启动。
+
+## Cookie 池的设计
+
+只有一个账号时，把 Cookie 存文件就够了。需要同时跑多个账号，就得有一个池：每个账号一份会话，按健康度取用，失效的剔除并标记。
+
+```python title="cookie_pool.py"
+import random
+import time
+
+
+class CookiePool:
+    def __init__(self, accounts):
+        self.items = [
+            {"name": a["name"], "cookies": a["cookies"],
+             "ok": True, "fail": 0, "last": 0.0}
+            for a in accounts
+        ]
+
+    def get(self):
+        alive = [i for i in self.items if i["ok"]]
+        if not alive:
+            raise RuntimeError("没有可用账号")
+        return random.choice(alive)
+
+    def report(self, item, success):
+        item["last"] = time.time()
+        item["fail"] = 0 if success else item["fail"] + 1
+        if item["fail"] >= 3:
+            item["ok"] = False
+```
+
+池子的三个关键动作：取用时随机分散、失败时给对应账号记一笔、连续失败三次就标记为不可用。真正失效的账号要先重登一次再决定是否剔除，否则网络抖动会把好账号一起干掉。
+
+## 登录态失效怎么发现
+
+失效的情况有三种典型表现，只判断状态码不够。
+
+| 信号 | 含义 | 处置 |
+| --- | --- | --- |
+| 302 跳到 `/login` | 会话已过期 | 重登一次再重试该请求 |
+| 200 但页面含登录框 | 半登录或页面降级 | 判页面特征，别只看状态码 |
+| JSON 里 `code` 为 401 | token 失效 | 刷新或换账号 |
+| 403 且返回风控页 | 被限制而非过期 | 降速换 IP，不要重登 |
+
+```python title="detect_login.py"
+def is_logged_in(resp):
+    if resp.status_code in (301, 302):
+        return "login" not in resp.headers.get("location", "")
+    if resp.url.rstrip("/").endswith("/login"):
+        return False
+    text = resp.text[:4000]
+    return "请登录" not in text and "login-form" not in text
+```
+
+只检查第一屏文本是刻意的：整页扫描太慢，而登录页的入口通常就在页面顶部。真正的判断标准应该来自目标站点，先手工测一次未登录时的返回，把特征记下来。
+
+::: note 200 不等于成功
+登录态失效最典型的表现就是返回 200 加一个登录页。只根据状态码判断成败的脚本，会把登录页当数据存下来，而且很难在事后发现。
+:::
+
+## 自动重登的边界
+
+发现失效就重登，听起来很自然，但重登本身是高风险动作：同一个账号短时间内反复登录，比持续抓取更容易触发风控。所以重登必须有限制。
+
+```python title="relogin.py"
+import time
+
+
+class Limiter:
+    def __init__(self, gap=600, limit=5, window=3600):
+        self.gap, self.limit, self.window = gap, limit, window
+        self.hits = []
+
+    def allow(self):
+        now = time.time()
+        self.hits = [t for t in self.hits if now - t < self.window]
+        if self.hits and now - self.hits[-1] < self.gap:
+            return False
+        if len(self.hits) >= self.limit:
+            return False
+        self.hits.append(now)
+        return True
+```
+
+两道限制：两次重登之间至少隔十分钟，一小时内最多五次。超过限制就不再尝试，把账号标记为需要人工处理，同时发出告警。抓取可以停，账号被封才是真正的损失。
+
+## 用 Playwright 导出一份登录态
+
+有些站点的登录流程复杂到不值得逆向：滑块、短信、设备校验都齐了。这种情况下最省事的是用浏览器人工登录一次，把整个存储状态导出，之后用无头模式复用。
+
+```python title="export_state.py"
+from playwright.sync_api import sync_playwright
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(headless=False)
+    ctx = browser.new_context()
+    page = ctx.new_page()
+    page.goto("https://example.com/login")
+    page.wait_for_url("**/home", timeout=300_000)
+    ctx.storage_state(path="state.json")
+    browser.close()
+```
+
+`storage_state` 里包含 Cookie 与 localStorage，重启浏览器时直接加载即可恢复登录态，写法是 `browser.new_context(storage_state="state.json")`。同一个文件也能喂给 `requests`：读出里面的 `cookies` 数组，转成 dict 塞进 `Session.cookies`，只是 localStorage 里的东西拿不到，遇到把 token 放在 localStorage 的站点，仍然要走浏览器。
+
+::: ok 人工登录一次是合理成本
+扫码、短信、滑块全都撞上的站点，逆向登录流程的投入远大于人工扫一次码。把这次授权存成 `storage_state`，配合定期刷新，通常能稳定用几周。
+:::
+
+## 小结
+
+- 登录态问题的典型表现不是报错，而是返回 200 加一个登录页，判断成败要判内容而不是只判状态码。
+- 表单登录必须走「先 GET 拿隐藏字段与 CSRF token，再 POST」的顺序，token 与 Session 绑定，不能跨会话复用。
+- 验证码错一次就换新会话重新取图，重试上限三次，避免把密码错误误判成验证码错误。
+- Cookie 导出建议连 `domain`、`path`、`expires` 一起存，只存名字和值在多个子域名下会失效。
+- JWT 只解载荷读 `exp`，不校验签名，提前 60 秒换新，避免出现一批必然失败的请求。
+- 扫码登录是状态机加轮询，拿到 token 后立刻落到池子里，别留在内存等下次启动。
+- Cookie 池要随机取用、失败计数、连续三次失败才剔除，真正失效的账号先重登一次再决定。
+- 自动重登要限频并设上限，超过上限就停抓发告警，账号被风控的代价远高于停几个小时。
+""""",
+                    Summary: "表单登录与验证码、Cookie 与 JWT、扫码登录流程、OAuth 与第三方登录、Cookie 池维护、登录态失效的检测与恢复。",
+                    Index: 14),
+                new(
+                    Id: "v9.spider.15",
+                    Title: "代理池与 IP 管理",
+                    BodyMd:
+"""""
+抓某个电商站的商品列表，前两千个请求一切正常，之后 403 稳定出现，间隔拉长也没用，换个出口 IP 立刻又能跑两千个。这说明对方数的不是请求总量，而是「同一个 IP 在单位时间里来了多少次」。
+
+一旦确认了这个维度，加线程、加机器都没用，因为同一台机器上所有请求的出口 IP 是同一个。要么降低频率，要么换出口。
+
+## 限流发生在出口 IP 上
+
+服务端看到的只有出口 IP。机房里的机器出来是一个固定公网地址，家里的宽带是运营商动态分配的一个地址，公司网络则是一整个 NAT 共享地址。所以「被限流」这件事，本质上是被某个出口地址的用量统计命中。
+
+理解这一点，后面的取舍都变得直白：同机房十台机器共用一条出口，等于一台机器；换成十台各自带独立 IP 的小机器，才是真的十个出口。
+
+## 代理的类型
+
+代理首先按协议分，再按匿名度分，最后按来源分。协议决定客户端能不能用，来源决定成本与稳定性。
+
+| 类型 | 成本 | 典型用途 |
+| --- | --- | --- |
+| 数据中心 HTTP/HTTPS | 低，按 IP 或按量 | 量大、风控较松的站点 |
+| 住宅代理 | 高，按流量计费 | 风控严格、需要真实家宽 |
+| 移动代理 | 最高 | 移动端页面、4G 出口 |
+| SOCKS5 | 与上面叠加 | 需要全流量转发或 UDP |
+
+匿名度只影响对方能不能从请求头里看出「这是代理」。透明代理会带 `X-Forwarded-For`，匿名代理只改 IP，高匿代理什么都不透露。做数据采集时用高匿是基本要求，否则等于主动暴露。
+
+## 代理从哪里来
+
+三条路：自己买机器搭、从服务商买 IP 列表、买隧道代理。
+
+自建最简单也最可控，一台小机器装个 `squid` 或 `tinyproxy` 就能当出口，缺点是 IP 数量受限于你买了多少台机器，而且机房 IP 的纯净度不高。
+
+买 IP 列表是按条付费，服务商给一个接口，返回 `ip:port` 与过期时间，自己负责校验与淘汰。
+
+```json title="proxy-api.json"
+{
+  "code": 0,
+  "data": [
+    {"ip": "10.1.1.1", "port": 8080, "expire": 300},
+    {"ip": "10.1.1.2", "port": 8080, "expire": 300}
+  ]
+}
+```
+
+隧道代理是第三种：服务商给一个固定入口 `host:port`，每次请求它自动分配出口 IP。客户端完全不用管采集、校验、淘汰，只维护一个地址。
+
+::: note 为什么隧道代理比免费池稳
+免费代理是「别人不要的机器」，随时掉线、随时被目标站点拉黑，还要自己写校验与打分。隧道代理把 IP 池、健康检查、轮换都放在服务端，客户端只要一个地址加认证，稳定性差了一个量级。
+:::
+
+## requests 与 httpx 的三种写法
+
+`requests` 里设置代理有三个位置，作用范围依次变大。
+
+```python title="proxies_three_ways.py"
+import os
+import requests
+
+PROXY = "http://user:pass@10.1.1.1:8080"
+
+requests.get("https://example.com", proxies={"https": PROXY})
+
+s = requests.Session()
+s.proxies.update({"http": PROXY, "https": PROXY})
+
+os.environ["HTTPS_PROXY"] = PROXY
+```
+
+注意字典的键要和目标协议对得上：抓 `https` 站点用 `https` 键，抓 `http` 站点用 `http` 键，两个都写最省心。写错的表现是请求成功但走了直连，代理根本没生效。
+
+`httpx` 的参数名是单数的 `proxy`，同步与异步用法一致。
+
+```python title="httpx_proxy.py"
+import httpx
+
+with httpx.Client(proxy="http://10.1.1.1:8080", timeout=10) as c:
+    print(c.get("https://example.com").status_code)
+```
+
+环境变量那一种最省事，也最容易出事：它会作用于整个进程，包括不想走代理的那些请求。
+
+```bash title="proxy-env.sh"
+export HTTPS_PROXY="http://user:pass@10.1.1.1:8080"
+export HTTP_PROXY="http://user:pass@10.1.1.1:8080"
+python crawl.py
+```
+
+::: warn 环境变量会污染全局
+设了 `HTTPS_PROXY` 之后，进程里所有 `requests` 调用都会走代理，包括健康检查、日志上报、调用内部接口。要么只给爬虫进程设，要么就老老实实用 `proxies` 参数。
+:::
+
+## 代理认证
+
+带账号密码的代理，直接写进 URL 的 userinfo 部分，`requests` 会自动处理成认证头。
+
+```python title="proxy_auth.py"
+from urllib.parse import quote
+
+user = "demo"
+pwd = "p@ss word"
+auth = f"{quote(user)}:{quote(pwd)}"
+proxy = f"http://{auth}@10.1.1.1:8080"
+print(proxy)
+```
+
+密码里有 `@`、`:`、`/` 这类字符必须转义，否则 URL 解析会把它们当分隔符，报错信息却只说「代理不可用」。遇到 407 先检查这一条，比怀疑代理失效更快。
+
+## 代理池的最小实现
+
+五个环节：采集、校验、存储、取用、淘汰。数据量不大时 `dict` 足够，重启要保留就换 Redis 的 hash。
+
+```text title="pool-flow.txt"
+采集  从 API 或页面拿到 ip:port 列表
+校验  并发访问回显 IP 接口，比对出口
+存储  dict 或 Redis，带延迟与分数
+取用  按分数排序取最优，或随机分散
+淘汰  失败扣分，分数归零移出
+```
+
+```python title="proxy_pool.py"
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+import requests
+
+ECHO = "https://httpbin.org/ip"
+TIMEOUT = 5
+
+
+def check(proxy):
+    start = time.time()
+    try:
+        r = requests.get(
+            ECHO, proxies={"http": proxy, "https": proxy},
+            timeout=TIMEOUT,
+        )
+        ip = r.json().get("origin", "")
+        if r.status_code != 200 or not ip:
+            return None
+        cost = (time.time() - start) * 1000
+        return {"proxy": proxy, "ip": ip,
+                "latency": round(cost), "score": 100}
+    except (requests.RequestException, ValueError):
+        return None
+
+
+def refresh(raw_list, workers=32):
+    with ThreadPoolExecutor(workers) as pool:
+        rows = list(pool.map(check, raw_list))
+    return {r["proxy"]: r for r in rows if r}
+
+
+def pick(pool):
+    alive = [r for r in pool.values() if r["score"] > 0]
+    if not alive:
+        return None
+    return max(alive, key=lambda r: r["score"])["proxy"]
+
+
+def report(pool, proxy, ok):
+    row = pool.get(proxy)
+    if not row:
+        return
+    step = 5 if ok else -25
+    row["score"] = min(100, row["score"] + step)
+    if row["score"] <= 0:
+        pool.pop(proxy, None)
+
+
+if __name__ == "__main__":
+    raw = ["http://1.2.3.4:8080", "http://5.6.7.8:3128"]
+    pool = refresh(raw)
+    print(len(pool), pick(pool))
+```
+
+校验用多线程，一个代理给 5 秒，30 个并发基本不占什么资源。生产环境把 `refresh` 放进一个循环，每十分钟跑一次，新代理用 `setdefault` 补进池子，别覆盖已有分数。
+
+## 校验：怎么判断一个代理还能用
+
+只看「能不能连上」不够，要看它是不是真的在替请求换出口。做法是访问一个回显客户端 IP 的接口，把返回的 IP 与代理声明的 IP 对比。
+
+| 校验项 | 判定标准 | 说明 |
+| --- | --- | --- |
+| 出口 IP | 与代理声明的 IP 一致 | 不一致说明被二次转卖 |
+| 延迟 | 小于 2000 ms | 太慢会拖垮整体吞吐 |
+| 稳定性 | 连续三次成功 | 单次成功可能是偶然 |
+| 并发 | 10 并发不掉线 | 便宜的代理常常一压就崩 |
+
+::: tip 别用目标站点做校验
+用目标站点校验代理，等于用最贵的流量做一次探测，还会额外制造一次可疑请求。找 `httpbin` 这类回显服务，或者自己部署一个返回 `request.remote_addr` 的接口。
+:::
+
+## 什么情况下换 IP
+
+换 IP 有三种策略，代价依次上升。
+
+每个请求换一个，最分散也最容易被识别为「同一个账号在多个城市同时活动」，登录态还会因为 IP 跳变而失效。
+
+每个会话固定一个，适合需要登录的场景：Cookie 与 IP 绑定，跳变会触发风控。
+
+失败才换，最贴近真实用户的行为，也是大多数场景的最佳选择：正常请求走当前 IP，遇到 403、429 或连续超时才切换，切换后给一段冷却时间。
+
+```python title="rotate.py"
+import itertools
+
+import requests
+
+
+def make_fetch(proxies):
+    ring = itertools.cycle(proxies)
+
+    def fetch(url):
+        proxy = next(ring)
+        try:
+            r = requests.get(url, proxies={"https": proxy},
+                             timeout=8)
+            if r.status_code == 200:
+                return r
+        except requests.RequestException:
+            pass
+        return requests.get(url, timeout=8)
+
+    return fetch
+```
+
+## 代理失效的常见表现
+
+不同异常对应不同原因，处理动作也不该一样。
+
+| 现象 | 原因 | 处置 |
+| --- | --- | --- |
+| `ProxyError` | 代理连不上或隧道断开 | 扣分，切下一个 |
+| 407 | 认证失败或已欠费 | 检查认证串，别盲目重试 |
+| 502 与 503 | 代理上游故障 | 短暂重试，标记降级 |
+| 大量超时 | 代理带宽被打满 | 降并发，换更好的线路 |
+| 200 但页面上有代理商广告 | 代理拦截并改写了响应 | 直接淘汰，别解析 |
+
+```text title="proxy-error.txt"
+requests.exceptions.ProxyError: Unable to connect to proxy
+requests.exceptions.SSLError: certificate verify failed
+407 Proxy Authentication Required
+502 Bad Gateway
+```
+
+`ProxyError` 是连接层失败，`SSLError` 多半是代理做了中间人，407 是认证问题。三者的共同点是「重试同一个代理没有意义」，处理逻辑应该直接换。
+
+## 隧道代理
+
+隧道代理的用法就是把一个固定地址填进 `proxies`，服务端按请求分配出口。
+
+```python title="tunnel.py"
+import requests
+
+PROXY = "http://user:pass@t.abc.com:8000"
+r = requests.get(
+    "https://httpbin.org/ip",
+    proxies={"https": PROXY},
+    timeout=10,
+)
+print(r.json())
+```
+
+多数服务商支持在用户名后加后缀来指定行为，例如 `user-session-abc` 表示本次会话固定出口，`user-region-us` 表示指定地区。后缀规则看服务商文档，不要自己猜。
+
+隧道代理的成本按流量或按请求计费，做图片站、视频站之前先算清楚平均页面大小，否则账单会超出预期。
+
+## 合规提醒
+
+代理是解决「出口被限流」的技术手段，不是规避访问限制的工具。目标站点的服务条款明确禁止自动化访问，或者 robots.txt 里写明了不允许，换多少个 IP 都不改变违规的性质。代理只应该用在「允许访问、但需要分散压力的场景」，以及自己拥有授权的数据源上。
+
+被限流时最稳妥的顺序是：先看 robots 与服务条款，再降速，最后才考虑换出口。频率控制、账号使用、代理采购这三件事，都要在合规的范围内做。
+
+## 小结
+
+- 限流统计的是出口 IP，同机房多台机器共用一个出口，等于没有扩容。
+- 代理先按协议选（HTTP 与 SOCKS5），再按来源选（数据中心、住宅、移动），成本与纯净度成正比。
+- 隧道代理把 IP 池与校验放在服务端，客户端只维护一个地址，比自建免费池稳定得多。
+- `requests` 的 `proxies` 字典键要与目标协议对应，写错的表现是「请求成功但代理没生效」。
+- 代理认证写进 URL 时，密码里的特殊字符必须 `quote`，407 先查这一条。
+- 代理池只要五个环节：采集、校验、存储、取用、淘汰；校验看出口 IP、延迟、连续成功率与并发，别用目标站点做探测。
+- 换 IP 的默认策略是「失败才换」，每请求都换会毁掉登录态，也会暴露行为。
+- 代理用于分散压力，不用于绕过明确禁止的访问限制，被限流时先降速再谈换出口。
+""""",
+                    Summary: "代理类型与协议、代理池的采集与校验、隧道代理与独享 IP、代理失效检测、请求分散策略、成本与合规。",
+                    Index: 15),
+                new(
+                    Id: "v9.spider.16",
+                    Title: "反爬机制识别与合规应对",
+                    BodyMd:
+"""""
+抓取被拦下的那一刻，很多人的第一反应是「上代理、上浏览器、加并发」，结果越对抗越糟。这一章讲清楚站点在防什么、怎么判断自己被拦了，以及正确的处置顺序。
+
+## 站点在防什么
+
+| 维度 | 手段 | 表现 |
+| --- | --- | --- |
+| 频率 | 同 IP / 同账号限流 | `429`、空数据、跳验证页 |
+| 身份 | `User-Agent`、`Referer` 校验 | `403`、返回错误页 |
+| 会话 | Cookie / token 校验 | `302` 跳登录 |
+| 参数 | 签名、时间戳、一次性 token | 参数错、返回 `400` |
+| 行为 | 访问路径异常、速度恒定 | 触发风控、封号 |
+| 指纹 | TLS 指纹、浏览器指纹 | 直接拒绝连接 |
+| 内容 | 蜜罐链接、隐藏字段 | 抓到陷阱后被封 |
+
+::: key 反爬不是「一道墙」，而是一组信号
+大多数站点不会因为一次可疑请求就封你，而是累积信号：频率、头的一致性、访问路径、时段。理解这一点，就知道「降速」往往比「换代理」更有效。
+:::
+
+## 先判断：真的被拦了吗
+
+```python title="三种典型信号"
+import requests
+
+resp = requests.get(url, headers={"User-Agent": "Mozilla/5.0"},
+                    timeout=10)
+
+# 信号一：状态码异常
+print(resp.status_code)          # 403 / 429 / 503
+
+# 信号二：状态码正常但内容不对
+print(len(resp.text))            # 比平时短很多
+print("验证" in resp.text)        # 出现验证码页面
+print("登录" in resp.text[:500])
+
+# 信号三：JSON 接口返回业务错误码
+print(resp.json().get("code"))   # 401 / 10001 之类
+```
+
+| 现象 | 更可能是 |
+| --- | --- |
+| 稳定 403 | 请求头不全（`UA` / `Referer`） |
+| 偶发 429 | 频率超了 |
+| 全部 200 但内容为空 | 参数错、缺签名、Cookie 失效 |
+| 第一次正常，之后全失败 | 被限流或封 IP |
+| 只有某几个 URL 失败 | 页面本身 404 或结构变了 |
+
+::: warn 不要一上来就怀疑被封
+「抓不到」的原因里，请求头缺失、参数写错、Cookie 过期占了绝大多数。先按第 03、04 章的清单逐项排除，再考虑反爬。
+:::
+
+## 识别常见反爬手段
+
+```python title="逐项试探：删掉某个头看是否失败"
+import requests
+
+base = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+    "Referer": "https://example.com/list",
+    "Accept": "text/html,application/xhtml+xml",
+}
+
+for key in ["User-Agent", "Referer", "Accept"]:
+    headers = {k: v for k, v in base.items() if k != key}
+    resp = requests.get(url, headers=headers, timeout=10)
+    print(f"去掉 {key}: {resp.status_code} {len(resp.text)}")
+```
+
+| 手段 | 怎么确认 |
+| --- | --- |
+| `UA` 校验 | 换成 `python-requests` 就失败 |
+| `Referer` 校验 | 去掉后 403 |
+| 签名校验 | 改动任意参数就报错 |
+| 时间戳有效期 | 隔一段时间重放旧请求失败 |
+| 一次性 token | 同一 token 第二次请求失败 |
+| 蜜罐链接 | 页面上有 `display:none` 的链接，点了就被标记 |
+
+```python title="找蜜罐链接"
+from bs4 import BeautifulSoup
+
+soup = BeautifulSoup(html, "lxml")
+for a in soup.select("a"):
+    style = a.get("style", "")
+    if "display:none" in style or "visibility:hidden" in style:
+        print("疑似蜜罐:", a.get("href"))
+```
+
+::: danger 蜜罐是「抓得越全，死得越快」的典型
+页面里隐藏的链接、只有爬虫会访问的路径、`robots.txt` 里 `Disallow` 的地址，都可能被用作识别标记。抓取时只走你真正需要的路径，不要盲目遍历所有链接。
+:::
+
+## 正确的处置顺序
+
+```text title="按成本从低到高"
+① 检查请求头是否完整（UA / Referer / Accept）
+② 检查 Cookie / token 是否有效
+③ 降速：加延时、降并发
+④ 换时段：避开高峰
+⑤ 找官方接口 / 开放平台
+⑥ 停止：明确禁止自动化时不再尝试
+```
+
+```python title="降速的最简实现"
+import random
+import time
+
+def polite_get(session, url):
+    time.sleep(random.uniform(1.5, 3.5))     # 随机延时
+    return session.get(url, timeout=10)
+```
+
+| 措施 | 适用 | 代价 |
+| --- | --- | --- |
+| 加延时 | 频率触发的限流 | 抓取变慢 |
+| 降并发 | 并发过高被限 | 吞吐下降 |
+| 补请求头 | 头校验 | 几乎为零 |
+| 重登 / 刷新 token | 会话失效 | 需要登录逻辑 |
+| 换代理 | IP 维度被封 | 成本与不稳定 |
+| 找官方 API | 长期项目 | 需要申请 |
+
+::: tip 「慢」是稳定性的一部分
+把并发从 20 降到 5、每请求加 2 秒延时，看起来慢了四倍，但因为不再触发限流和重试，实际完成时间往往更快。稳定爬虫的默认姿态就是「慢而稳」。
+:::
+
+## 退避与限速
+
+```python title="指数退避"
+import time
+
+def backoff(fn, retries=4):
+    for i in range(retries):
+        try:
+            result = fn()
+            if result is not None:
+                return result
+        except Exception as e:
+            print("失败", e)
+        wait = min(2 ** i, 60)
+        print(f"退避 {wait}s")
+        time.sleep(wait)
+    return None
+```
+
+```python title="令牌桶限速"
+import time
+
+
+class RateLimiter:
+    def __init__(self, rate=2.0):
+        self.rate = rate           # 每秒允许的请求数
+        self.tokens = rate
+        self.last = time.monotonic()
+
+    def acquire(self):
+        now = time.monotonic()
+        self.tokens = min(
+            self.rate, self.tokens + (now - self.last) * self.rate
+        )
+        self.last = now
+        if self.tokens < 1:
+            time.sleep((1 - self.tokens) / self.rate)
+            self.tokens = 0
+        else:
+            self.tokens -= 1
+```
+
+::: note 限速要看对方，不是看自己
+「每秒 10 个请求」对你很轻松，对一个日活百万的站点可能毫无压力，对一个小博客就是攻击。判断依据应该是对方的承载能力，而不是你的机器性能。
+:::
+
+## 合规与法律边界
+
+```text title="动手前必须确认的四件事"
+① robots.txt 是否允许该路径
+② 服务条款是否禁止自动化访问
+③ 数据是否含个人信息 / 是否受著作权保护
+④ 频率是否会影响对方正常服务
+```
+
+| 行为 | 风险 |
+| --- | --- |
+| 无视 robots 抓取禁止路径 | 违约，可能被追责 |
+| 绕过登录 / 付费墙 | 侵犯他人权益 |
+| 采集个人信息 | 违反《个人信息保护法》 |
+| 高频请求导致服务不可用 | 可能构成破坏计算机信息系统 |
+| 抓取后转卖数据 | 侵犯著作权 / 商业秘密 |
+
+::: danger 这些不是「技术难度」问题，而是「能不能做」问题
+遇到明确禁止自动化访问的站点，正确路径是：找官方开放平台 → 申请 API → 商务合作 → 放弃。升级对抗手段只会放大风险，不会解决合法性问题。
+:::
+
+## 一张决策表
+
+| 情况 | 该做什么 |
+| --- | --- |
+| 缺头导致 403 | 补齐 `UA` / `Referer` |
+| 频率导致 429 | 降速 + 退避 |
+| Cookie 过期 | 重登或刷新 token |
+| 参数有签名 | 分析签名逻辑（第 09 章） |
+| 数据要执行 JS | 上浏览器（第 08 章） |
+| 有验证码 | 降速 / 找官方接口（第 10 章） |
+| 明确禁止自动化 | 停止，找官方渠道 |
+
+## 小结
+
+- 反爬是频率、身份、会话、参数、行为、指纹多维度信号的累积，不是单点拦截。
+- 「抓不到」先排查请求头、参数、Cookie，再怀疑被封。
+- 逐项删除请求头做试探，能快速定位站点在校验什么。
+- 蜜罐链接与隐藏路径是识别爬虫的常见手段，只走需要的路径。
+- 处置顺序：补头 → 修会话 → 降速 → 换时段 → 找官方接口 → 停止。
+- 降速与退避往往比换代理更有效，也更便宜。
+- 限速标准应该按对方承载能力判断，而不是按自己的机器性能。
+- 遇到明确禁止自动化的站点，正确做法是找官方渠道，不是升级对抗。
+""""",
+                    Summary: "常见反爬手段（频率限制、UA 校验、Referer、签名、蜜罐）、识别方法、合理降速与退避、robots 与服务条款、法律边界与数据合规。",
+                    Index: 16),
+                new(
+                    Id: "v9.spider.17",
+                    Title: "数据管道与监控",
+                    BodyMd:
+"""""
+早上打开报表，昨夜入库的三万一千多条记录里 `price` 全是 NULL，任务状态显示成功。翻日志才发现，解析阶段取价格的节点没有匹配上，代码写了 `if node is None: continue`，于是整行被安静地跳过，计数照常累加。
+
+这类问题有两个特征：程序没抛异常，监控也没告警。真正能兜住的，是管道中间的校验与事后的数据质量指标，而不是多写几个 `try`。
+
+## 每一层只做一件事
+
+把流程切成六层，每层有明确的输入输出，出错时才知道该从哪一层重跑，而不是整条链路重来。
+
+```text title="pipeline-layers.txt"
+采集  拿到 HTML 或 JSON，保留原始响应
+解析  抽出字段，输出统一的 Item
+清洗  去空白、转类型、统一单位与时间
+入库  幂等写入，带唯一键
+校验  非空、类型、范围、条数环比
+通知  成功或失败都发一条，附统计
+```
+
+分层的价值在重跑成本：原始响应落盘之后，解析规则改了只需要重跑第二层，不必再请求一次目标站点。这也是建议保留原始 HTML 或 JSON 的原因，体积换的是可重放性。层与层之间用同一个字典结构，字段定下来就别随手改名，否则上一层加了字段、下一层读不到。
+
+## 增量还是全量
+
+三个问题决定跑增量还是全量：数据会不会变化、有没有稳定且单调的排序键、目标站点是否提供了更新时间。
+
+数据会变、有发布时间排序，就跑增量，每次只抓上次之后的新数据。数据不变、没有排序键，只能全量，靠唯一键去重。数据会变但站点不提供更新时间，就只能周期性全量重刷，或者按列表页倒序只取前几页。
+
+```python title="state.py"
+import json
+from pathlib import Path
+
+STATE = Path("state.json")
+
+
+def load():
+    if STATE.exists():
+        return json.loads(STATE.read_text(encoding="utf-8"))
+    return {"page": 1, "since": None, "ids": []}
+
+
+def save(state):
+    STATE.write_text(
+        json.dumps(state, ensure_ascii=False), encoding="utf-8"
+    )
+```
+
+## 断点续爬的三种水位
+
+水位的意思是「上次做到哪里」。三种常见记录方式，各有适用场景。
+
+| 水位 | 存在哪 | 适合 | 风险 |
+| --- | --- | --- | --- |
+| 页码 | 状态文件或表 | 列表页页码稳定 | 新数据插入导致翻页错位 |
+| 时间戳 | 状态文件或表 | 有发布时间且可排序 | 时区、边界重复 |
+| ID 集合 | Redis set 或表 | 详情页无顺序 | 占内存，需要定期清理 |
+
+时间戳水位最容易出边界问题：抓取时 `since` 边界那一秒的数据可能被重复抓一次，也可能因为服务端写入延迟漏掉。稳妥的写法是往回多取两分钟，用唯一键兜住重复。
+
+页码水位不适合数据频繁插入的列表：第一页插进三条新数据，第二页的内容整体后移，按页码翻就会漏掉三条。遇到这种站点，用游标接口或者按 ID 倒序翻。
+
+## 失败重试要分级
+
+不是所有失败都值得重试。把失败分成三类，动作完全不同。
+
+| 类型 | 例子 | 动作 |
+| --- | --- | --- |
+| 瞬时 | 超时、连接重置、503 | 指数退避重试三次 |
+| 持续 | 404、页面结构变更取不到字段 | 进死信，不重试 |
+| 需人介入 | 登录态失效、验证码 | 告警并暂停该账号 |
+
+```python title="retry_policy.py"
+import random
+
+
+def backoff(attempt, base=2, cap=60):
+    raw = min(cap, base ** attempt)
+    return raw + random.uniform(0, raw * 0.2)
+
+
+def classify(status):
+    if status in (408, 429, 500, 502, 503, 504):
+        return "transient"
+    if status in (400, 401, 403, 404):
+        return "permanent"
+    return "unknown"
+```
+
+403 归到持续失败是刻意的：连续出现 403 说明频率或 IP 出了问题，重试只会更快触发风控，正确处理是降速或者换出口。
+
+## 死信队列的意义
+
+瞬时错误重试三次仍失败、持续错误解析不出字段，这些数据不能直接丢掉。死信队列保存的是「失败了但还想要」的记录，加上失败原因与所处阶段，方便复盘和重放。
+
+```python title="dead_letter.py"
+import json
+import time
+from pathlib import Path
+
+DEAD = Path("dead")
+DEAD.mkdir(exist_ok=True)
+
+
+def to_dead(item, reason, stage):
+    row = {"ts": round(time.time(), 3), "reason": reason,
+           "stage": stage, "item": item}
+    path = DEAD / f"{time.strftime('%Y%m%d')}.jsonl"
+    with path.open("a", encoding="utf-8") as fp:
+        fp.write(json.dumps(row, ensure_ascii=False) + "\n")
+```
+
+数据量小写本地 JSONL，多个 worker 写就换成 Redis 的 list：`r.rpush("book:dead", json.dumps(row))`，消费端 `blpop`。死信要有落地页，还要有一个「重放」入口：修好解析规则之后，把这批记录重新跑一遍。
+
+::: key 死信不是垃圾桶
+死信队列要能回答三个问题：失败的这批有多少、按原因分哪几类、修完之后怎么重放。只写不读的死信，等于把问题推迟到三个月后。
+:::
+
+## 数据校验：入库前的最后一道闸
+
+校验放在入库之前，规则要具体到字段，不能只写「数据是否有效」。
+
+```python title="validate.py"
+from decimal import Decimal, InvalidOperation
+
+
+def validate(row):
+    errors = []
+    title = row.get("title") or ""
+    if not title.strip():
+        errors.append("title 为空")
+    if len(title) > 200:
+        errors.append("title 过长")
+    try:
+        price = Decimal(str(row.get("price")))
+        if not (0 <= price <= 1_000_000):
+            errors.append("price 超出范围")
+    except InvalidOperation:
+        errors.append("price 不是数字")
+    return errors
+```
+
+四类规则覆盖大部分问题：非空、类型、范围、长度。再加一条「条数环比」，就能抓到整批失败的情况。
+
+```sql title="qc-compare.sql"
+SELECT DATE(created_at) AS day,
+       COUNT(*) AS total,
+       SUM(price IS NULL) AS null_price
+FROM book
+WHERE created_at >= CURDATE() - INTERVAL 3 DAY
+GROUP BY DATE(created_at);
+```
+
+环比要双向看：数量骤降说明漏抓，骤增说明重复写入。设阈值时用比例而不是绝对值，日常波动不会误报。
+
+::: warn 环比既看跌也看涨
+只对「数量下降」做告警的监控，抓不住「重复写入导致数量翻倍」的问题。两个方向都设阈值，才有意义。
+:::
+
+## 数据质量指标
+
+四类指标能覆盖大多数问题，都按「分子除以分母」的比值来定义，方便设置阈值。
+
+- 成功率：成功请求数除以总请求数，反映限流与网络状况。
+- 去重率：重复条数占总数的比例，反映重复抓取和唯一键是否生效。
+- 字段完整率：非空字段数除以应有字段数，是最先能反映解析失效的指标。
+- 更新延迟：最新一条数据的抓取时间与当前时间之差，反映任务是否卡住。
+
+四类指标按天存一张表，出问题时能往前翻两周的趋势。指标不需要实时大屏，能回答「什么时候开始坏的」就够了。
+
+## 日志规范
+
+日志要能当查询用，就要结构化：一行一个 JSON，字段固定。
+
+```json title="log-line.json"
+{
+  "ts": "2026-02-14T08:00:01+08:00",
+  "task": "book-20260214",
+  "stage": "fetch",
+  "url": "https://a.com/book/1",
+  "status": 200,
+  "cost_ms": 412,
+  "retry": 0,
+  "span": "7f3a"
+}
+```
+
+六个字段是最低要求：时间、任务、阶段、耗时、状态码、重试次数。再加一个关联 ID，同一条数据的多次重试、解析、入库日志都能串起来。
+
+```python title="json_logger.py"
+import json
+import logging
+import time
+
+
+class JsonFormatter(logging.Formatter):
+    def format(self, record):
+        row = {
+            "ts": time.strftime("%Y-%m-%dT%H:%M:%S"),
+            "level": record.levelname,
+            "msg": record.getMessage(),
+            "task": getattr(record, "task", ""),
+            "url": getattr(record, "url", ""),
+            "try": getattr(record, "try_no", 0),
+        }
+        return json.dumps(row, ensure_ascii=False)
+
+
+handler = logging.StreamHandler()
+handler.setFormatter(JsonFormatter())
+logging.getLogger().addHandler(handler)
+```
+
+不要把整个 HTML 写进日志，那会让日志体积膨胀几十倍，检索也变慢。需要回溯就落原始响应文件，日志里只记文件名或 ID。
+
+## 指标与告警
+
+两种做法都可行：自建 Prometheus 加 Grafana，或者最简版的「统计写入数据库，再定时查询」。
+
+指标体系里的 Counter 与 Gauge 各管一类：请求数、失败数用 Counter，队列积压、并发数用 Gauge。
+
+```python title="exporter.py"
+from prometheus_client import Counter, Gauge, start_http_server
+
+REQ = Counter("spider_requests_total", "请求总数",
+              ["site", "status"])
+LAG = Gauge("spider_queue_lag", "队列积压")
+
+start_http_server(9101)
+REQ.labels(site="book", status="200").inc()
+LAG.set(1203)
+```
+
+```yaml title="prometheus.yml"
+scrape_configs:
+  - job_name: spider
+    static_configs:
+      - targets: ["10.0.0.11:9101"]
+```
+
+Prometheus 每 30 秒拉一次 `/metrics`，Grafana 画图，Alertmanager 负责路由告警。没有这套组件时，用一张 `metrics` 表加一个每分钟跑的检查脚本，效果差别不大。
+
+## 告警渠道
+
+推送用 webhook 最省事，企业微信与钉钉都是 POST 一个 JSON。
+
+```python title="alert_webhook.py"
+import requests
+
+
+def notify(text):
+    url = "https://qyapi.weixin.qq.com/cgi-bin/webhook/send"
+    params = {"key": "TOKEN"}
+    body = {"msgtype": "text", "text": {"content": text}}
+    resp = requests.post(url, params=params, json=body,
+                         timeout=5)
+    return resp.json()
+```
+
+邮件告警可以挂在日志系统上，`ERROR` 级别的日志直接发出去。
+
+```python title="mail_handler.py"
+import logging
+from logging.handlers import SMTPHandler
+
+handler = SMTPHandler(
+    mailhost=("smtp.example.com", 587),
+    fromaddr="bot@example.com",
+    toaddrs=["ops@example.com"],
+    subject="爬虫告警",
+    credentials=("bot@example.com", "******"),
+)
+handler.setLevel(logging.ERROR)
+logging.getLogger().addHandler(handler)
+```
+
+::: tip 告警要限流
+同一个异常每分钟发一百条，等于没发。按「异常类型 + 任务」去重，一小时内同一条只发一次，恢复时补一条恢复通知。
+:::
+
+## 值班与止损
+
+告警响起来之后，第一个决定是先降速还是先停。判断依据是异常的性质。
+
+| 指标 | 阈值 | 处置动作 |
+| --- | --- | --- |
+| 成功率 | 连续 5 分钟低于 80% | 并发降到一半，观察十分钟 |
+| ERROR 日志 | 每分钟超过 100 条 | 暂停任务，查根因 |
+| 待抓队列 | 积压超过 50 万 | 加 worker 或降低入队速度 |
+| 入库条数 | 比昨日同期少 50% | 查采集与入库链路，必要时停 |
+| 磁盘使用率 | 超过 85% | 清日志，暂停写盘任务 |
+| 单账号重登 | 一小时超过 5 次 | 暂停该账号并通知人处理 |
+
+```python title="stoploss.py"
+class Breaker:
+    def __init__(self, limit=20, cooldown=600):
+        self.limit = limit
+        self.cooldown = cooldown
+        self.fails = 0
+        self.open_at = 0.0
+
+    def record(self, ok, now):
+        self.fails = 0 if ok else self.fails + 1
+        if self.fails >= self.limit:
+            self.open_at = now + self.cooldown
+            self.fails = 0
+
+    def closed(self, now):
+        return now >= self.open_at
+```
+
+速率类异常先降速，正确性类异常先停。数据被写脏、字段整批为空、唯一键失效，这类问题继续跑只会扩大污染范围，必须停下来。限流、超时、队列积压属于速率问题，降速通常能自愈，停掉反而丢了进度。
+
+## 小结
+
+- 管道按采集、解析、清洗、入库、校验、通知六层切分，每层输入输出固定，出问题时才能只重跑一层。
+- 是否增量取决于数据会不会变、有没有稳定排序键、站点是否提供更新时间，三者缺一只能全量。
+- 页码水位怕插入、时间戳水位怕边界、ID 集合怕内存，选哪种取决于目标页面的排序方式。
+- 失败分瞬时、持续、需人介入三类，只有瞬时错误值得重试，且必须用指数退避。
+- 死信队列的价值在于可复盘与可重放，只写不读等于没有。
+- 字段非空、类型、范围、条数环比是最小的校验集合，环比要同时看涨和跌。
+- 日志一行一条 JSON，固定字段加关联 ID，别把整页 HTML 写进去；告警按异常类型去重并设冷却，指标按天存表。
+- 速率类异常先降速，数据正确性异常先停下，降速能自愈，污染不会。
+""""",
+                    Summary: "采集流程分层、增量与全量、断点续爬、失败重试与死信、数据校验、日志与指标、告警与值班、数据质量评估。",
+                    Index: 17),
+                new(
+                    Id: "v9.spider.18",
+                    Title: "部署与运维",
+                    BodyMd:
+"""""
+本地跑一周不重启也没事，上线第二天容器挂了三次：一次内存超限被系统杀掉，一次日志写满 30G 撑爆磁盘，还有一次定时任务根本没跑，因为上一轮还卡着没结束。
+
+本地与服务器的差别不在代码，而在「没人看着」。部署这一层的目标是让进程自己活下来、自己重启、自己限制资源，并且在出问题时留下足够的证据。
+
+## 用 Docker 把环境固定下来
+
+镜像的价值是把 Python 版本、系统依赖、时区、目录结构一次性固定，避免「本地能跑，服务器报错」。
+
+```dockerfile title="Dockerfile"
+FROM python:3.12-slim
+
+ENV TZ=Asia/Shanghai \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends tzdata \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY . .
+RUN useradd -m -u 1000 crawler && chown -R crawler:crawler /app
+USER crawler
+
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
+    CMD ["python", "/app/health.py", "--check"]
+
+CMD ["python", "-m", "spider.main"]
+```
+
+几处是刻意写的：`requirements.txt` 先拷贝再安装，改业务代码不会让依赖层失效；`TZ` 配上 `tzdata`，否则日志时间是 UTC；最后切到非 root 用户，容器被攻破时影响范围小一些；`PYTHONUNBUFFERED=1` 让日志实时输出，不然 `docker logs` 会延迟几十秒。
+
+## 用 docker-compose 组合多个服务
+
+爬虫很少单独存在，通常还要 Redis 和 MySQL。把这些写进一个文件，启动和停止都只有一条命令。
+
+```yaml title="docker-compose.yml"
+services:
+  spider:
+    image: spider:current
+    env_file: .env
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: ["redis-data:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      retries: 5
+
+  mysql:
+    image: mysql:8
+    env_file: .env
+    volumes: ["mysql-data:/var/lib/mysql"]
+
+volumes:
+  redis-data:
+  mysql-data:
+```
+
+`depends_on` 配合 `condition: service_healthy`，等的是健康检查通过，而不是容器启动。数据卷不能少：容器随时重建，卷里的数据要留下来。数据库端口不要映射到宿主机公网，爬虫和数据库在同一个网络里，用服务名连接即可。
+
+仓库根目录还需要配一份 `.dockerignore`，把 `.git`、`.venv`、`__pycache__`、`data/`、`logs/` 与 `.env` 排除在构建上下文之外。`.env` 不进镜像这件事，写进文件比靠人记住更可靠。
+
+## 定时任务的三种方式
+
+定时任务决定「什么时候跑」，三种方式解决的问题不同。
+
+| 方式 | 触发机制 | 适用 |
+| --- | --- | --- |
+| 系统 cron | 操作系统定时器 | 单机、脚本简单、分钟级即可 |
+| APScheduler | 进程内调度器 | 需要动态增删任务、查执行记录 |
+| K8s CronJob | 集群调度器 | 多副本、要失败重试与观测 |
+
+最省事的是 cron，写一行就完事。
+
+```bash title="crontab.txt"
+5 2 * * * /srv/spider/run_daily.sh >> /var/log/spider/cron.log 2>&1
+```
+
+cron 的坑在于环境变量：它不读 `.env`，也不加载 shell 配置。稳妥的做法是把命令封进脚本，脚本里 `export` 需要的变量，再调用解释器。
+
+任务之间要互相知道对方在不在跑，用文件锁最简单，`flock -n /tmp/spider.lock` 拿不到锁就直接退出，避免上一轮没结束时重复启动。需要动态加任务、需要从代码里增删、需要看到下次执行时间，就换 APScheduler。
+
+```python title="scheduler.py"
+from apscheduler.schedulers.blocking import BlockingScheduler
+from apscheduler.triggers.cron import CronTrigger
+
+
+def daily():
+    print("每天 02:05 执行")
+
+
+scheduler = BlockingScheduler(timezone="Asia/Shanghai")
+scheduler.add_job(
+    daily,
+    CronTrigger(hour=2, minute=5),
+    max_instances=1,
+    coalesce=True,
+)
+scheduler.start()
+```
+
+`max_instances=1` 防止重复执行，`coalesce=True` 表示如果错过了多次触发，只补跑一次。`BlockingScheduler` 是进程内调度器，进程挂了任务就停，所以它必须跑在一个被守护的进程里。
+
+多机环境用 K8s 的 CronJob，调度与重试交给集群：`schedule` 写 cron 表达式，`restartPolicy: Never` 配合 `backoffLimit` 控制重试次数，镜像与环境变量从 Secret 注入。它的 `schedule` 同样按 UTC 解释，除非集群改过时区，这点和 cron 的坑一样。
+
+## 常驻进程要有人看着
+
+定时任务跑完就退出，常驻的 worker 必须有人负责重启。`systemd` 是系统自带的选择。
+
+```ini title="spider.service"
+[Unit]
+Description=Book spider worker
+After=network.target
+
+[Service]
+Type=simple
+User=crawler
+WorkingDirectory=/srv/spider
+EnvironmentFile=/srv/spider/.env
+ExecStart=/srv/spider/.venv/bin/python -m spider.worker
+Restart=always
+RestartSec=10
+StandardOutput=append:/var/log/spider/worker.log
+StandardError=append:/var/log/spider/worker.log
+
+[Install]
+WantedBy=multi-user.target
+```
+
+`Restart=always` 保证进程退出就拉起，`RestartSec=10` 避免崩溃后反复重启。放到 `/etc/systemd/system/` 之后 `systemctl enable --now spider` 即可。
+
+不用 systemd 的话，`supervisor` 是同一套思路：配置文件里写命令、自动重启、日志重定向。容器里更简单，记住 `restart: unless-stopped`，比 `always` 好在手动停掉之后不会自己起来。
+
+## 资源限制
+
+不设上限的爬虫会把整台机器吃干，尤其是内存：去重集合、缓存、未处理的响应都在涨。
+
+```bash title="run-limited.sh"
+docker run -d \
+  --memory 512m --memory-swap 512m \
+  --cpus 1.0 --pids-limit 256 \
+  --ulimit nofile=1024:1024 \
+  --restart unless-stopped \
+  spider:1.0.0
+```
+
+| 参数 | 作用 | 取值建议 |
+| --- | --- | --- |
+| `--memory` | 内存上限，超出被 OOM kill | 实测峰值乘 1.5 |
+| `--cpus` | CPU 配额 | IO 密集任务 1 核够用 |
+| `--pids-limit` | 进程数上限 | 按并发线程数留余量 |
+| `--ulimit nofile` | 文件描述符上限 | 高并发时调大 |
+
+`--memory-swap` 与 `--memory` 相等表示禁用 swap，宁可被杀也别被换到磁盘上拖垮机器。容器内还有一种做法是 `ulimit -n 65535` 写进启动命令，但容器重启后会丢，写在编排配置里更稳妥。
+
+## 日志轮转
+
+日志无限增长是部署后最常见的事故。容器里用 `RotatingFileHandler` 按大小切分。
+
+```python title="log_config.py"
+import logging
+from logging.handlers import RotatingFileHandler
+
+
+def setup(path="spider.log"):
+    handler = RotatingFileHandler(
+        path, maxBytes=50 * 1024 * 1024,
+        backupCount=5, encoding="utf-8",
+    )
+    fmt = "%(asctime)s %(levelname)s %(message)s"
+    handler.setFormatter(logging.Formatter(fmt))
+    logger = logging.getLogger("spider")
+    logger.setLevel(logging.INFO)
+    if not logger.handlers:
+        logger.addHandler(handler)
+    return logger
+```
+
+`maxBytes` 乘以 `backupCount` 就是单个任务日志的上限，这里约 300 MB。容器里更推荐把日志打到 stdout，由 Docker 统一收集，并在启动参数上加 `--log-opt max-size=50m --log-opt max-file=3`。不设这两个参数时默认不限大小，一个卡在报错循环里的进程一晚就能把磁盘写满。
+
+::: warn 磁盘满会拖垮所有任务
+日志写满磁盘之后，连数据库的写入都会失败。上线前就把轮转配好，比出事之后清理可靠。
+:::
+
+## 多环境配置
+
+开发、测试、生产三套环境，只差几个变量。做法是配置与代码分离，用 `.env` 提供默认值，用环境变量覆盖。
+
+```ini title=".env.example"
+SPIDER_ENV=prod
+REDIS_URL=redis://redis:6379/0
+MYSQL_DSN=mysql+pymysql://spider:pass@mysql:3306/spider
+MYSQL_ROOT_PASSWORD=change-me
+MYSQL_DATABASE=spider
+LOG_LEVEL=INFO
+```
+
+读取用 `pydantic-settings`，缺字段会直接报错，不会带着空配置跑起来。
+
+```python title="settings.py"
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env", extra="ignore"
+    )
+    spider_env: str = "dev"
+    redis_url: str = "redis://localhost:6379/0"
+    mysql_dsn: str = "mysql+pymysql://spider:pw@localhost/spider"
+    log_level: str = "INFO"
+
+
+settings = Settings()
+```
+
+`extra="ignore"` 让 `.env` 里多出来的变量不报错，环境变量优先于 `.env` 文件，这样容器编排里注入的同名变量能覆盖文件里的值。
+
+## 密钥管理
+
+密码、token、数据库连接串不进镜像，也不进代码仓库。三种方式按安全程度排序：直接写进 `.env`（最低，但比写进代码好）、通过运行平台的 `--env-file` 或环境变量注入、用 `--mount type=file` 挂载成文件由程序读取。K8s 里用 Secret 注入环境变量或挂载成文件，注意 Secret 只做 base64 编码，不等同于加密。
+
+::: danger 别把密钥烘焙进镜像
+镜像的每一层都能被 `docker history` 翻出来，`ENV API_TOKEN=xxx` 会让密钥永久留在镜像里，删掉那一行也没用。
+:::
+
+## 上线与回滚
+
+每次上线打一个唯一 tag，保留上一个版本，出问题能在三十秒内退回去。
+
+```bash title="release.sh"
+set -euo pipefail
+TAG="${1:-$(date +%Y%m%d%H%M)}"
+docker build -t "spider:$TAG" .
+docker tag spider:current spider:previous 2>/dev/null || true
+docker tag "spider:$TAG" spider:current
+docker compose up -d --no-build spider
+```
+
+回滚就是 `docker tag spider:previous spider:current` 再 `docker compose up -d`。`latest` 这种标签不要用于生产，它让「现在跑的是哪个版本」变成一个无法回答的问题。
+
+上线流程里加两步检查：新镜像先在群里或预发环境跑一轮小流量，确认成功率与入库量正常再切全量；切换时保留旧容器，确认新容器健康后再停旧的。
+
+## 健康检查
+
+容器要能被判断「还能不能用」，而不是只看进程在不在。Docker 用 `HEALTHCHECK`，K8s 用 readiness 与 liveness 探针，思路一致：定期请求一个固定地址，返回非 200 就认为不健康。
+
+```python title="health.py"
+import sys
+import urllib.request
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+
+class Handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path != "/health":
+            self.send_response(404)
+            self.end_headers()
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(b'{"ok": true}')
+
+
+def check():
+    try:
+        url = "http://127.0.0.1:8080/health"
+        resp = urllib.request.urlopen(url, timeout=3)
+        return resp.status == 200
+    except Exception:
+        return False
+
+
+if __name__ == "__main__":
+    if "--check" in sys.argv:
+        sys.exit(0 if check() else 1)
+    HTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
+```
+
+Docker 用带 `--check` 的命令形式探测，进程本身则起一个 HTTP 服务对外提供端点。健康检查要真的测依赖：`/health` 的内部实现应该去 ping 一下 Redis 和数据库，连接不上就返回 503。只返回进程存活的话，容器看起来一直健康，实际上一条数据都写不进去。
+
+## 怎么选部署方式
+
+| 部署方式 | 适用规模 | 运维成本 |
+| --- | --- | --- |
+| 单机 venv 加 systemd | 日抓百万级以内 | 低，升级靠手工 |
+| 单机 Docker | 多个任务混部 | 中，要管镜像与卷 |
+| Docker Compose | 单机多服务 | 中，配置文件要版本化 |
+| K8s | 多机、需要弹性伸缩 | 高，要专人维护 |
+
+规模没到之前，systemd 加 venv 是最省心的：改代码、重启服务、看日志，三步到位。开始有多个服务要一起启停，再上 Compose。真的需要多机调度、自动扩缩、滚动发布，才轮到 K8s，它解决的问题比大多数人当前的规模要大。
+
+::: ok 先让系统跑稳，再谈架构
+一个能自动重启、日志轮转、资源受限、密钥安全的单机部署，比一个花哨但没人守的集群更可靠。
+:::
+
+## 小结
+
+- Dockerfile 先拷贝 `requirements.txt` 再装依赖，改代码不会让依赖层失效；时区、非 root、实时日志三件事一并配好。
+- Compose 里用 `service_healthy` 等依赖就绪，数据卷必须持久化，数据库端口不要暴露到公网。
+- cron 不读 `.env`，命令要封进脚本；失败重试要看锁，APScheduler 的 `max_instances=1` 防止重复执行。
+- 常驻进程交给 systemd 的 `Restart=always`，容器里用 `restart: unless-stopped`，supervisor 是同一套思路。
+- `--memory` 要设，并且用 `--memory-swap` 禁用 swap；CPU 与文件描述符上限按实测留余量。
+- 日志必须轮转：文件用 `RotatingFileHandler`，容器用 `max-size` 与 `max-file`，磁盘满会拖垮所有任务。
+- 配置与代码分离，`.env` 加 `pydantic-settings`，环境变量覆盖文件；密钥不进镜像，用环境变量或 Secret 注入。
+- 每次上线打唯一 tag 并保留上一个版本；健康检查要测依赖，`/health` 返回 503 才算真正有问题。
+""""",
+                    Summary: "Docker 化爬虫、定时任务（cron / APScheduler）、常驻进程与守护、资源限制、日志轮转、多环境配置、上线与回滚。",
+                    Index: 18),
+                new(
+                    Id: "v9.spider.19",
+                    Title: "经典陷阱与面试题",
+                    BodyMd:
+"""""
+爬虫的 bug 有个共同特征：**程序不报错，数据就是不对**。抓到空、字段错位、重复入库、跑一夜只完成三分之一。这一章把这些问题和面试高频题一起列清。
+
+## 编码与乱码
+
+```python title="三种典型乱码"
+import requests
+
+resp = requests.get(url)
+
+# 1. 服务器没声明编码，requests 默认猜 latin-1
+print(resp.encoding)              # ISO-8859-1
+resp.encoding = "utf-8"           # 手动纠正
+print(resp.text[:100])
+
+# 2. 声明的编码与实际不符
+print(resp.headers.get("content-type"))   # 说 utf-8，实际 gbk
+text = resp.content.decode("gbk", errors="replace")
+
+# 3. 写文件没指定编码
+with open("out.csv", "w", encoding="utf-8-sig") as f:
+    f.write(text)
+```
+
+| 现象 | 原因 | 修法 |
+| --- | --- | --- |
+| `锟斤拷` | UTF-8 字节被当 GBK | 改 `resp.encoding` |
+| `â€œ` | UTF-8 被当 latin-1 | `content.decode("utf-8")` |
+| 全角问号 | `errors="replace"` 掩盖 | 确认真实编码 |
+| Excel 打开乱码 | 缺 BOM | `encoding="utf-8-sig"` |
+| 文件名乱码 | 响应头编码错 | 用 `urllib.parse.unquote` |
+
+::: danger 别用 `errors="ignore"` 图省事
+它会静默丢掉无法解码的字节，字段看起来正常但内容已经残缺。宁可先报错，定位到真实编码。
+:::
+
+## 请求头与 Cookie
+
+```python title="最常见的 403 原因"
+# 错：默认 UA 是 python-requests/2.x，一眼就认出来
+requests.get(url)
+
+# 对：带上完整头
+requests.get(url, headers={
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+    "Referer": "https://example.com/list",
+    "Accept": "text/html,application/xhtml+xml",
+})
+```
+
+```python title="Cookie 过期与失效"
+resp = session.get(url, allow_redirects=False)
+
+if resp.status_code in (301, 302):
+    location = resp.headers.get("location", "")
+    if "login" in location:
+        print("登录态失效，需要重新登录")
+        relogin()
+```
+
+| 问题 | 表现 | 修法 |
+| --- | --- | --- |
+| 缺 `UA` | 403 或返回简版页面 | 加浏览器 UA |
+| 缺 `Referer` | 403（防盗链） | 补来源页 |
+| Cookie 过期 | 302 跳登录 | 重登或刷新 |
+| Cookie 串站 | 数据错乱 | 一站点一 Session |
+| `HttpOnly` 拿不到 | JS 读不到 | 从响应头或浏览器导出 |
+
+::: tip 用 `allow_redirects=False` 看跳转
+默认会自动跟随重定向，302 跳登录页时你只会看到登录页的 200。关掉跟随，才能发现「其实是登录态失效」。
+:::
+
+## 解析失败
+
+```python title="选择器返回空"
+from bs4 import BeautifulSoup
+
+soup = BeautifulSoup(html, "lxml")
+items = soup.select("li.product")
+print(len(items))          # 0
+
+# 排查顺序：
+# 1. 页面是不是动态渲染的（看 resp.text 里有没有数据）
+print("product" in html)
+# 2. 选择器是否写错（在 Console 里验证）
+# 3. 是否被反爬返回了空壳页
+print(len(html))
+```
+
+| 现象 | 原因 |
+| --- | --- |
+| `select` 返回空列表 | 选择器错 / 数据不在 HTML 里 |
+| 抓到的是空壳页 | 前端渲染，数据在接口 |
+| 字段错位 | 用了 `[0]` `[1]` 而不是结构化取值 |
+| 只有第一页有数据 | 翻页参数没生效 |
+| 中文变问号 | 编码问题 |
+
+```python title="安全取值：找不到就返回 None"
+def pick(node, selector, attr=None, default=None):
+    el = node.select_one(selector)
+    if el is None:
+        return default
+    return el.get(attr) if attr else el.get_text(strip=True)
+
+
+title = pick(item, "h3.title")
+price = pick(item, "span.price", default="0")
+```
+
+::: warn 不要用 `try/except` 包住整个解析
+一处失败就整条丢掉，会导致「明明抓到了却少了一半数据」。按字段做安全取值，缺字段记默认值并打日志。
+:::
+
+## 重复抓取与数据脏
+
+```python title="去重的三层"
+# 1. 内存集合（单机、量小）
+seen = set()
+
+def once(url):
+    if url in seen:
+        return False
+    seen.add(url)
+    return True
+
+# 2. 数据库唯一索引（推荐，重启不丢）
+# CREATE UNIQUE INDEX uk_url ON products(url);
+
+# 3. Redis 集合（分布式）
+# sadd crawled "https://example.com/p/1"
+```
+
+| 问题 | 后果 | 修法 |
+| --- | --- | --- |
+| 只靠内存去重 | 重启后全量重抓 | 用数据库唯一索引 |
+| URL 参数顺序不同 | 同一页抓两次 | 规范化 URL（排序参数） |
+| 带 `utm_*` 参数 | 同一页多个 URL | 去掉跟踪参数 |
+| 分页重叠 | 边界页重复 | 记录已抓 ID 而不是页码 |
+
+```python title="URL 规范化"
+from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
+
+def normalize(url):
+    parts = urlsplit(url)
+    query = [
+        (k, v) for k, v in parse_qsl(parts.query)
+        if not k.startswith("utm_")
+    ]
+    query.sort()
+    return urlunsplit((
+        parts.scheme, parts.netloc, parts.path,
+        urlencode(query), "",
+    ))
+```
+
+## 内存与性能
+
+```python title="内存爆掉的三个原因"
+# 1. 一次性 gather 十万个任务
+# 错：
+#   await asyncio.gather(*[fetch(u) for u in urls])
+
+# 对：分批
+for i in range(0, len(urls), 100):
+    await asyncio.gather(*[fetch(u) for u in urls[i:i + 100]])
+
+# 2. 把整页 HTML 都存进列表
+# 错：
+#   pages.append(resp.text)
+# 对：解析完只留字段
+
+# 3. 大文件用 resp.content
+# 对：stream=True + iter_content
+```
+
+| 现象 | 原因 | 修法 |
+| --- | --- | --- |
+| 内存持续上涨 | 结果全存内存 | 分批写盘 / 入库 |
+| 进程被 OOM kill | 大文件一次读入 | `stream=True` |
+| CPU 打满但速度不变 | 同步阻塞 | 换异步或线程池 |
+| 越跑越慢 | 去重集合膨胀 | 用 Redis 或数据库 |
+
+## 异步踩坑
+
+```python title="四个高频错误"
+import asyncio
+
+# 1. 忘记 await
+# resp = session.get(url)          # 返回 coroutine
+resp = await session.get(url)
+
+# 2. 在异步里调用同步库
+# 错：requests.get() 阻塞事件循环
+# 对：用 httpx.AsyncClient 或 asyncio.to_thread
+
+# 3. 没有并发上限
+sem = asyncio.Semaphore(10)
+
+async def limited(fn, *a):
+    async with sem:
+        return await fn(*a)
+
+# 4. 异常被吞
+results = await asyncio.gather(*tasks, return_exceptions=True)
+for r in results:
+    if isinstance(r, Exception):
+        print("失败", r)
+```
+
+::: danger `gather` 默认会「一错全崩」
+`asyncio.gather` 里任一任务抛异常，整个 gather 会立刻抛出（其余任务被取消）。批量抓取要用 `return_exceptions=True`，才能收集到失败项并重跑。
+:::
+
+## 时间与时区
+
+```python title="别用 naive 时间"
+from datetime import datetime, timezone
+
+# 错：不知道是哪个时区
+now = datetime.now()
+
+# 对：明确 UTC
+now = datetime.now(timezone.utc)
+
+# 解析带时区的字符串
+dt = datetime.fromisoformat("2026-02-01T10:00:00+08:00")
+print(dt.astimezone(timezone.utc))
+```
+
+| 问题 | 后果 |
+| --- | --- |
+| 用 `datetime.now()` 存库 | 跨时区数据错乱 |
+| 不解析时区后缀 | 差 8 小时 |
+| 时间戳单位搞错 | 差 1000 倍（秒 vs 毫秒） |
+
+## 高频面试题
+
+```text title="1. requests 与 urllib 的区别"
+requests 是第三方库，API 更简洁
+自动处理 Cookie、编码、重定向、连接复用
+urllib 是标准库，无依赖但写法啰嗦
+爬虫场景默认选 requests
+```
+
+```text title="2. Session 有什么好处"
+保持 Cookie，登录后所有请求自动带上
+复用 TCP 连接，省掉握手开销
+统一配置头、代理、超时
+```
+
+```text title="3. 如何判断页面是动态渲染的"
+看 resp.text 里有没有目标数据
+有 → 服务端渲染，直接解析
+没有 → 找接口或上浏览器
+```
+
+```text title="4. 遇到反爬怎么处理"
+先查请求头是否完整
+再查 Cookie / token 是否有效
+降速、加延时、降并发
+找官方接口
+明确禁止则停止
+```
+
+```text title="5. 如何提高抓取速度"
+IO 密集用异步（aiohttp / httpx）
+连接复用（Session）
+减少不必要的请求（只要接口不要整页）
+合理并发 + 限速
+```
+
+```text title="6. 分布式爬虫的关键问题"
+任务分发（谁抓哪个 URL）
+去重（全局去重集合）
+状态共享（进度、失败队列）
+幂等（重复执行不产生脏数据）
+```
+
+```text title="7. 数据去重怎么做"
+内存 set（单机小量）
+数据库唯一索引（推荐）
+Redis set（分布式）
+布隆过滤器（海量、允许误判）
+```
+
+```text title="8. 如何处理登录"
+表单登录：先 GET 拿 CSRF，再 POST
+保存 Cookie 到 Session
+JWT：从响应取 token，放 Authorization 头
+失效检测：302 跳登录 / 特定错误码
+```
+
+## 小结
+
+- 乱码先查 `resp.encoding` 与 `content-type`，必要时 `content.decode()` 手动指定。
+- 403 优先怀疑缺 `User-Agent` / `Referer`，而不是被封锁。
+- `allow_redirects=False` 能暴露「302 跳登录」这类隐性问题。
+- 解析按字段做安全取值，不要用一个大 `try` 包住整条记录。
+- 去重优先用数据库唯一索引，内存 set 重启就丢。
+- URL 要规范化（去跟踪参数、排序 query），否则同一页会被抓多次。
+- 大文件用 `stream=True`，批量任务要分批，否则内存会爆。
+- `asyncio.gather` 要配 `return_exceptions=True`，否则一错全崩。
+""""",
+                    Summary: "编码与乱码、请求头缺失、Cookie 失效、反爬误判、内存泄漏、重复抓取、时间与时区、异步踩坑，以及高频面试题。",
+                    Index: 19),
+                new(
+                    Id: "v9.spider.20",
+                    Title: "避坑与速查",
+                    BodyMd:
+"""""
+这一章是查漏补缺用的：requests 参数、解析选择器对照、Scrapy 命令、代理与并发配置、合规清单。写代码时直接对照。
+
+## requests 速查
+
+| 需求 | 写法 |
+| --- | --- |
+| GET 带参数 | `requests.get(url, params={"a": 1})` |
+| POST 表单 | `requests.post(url, data={...})` |
+| POST JSON | `requests.post(url, json={...})` |
+| 上传文件 | `requests.post(url, files={"f": open(p, "rb")})` |
+| 超时 | `timeout=(3, 10)` |
+| 代理 | `proxies={"https": "http://ip:port"}` |
+| 不跟随重定向 | `allow_redirects=False` |
+| 流式下载 | `stream=True` + `iter_content` |
+| 关闭证书校验 | `verify=False`（慎用） |
+| 指定编码 | `resp.encoding = "utf-8"` |
+
+```python title="一份可复用的会话模板"
+import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+
+def make_session(ua: str, retries: int = 3) -> requests.Session:
+    s = requests.Session()
+    s.headers.update({
+        "User-Agent": ua,
+        "Accept": "text/html,application/xhtml+xml",
+        "Accept-Language": "zh-CN,zh;q=0.9",
+    })
+    retry = Retry(
+        total=retries,
+        backoff_factor=0.5,
+        status_forcelist=[429, 500, 502, 503, 504],
+        allowed_methods=["GET", "HEAD"],
+    )
+    adapter = HTTPAdapter(max_retries=retry, pool_maxsize=32)
+    s.mount("https://", adapter)
+    s.mount("http://", adapter)
+    return s
+```
+
+::: tip 把会话配置抽成一个函数
+每个爬虫都要设头、重试、连接池。抽成 `make_session()` 之后，新项目直接复用，不用每次重写。
+:::
+
+## 解析选择器对照
+
+| 目标 | CSS（bs4 `select`） | XPath |
+| --- | --- | --- |
+| 按标签 | `li` | `//li` |
+| 按类名 | `.product` | `//*[@class="product"]` |
+| 按 id | `#main` | `//*[@id="main"]` |
+| 后代 | `div p` | `//div//p` |
+| 直接子元素 | `div > p` | `//div/p` |
+| 属性存在 | `a[href]` | `//a[@href]` |
+| 属性值 | `a[href="/x"]` | `//a[@href="/x"]` |
+| 包含文本 | — | `//a[contains(text(),"下一页")]` |
+| 第 n 个 | `li:nth-child(2)` | `//li[2]` |
+| 最后一个 | `li:last-child` | `//li[last()]` |
+| 多个条件 | `.a.b` | `//*[contains(@class,"a") and contains(@class,"b")]` |
+| 取文本 | `.get_text(strip=True)` | `//li/text()` |
+| 取属性 | `.get("href")` | `//a/@href` |
+
+```python title="同一份数据的两种取法"
+from bs4 import BeautifulSoup
+from lxml import etree
+
+soup = BeautifulSoup(html, "lxml")
+for li in soup.select("ul.list > li"):
+    title = li.select_one("h3").get_text(strip=True)
+    href = li.select_one("a")["href"]
+    print(title, href)
+
+tree = etree.HTML(html)
+for li in tree.xpath('//ul[@class="list"]/li'):
+    title = li.xpath("./h3/text()")[0]
+    href = li.xpath("./a/@href")[0]
+    print(title, href)
+```
+
+::: note CSS 与 XPath 怎么选
+CSS 选择器短、好读，覆盖 90% 场景；XPath 能表达「包含某段文字」「第 n 个之后的兄弟」「向上找祖先」这类 CSS 做不到的事。日常用 CSS，遇到复杂条件换 XPath。
+:::
+
+## 常用正则
+
+| 目标 | 表达式 |
+| --- | --- |
+| 数字 | `\d+` |
+| 小数 | `\d+\.\d+` |
+| 中文 | `[\u4e00-\u9fa5]+` |
+| 邮箱 | `[\w.+-]+@[\w-]+\.[\w.]+` |
+| URL | `https?://[^\s"']+` |
+| 价格 | `¥?\s*(\d+(?:\.\d{2})?)` |
+| 日期 | `\d{4}-\d{2}-\d{2}` |
+| 内嵌 JSON | `window\.__DATA__\s*=\s*(\{.*?\});` |
+
+```python title="命名分组与 findall"
+import re
+
+text = "价格 ¥199.00，原价 ¥299.00"
+pattern = re.compile(r"¥(?P<price>\d+(?:\.\d{2})?)")
+
+for m in pattern.finditer(text):
+    print(m.group("price"))
+
+# 一次性拿所有匹配
+print(re.findall(r"\d+(?:\.\d{2})?", text))
+```
+
+## Scrapy 速查
+
+```bash title="常用命令"
+scrapy startproject myspider       # 建项目
+cd myspider
+scrapy genspider book example.com  # 生成爬虫
+scrapy crawl book                  # 运行
+scrapy crawl book -o out.jsonl     # 导出
+scrapy shell "https://example.com" # 交互调试
+scrapy list                        # 列出爬虫
+scrapy check                       # 契约检查
+```
+
+```text title="目录结构"
+myspider/
+├── scrapy.cfg
+└── myspider/
+    ├── items.py          # 字段定义
+    ├── pipelines.py      # 清洗与入库
+    ├── middlewares.py    # 请求/响应中间件
+    ├── settings.py       # 全局配置
+    └── spiders/
+        └── book.py       # 爬虫逻辑
+```
+
+```python title="settings.py 关键项"
+ROBOTSTXT_OBEY = True            # 遵守 robots
+DOWNLOAD_DELAY = 1.5             # 每请求延时
+CONCURRENT_REQUESTS = 8          # 全局并发
+CONCURRENT_REQUESTS_PER_DOMAIN = 4
+AUTOTHROTTLE_ENABLED = True      # 自适应限速
+AUTOTHROTTLE_TARGET_CONCURRENCY = 2.0
+RETRY_TIMES = 3
+RETRY_HTTP_CODES = [429, 500, 502, 503, 504]
+DEFAULT_REQUEST_HEADERS = {
+    "User-Agent": "Mozilla/5.0",
+    "Accept": "text/html,application/xhtml+xml",
+}
+ITEM_PIPELINES = {
+    "myspider.pipelines.CleanPipeline": 300,
+    "myspider.pipelines.DbPipeline": 400,
+}
+```
+
+```python title="一个完整 Spider"
+import scrapy
+
+
+class BookSpider(scrapy.Spider):
+    name = "book"
+    allowed_domains = ["example.com"]
+    start_urls = ["https://example.com/books?page=1"]
+
+    def parse(self, response):
+        for item in response.css("li.book"):
+            yield {
+                "title": item.css("h3::text").get(),
+                "price": item.css("span.price::text").get(),
+                "url": response.urljoin(item.css("a::attr(href)").get()),
+            }
+
+        next_page = response.css("a.next::attr(href)").get()
+        if next_page:
+            yield response.follow(next_page, self.parse)
+```
+
+::: warn `ROBOTSTXT_OBEY` 默认是 True
+Scrapy 默认遵守 robots.txt，被禁止的路径会直接跳过，看起来像「什么都没抓到」。确认合规后再决定是否调整，不要无脑设成 False。
+:::
+
+## 并发配置对照
+
+| 方案 | 并发写法 | 适用 |
+| --- | --- | --- |
+| 串行 | 无 | 调试、小量 |
+| 线程池 | `ThreadPoolExecutor(max_workers=8)` | 中等量、代码简单 |
+| 异步 | `Semaphore(10)` + `gather` | 大量、IO 密集 |
+| Scrapy | `CONCURRENT_REQUESTS` | 长期项目 |
+| 分布式 | 多 worker + Redis | 超大量 |
+
+```python title="线程池模板"
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
+def crawl(urls, workers=8):
+    results, errors = [], []
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futures = {pool.submit(fetch_one, u): u for u in urls}
+        for fut in as_completed(futures):
+            url = futures[fut]
+            try:
+                results.append(fut.result())
+            except Exception as e:
+                errors.append((url, str(e)))
+    return results, errors
+```
+
+```python title="异步模板"
+import asyncio
+import httpx
+
+async def fetch_all(urls, limit=10):
+    sem = asyncio.Semaphore(limit)
+    async with httpx.AsyncClient(timeout=10) as client:
+        async def one(url):
+            async with sem:
+                resp = await client.get(url)
+                return resp.text
+
+        return await asyncio.gather(
+            *[one(u) for u in urls], return_exceptions=True
+        )
+```
+
+## 代理配置对照
+
+| 场景 | 写法 |
+| --- | --- |
+| 单请求 | `proxies={"https": "http://ip:port"}` |
+| Session | `session.proxies.update({...})` |
+| 带认证 | `http://user:pass@ip:port` |
+| SOCKS5 | `socks5://ip:port`（需 `requests[socks]`） |
+| httpx | `httpx.Client(proxy="http://ip:port")` |
+| Scrapy | 中间件里 `request.meta["proxy"]` |
+
+## 合规检查清单
+
+```text title="上线前逐条确认"
+□ 读过目标站点的 robots.txt
+□ 读过服务条款，确认允许自动化访问
+□ 确认抓取的数据不含个人信息
+□ 确认不绕过登录 / 付费墙
+□ 设置了合理的 DOWNLOAD_DELAY
+□ 并发数不超过对方承载能力
+□ 有失败重试但不无限重试
+□ 不采集隐藏链接 / 蜜罐路径
+□ 数据仅用于已声明的用途
+□ 有停止开关，异常时能立刻停
+```
+
+::: key 判断一个爬虫是否「合格」
+看三件事：**频率是否克制**、**失败是否可恢复**、**数据是否可追溯**。分别对应限速、断点重试、来源记录（存 URL 与抓取时间）。这三条做到，项目基本不会出事。
+:::
+
+## 一页速记
+
+```text title="最容易忘的点"
+timeout 必须写                 否则无限挂起
+UA 默认是 python-requests      一眼被识别
+403 先补头再怀疑封禁             Referer 很关键
+allow_redirects=False          才能看到 302 跳登录
+resp.encoding 要手动纠正        乱码九成在这
+大文件用 stream=True            否则内存爆
+gather 要 return_exceptions    否则一错全崩
+去重用数据库唯一索引             内存 set 重启就丢
+URL 要规范化                    否则重复抓
+限速按对方能力定                 不是按你的机器
+robots 与条款先看               合规是前提
+```
+
+## 小结
+
+- requests 的核心是 `timeout`、`Session`、`Retry`、`stream` 四个参数。
+- CSS 选择器覆盖大部分场景，复杂条件用 XPath。
+- 正则适合提取固定格式片段，别用来解析整个 HTML。
+- Scrapy 的关键在 `settings.py` 的并发与限速，`ROBOTSTXT_OBEY` 默认是 True。
+- 并发方案按规模选：线程池 → 异步 → Scrapy → 分布式。
+- 代理配置注意「按目标协议区分」与「带认证的写法」。
+- 合规清单要在上线前逐条确认，频率与数据性质是最容易出问题的两项。
+- 合格爬虫的三条标准：频率克制、失败可恢复、数据可追溯。
+""""",
+                    Summary: "一页纸速查：requests 常用参数、解析选择器对照、Scrapy 命令与目录、代理与并发配置、合规检查清单。",
+                    Index: 20),
+            ]),
+        new(
+            Id: "v9.algo",
+            Title: "算法：从复杂度到动态规划",
+            SortOrder: 16,
+            Levels:
+            [
+                new(
+                    Id: "v9.algo.01",
+                    Title: "认识算法与学习路线",
+                    BodyMd:
+"""""
+## 算法到底是什么
+
+### 一个具体的问题
+
+给定一个整数数组和一个目标值，判断数组里是否存在两个数之和等于目标值。最直接的写法是两层循环，把所有数对都试一遍：
+
+```python title="two_sum_brute.py"
+def two_sum_brute(nums, target):
+    for i in range(len(nums)):
+        for j in range(i + 1, len(nums)):
+            if nums[i] + nums[j] == target:
+                return [i, j]
+    return []
+```
+
+这段代码没有错，但 10 万个元素时最坏要比较约 50 亿次，实际运行会以分钟计。换一个思路，用哈希表记住「还差多少」：
+
+```python title="two_sum_hash.py"
+def two_sum_hash(nums, target):
+    seen = {}
+    for i, x in enumerate(nums):
+        need = target - x
+        if need in seen:
+            return [seen[need], i]
+        seen[x] = i
+    return []
+```
+
+两段代码解决的是同一个问题，输入相同、输出相同，但第二段只扫一遍数组。算法讨论的就是这种差别：**在同样的输入规模下，谁用的步骤更少、谁占的内存更少**。
+
+### 算法 = 明确的步骤 + 有界的资源
+
+一个合格的算法要满足三个条件：
+
+- **输入输出明确**：给定什么、返回什么，边界情况怎么算，都说清楚。
+- **步骤有限**：每一步都能机械执行，不会出现「看情况」这种含糊描述。
+- **资源可估计**：能说出它大约需要多少次操作、多少额外内存。
+
+第三条最容易被忽略。很多人写得出正确代码，却说不清它在最坏情况下会不会超时。工程里「能跑」和「跑得完」是两件事，算法分析就是用来回答后者的。
+
+### 数据结构是算法的底座
+
+算法决定「怎么走」，数据结构决定「走在什么上面」。同样是查找，数组上只能顺序扫，哈希表上平均一步到位，二叉搜索树上走一条从根到叶的路径。后面会反复看到一组配对：
+
+| 需求 | 常用结构 | 典型操作代价 |
+| --- | --- | --- |
+| 按下标随机访问 | 数组 | `O(1)` |
+| 频繁在头部插入删除 | 链表 | `O(1)` |
+| 快速判断是否存在 | 哈希表 | 平均 `O(1)` |
+| 维护最值 | 堆 | 取最值 `O(1)`，插入 `O(log n)` |
+| 有序区间查询 | 平衡树 / 树状数组 | `O(log n)` |
+| 先进先出 | 队列 | `O(1)` |
+
+所以看到一个题目，先问「需要支持哪些操作」，再问「哪种结构把这些操作做得最便宜」，最后才是写转移和循环。
+
+## 时间与空间的直觉
+
+### 为什么只看增长趋势
+
+同一段代码在旧笔记本和新服务器上跑，耗时可能差五倍，但「规模翻倍时耗时怎么变」这件事是稳定的。复杂度描述的就是这个趋势：忽略常数和低阶项，只看最高阶。
+
+一个直观的标尺，假设每秒钟能完成 `10^8` 次简单操作：
+
+| 复杂度 | n = 1000 时 | n = 10^5 时 | n = 10^6 时 | 常见来源 |
+| --- | --- | --- | --- | --- |
+| `O(1)` | 1 | 1 | 1 | 哈希查找、数组下标 |
+| `O(log n)` | 10 | 17 | 20 | 二分、平衡树 |
+| `O(n)` | 10^3 | 10^5 | 10^6 | 一次遍历、前缀和 |
+| `O(n log n)` | 10^4 | 1.7×10^6 | 2×10^7 | 排序、分治 |
+| `O(n²)` | 10^6 | 10^10 | 10^12 | 双重循环、区间枚举 |
+| `O(2^n)` | 天文数字 | 不可行 | 不可行 | 子集枚举、朴素递归 |
+
+这张表最重要的用法是反向查：看到题目里 `n ≤ 10^5`，就要立刻排除 `O(n²)`；看到 `n ≤ 20`，反而要想到状压或枚举子集。
+
+### 三个真实的数量级
+
+- `n = 10^5` 的 `O(n log n)` 在 Python 里通常一秒内能过，但常数大的写法（比如每个元素都排序）会超时。
+- `n = 10^3` 的 `O(n²)` 大约是 100 万次内层操作，可以接受；`n = 10^4` 就变成一亿次，Python 往往要好几秒。
+- 递归深度到 `10^4` 级别时，Python 默认递归上限（约 1000）会先报错，需要改 `sys.setrecursionlimit` 或改写成迭代。
+
+```python title="limits.py"
+import sys
+
+# 默认递归深度约 1000，深度优先搜索很深的图会撞上限
+print(sys.getrecursionlimit())      # 1000
+sys.setrecursionlimit(300000)       # 按需调大，别一次调到极大
+```
+
+### 空间复杂度也算账
+
+空间复杂度统计的是「随输入规模增长而增长」的额外空间，不包括输入本身。常见的几档：
+
+- `O(1)`：几个计数器、几个指针，原地交换。
+- `O(n)`：一个和输入等长的数组、一个哈希表、一个递归深度为 n 的调用栈。
+- `O(n²)`：二维 DP 表、邻接矩阵。
+- `O(2^n)`：状压 DP 的状态数组。
+
+递归的调用栈要单独算。一个深度为 n 的递归，即使函数体里没有数组，空间也是 `O(n)`。写记忆化搜索时，缓存和递归栈常常叠加，估空间时别漏掉任何一边。
+
+## 刷题和工程不是一回事
+
+### 刷题练的是什么
+
+刷题练的是三样东西：把自然语言翻译成状态和循环、在有限时间里选出合适的结构、把边界写对。它不练大型项目的分层设计，也不练协作和可维护性，所以「题刷得多」不等于「工程能力强」，反过来也一样。
+
+但两者共享一个底层能力：**把问题拆成可执行的小步骤，并估计每一步的代价**。这个能力在性能优化、接口设计、数据处理里都用得上。
+
+### 工程里更在意的三件事
+
+- **可读性**：三个月后还有人能改。哈希表能过，但读不懂的位运算技巧未必值得。
+- **稳定性**：最坏情况能不能接受。线上不会只给你平均数据。
+- **可测试**：边界、空输入、重复元素，有没有对应的用例。
+
+所以工程里常见的做法是：先写清楚正确版本，再用 profiler 找到真正的瓶颈，最后才替换热点。算法手册里的技巧，绝大多数应该出现在「已经证明这里是瓶颈」之后。
+
+## 算法的七类题型地图
+
+绝大多数题目可以归到下面七类。每一类都有固定的入口信号和模板：
+
+| 题型 | 入口信号 | 核心工具 | 本手册章节 |
+| --- | --- | --- | --- |
+| 查找与判定 | 有序、单调、答案可验证 | 二分、双指针 | 第 5、6 章 |
+| 计数与去重 | 出现次数、是否存在、分组 | 哈希表、前缀和 | 第 7 章 |
+| 线性结构操作 | 头尾插入、反转、区间删除 | 链表、栈、队列 | 第 8、9 章 |
+| 层级与最值 | 第 k 大、合并、调度 | 堆、优先队列 | 第 11 章 |
+| 树形关系 | 父子、祖先、子树统计 | 遍历、树形 DP | 第 10 章 |
+| 网络与路径 | 连通、最短、依赖顺序 | 图遍历、最短路、并查集 | 第 12–14 章 |
+| 最优决策 | 选或不选、最大最小 | 回溯、贪心、动态规划 | 第 15–17 章 |
+
+拿到题先归类，比直接想代码有效得多。归类之后，模板和边界都是现成的，剩下的只是把题目里的具体条件套进去。
+
+## 从零到能解题的四阶段
+
+### 阶段一：把语言和基本结构用熟
+
+目标不是背语法，而是能不看文档写出：数组遍历、字典计数、列表切片、函数与递归、排序与自定义比较。这个阶段建议用同一门语言（本手册用 Python），把 `for`、`while`、`dict`、`set`、`heapq`、`deque` 用顺。
+
+### 阶段二：掌握十种模板
+
+二分、双指针、滑动窗口、哈希计数、链表反转、二叉树遍历、堆、BFS、DFS、动态规划入门。每一种都手写三遍，直到能默写。模板熟练之后，中等题的大部分时间会花在「想清楚」而不是「写代码」上。
+
+### 阶段三：按专题刷题
+
+不要随机刷。一个专题连续做 8–12 道，从模板题到变形题，做完写三行总结：这题的关键信号是什么、用了哪个模板、边界错在哪。专题之间再回头做混合题，训练识别能力。
+
+### 阶段四：限时模拟与复盘
+
+考前或面试前，按真实时限做套题：45 分钟两道中等题，或 90 分钟四道。复盘时重点看两类题：当时没思路的，和思路对但写错的。前者补知识，后者补边界和调试习惯。
+
+## 一份不焦虑的练习节奏
+
+### 每天怎么安排
+
+- 30 分钟看概念和模板，动手写一遍，不复制。
+- 60–90 分钟做题，2–3 道，难度略高于当前水平。
+- 15 分钟复盘，把错因写成一句话，例如「二分区间写成左闭右闭但更新用了 left = mid」。
+
+### 卡题了怎么办
+
+先给自己 20–25 分钟，把能想到的方向写在纸上；仍然没有进展就看题解，但只看「思路的第一段」，然后合上自己写。写完再对照，标出差异。直接抄完整代码的收益很低，因为抄的过程不产生判断力。
+
+### 什么时候算掌握
+
+能向别人讲清楚三件事：为什么这个算法正确、复杂度是多少、边界为什么这样处理。讲不清楚就还不算掌握，哪怕原题已经通过。
+
+## 常见误区
+
+- **只背模板不理解前提**：二分要求单调性，滑动窗口要求窗口扩张收缩有单调关系，缺了前提模板会给出错误答案。
+- **过早优化**：一上来就写线段树，实际问题规模只有 1000，暴力就能过。
+- **忽略常数**：`O(n log n)` 的 Python 实现常数可能是 C++ 的几十倍，同样复杂度未必同样能过。
+- **不做对拍**：写完不造小数据验证，靠肉眼检查，错在边界上很难发现。
+- **只做简单题**：一直做会做的题，识别能力不会提升；难度应该略高于当前水平。
+
+## 小结
+
+- 算法是「明确的步骤 + 可估计的资源」，正确之外还要能说清代价。
+- 数据结构决定操作的代价，先问需要支持哪些操作，再选结构。
+- 复杂度看增长趋势，用数据范围反推可接受算法是最实用的技巧。
+- 空间要算额外空间和递归栈，记忆化搜索时两者会叠加。
+- 刷题练判断力和边界，工程更看重可读、稳定、可测试。
+- 题目先归类再动手，七类题型覆盖了绝大多数场景。
+- 学习分四阶段：语言与结构、十种模板、专题刷题、限时复盘。
+- 卡题 20 分钟再看题解，只看思路开头，合上自己写。
+""""",
+                    Summary: "算法与数据结构的关系、时间与空间的直觉、刷题和工程的差别、常见的七类题型、从零到能独立解题的四阶段路线，以及一份不焦虑的练习节奏。",
+                    Index: 1),
+                new(
+                    Id: "v9.algo.02",
+                    Title: "复杂度分析",
+                    BodyMd:
+"""""
+## 为什么需要复杂度
+
+### 一台机器上的两次运行
+
+同一份数据，两种写法，耗时可能差几百倍。比如判断数组里有没有重复元素：
+
+```python title="has_dup_slow.py"
+def has_dup_slow(nums):
+    for i in range(len(nums)):
+        for j in range(i + 1, len(nums)):
+            if nums[i] == nums[j]:
+                return True
+    return False
+```
+
+```python title="has_dup_fast.py"
+def has_dup_fast(nums):
+    seen = set()
+    for x in nums:
+        if x in seen:
+            return True
+        seen.add(x)
+    return False
+```
+
+第一段在 10 万个元素时最坏比较约 50 亿次，第二段只扫一遍。两段代码都对，差别在于「输入变大时，工作量怎么增长」。复杂度就是描述这个增长的尺子。
+
+### 增长趋势比绝对耗时可靠
+
+同一段代码在不同的机器、不同的语言、不同的编译器下，绝对耗时能差十倍以上，但「输入翻倍，工作量翻几倍」这件事基本稳定。所以分析算法时，只关心最高阶项，忽略常数系数和低阶项。
+
+`3n² + 5n + 100` 记为 `O(n²)`，因为 n 很大时 `n²` 占绝对主导。这个简化不是偷懒，而是为了抓住主要矛盾：当 n 从 1000 涨到 10000，`n²` 部分涨了 100 倍，常数再小也救不回来。
+
+## 大 O、Ω 与 Θ
+
+### 三种记号
+
+- `O(f(n))`：上界，表示「最坏不超过这个量级」。平时说得最多的是它。
+- `Ω(f(n))`：下界，表示「至少需要这么多」。
+- `Θ(f(n))`：紧确界，上下界同阶，表示「就是这一档」。
+
+工程和面试里说「复杂度是 O(n log n)」，通常指的是最坏情况的上界；如果算法有最好、最坏、平均三种情况，要分开说。快速排序最坏 `O(n²)`、平均 `O(n log n)`，就是一个典型例子。
+
+### 常见量级与增长曲线
+
+按增长速度从慢到快排列：
+
+| 量级 | 名称 | n = 10 | n = 100 | n = 1000 | 典型来源 |
+| --- | --- | --- | --- | --- | --- |
+| `O(1)` | 常数 | 1 | 1 | 1 | 数组下标、哈希查找 |
+| `O(log n)` | 对数 | 3 | 7 | 10 | 二分、平衡树 |
+| `O(n)` | 线性 | 10 | 100 | 1000 | 一次遍历 |
+| `O(n log n)` | 线性对数 | 33 | 664 | 9966 | 排序、分治 |
+| `O(n²)` | 平方 | 100 | 10^4 | 10^6 | 双重循环 |
+| `O(n³)` | 立方 | 1000 | 10^6 | 10^9 | 三重循环、Floyd |
+| `O(2^n)` | 指数 | 1024 | 1.3×10^30 | 不可行 | 子集枚举 |
+| `O(n!)` | 阶乘 | 3.6×10^6 | 不可行 | 不可行 | 全排列 |
+
+### 忽略常数与低阶项
+
+下面三段代码都是 `O(n)`，但实际耗时可能差几倍：
+
+```python title="same_order.py"
+def sum_a(nums):
+    total = 0
+    for x in nums:
+        total += x
+    return total
+
+def sum_b(nums):
+    return sum(nums)
+
+def sum_c(nums):
+    total = 0
+    for x in nums:
+        total += x * 2 - x
+    return total
+```
+
+`sum_b` 走的是 C 层循环，常数最小；`sum_c` 每个元素多做两次运算，常数更大。复杂度相同不代表速度相同，常数在 n 不大时同样重要。
+
+## 怎么数循环
+
+### 单层循环
+
+循环次数直接决定量级。下面两段都是 `O(n)`：
+
+```python title="single_loop.py"
+def count_even(nums):
+    count = 0
+    for x in nums:
+        if x % 2 == 0:
+            count += 1
+    return count
+
+def count_even_step(nums):
+    count = 0
+    for i in range(0, len(nums), 2):
+        count += 1
+    return count
+```
+
+第二段步长为 2，循环 `n/2` 次，仍然是 `O(n)`，常数减半。
+
+### 嵌套循环
+
+两层独立循环是 `O(n²)`；如果内层依赖外层，要具体算：
+
+```python title="nested_loop.py"
+def pairs(nums):
+    total = 0
+    for i in range(len(nums)):
+        for j in range(i + 1, len(nums)):
+            total += nums[i] * nums[j]
+    return total
+```
+
+内层执行次数是 `(n-1) + (n-2) + ... + 1 = n(n-1)/2`，仍是 `O(n²)`。
+
+```python title="dependent_loop.py"
+def halves(n):
+    total = 0
+    for i in range(n):
+        j = 1
+        while j < n:
+            total += 1
+            j *= 2
+    return total
+```
+
+外层 n 次，内层从 1 倍增到 n 共 `log₂n` 次，总共 `O(n log n)`。看到「每次翻倍」或「每次减半」，就要想到对数。
+
+### 循环边界不是 n 的情况
+
+```python title="sqrt_loop.py"
+def count_primes(n):
+    count = 0
+    for x in range(2, n):
+        is_prime = True
+        d = 2
+        while d * d <= x:
+            if x % d == 0:
+                is_prime = False
+                break
+            d += 1
+        if is_prime:
+            count += 1
+    return count
+```
+
+内层只试到 `√x`，单次判断是 `O(√x)`，总体约 `O(n√n)`。边界里的 `d * d <= x` 直接影响复杂度，读代码时要特别留意。
+
+## 递归的复杂度
+
+### 递归树
+
+递归的复杂度等于「递归树上所有节点的总工作量」。以归并排序为例，每一层合并的总代价是 `O(n)`，树高 `O(log n)`，所以总复杂度 `O(n log n)`。
+
+```python title="merge_sort.py"
+def merge_sort(nums):
+    if len(nums) <= 1:
+        return nums
+    mid = len(nums) // 2
+    left = merge_sort(nums[:mid])
+    right = merge_sort(nums[mid:])
+    return merge(left, right)
+
+def merge(a, b):
+    out = []
+    i = j = 0
+    while i < len(a) and j < len(b):
+        if a[i] <= b[j]:
+            out.append(a[i])
+            i += 1
+        else:
+            out.append(b[j])
+            j += 1
+    out.extend(a[i:])
+    out.extend(b[j:])
+    return out
+```
+
+### 主定理
+
+对形如 `T(n) = a·T(n/b) + f(n)` 的递归，比较 `f(n)` 和 `n^(log_b a)`：
+
+- `f(n)` 更小：`T(n) = Θ(n^(log_b a))`
+- 两者同阶：`T(n) = Θ(n^(log_b a) · log n)`
+- `f(n)` 更大且满足正则条件：`T(n) = Θ(f(n))`
+
+归并排序是 `T(n) = 2T(n/2) + O(n)`，`log₂2 = 1`，与 `f(n)=O(n)` 同阶，得 `O(n log n)`。
+
+### 记忆化之后
+
+同一个递归，加缓存前后的复杂度可能差一个量级：
+
+```python title="fib_memo.py"
+def fib(n):
+    if n < 2:
+        return n
+    return fib(n - 1) + fib(n - 2)
+```
+
+未记忆化时递归树有 `2^n` 个节点，`O(2^n)`。加缓存后每个状态只算一次：
+
+```python title="fib_memo2.py"
+def fib(n, memo=None):
+    if memo is None:
+        memo = {}
+    if n < 2:
+        return n
+    if n in memo:
+        return memo[n]
+    memo[n] = fib(n - 1, memo) + fib(n - 2, memo)
+    return memo[n]
+```
+
+复杂度变成 `O(n)`，代价是 `O(n)` 的空间。记忆化的本质是用空间换掉重复计算。
+
+## 均摊分析
+
+### 动态数组扩容
+
+Python 的 `list` 在容量不够时会扩容。单次扩容要把旧元素全部搬走，是 `O(n)`，但扩容不是每次都发生：
+
+- 容量按倍数增长，n 次追加的总搬运量是 `n + n/2 + n/4 + ... < 2n`。
+- 均摊到每次追加，代价是 `O(1)`。
+
+所以 `list.append` 的均摊复杂度是 `O(1)`，最坏单次 `O(n)`。说复杂度时要区分「单次最坏」和「均摊」。
+
+### 单调栈的均摊
+
+单调栈看起来有嵌套的 while，但每个元素最多进栈一次、出栈一次，总操作数是 `O(n)`。判断这类代码不能只数循环层数，要看每个元素被处理的次数。
+
+```python title="mono_stack.py"
+def next_greater(nums):
+    res = [-1] * len(nums)
+    stack = []
+    for i, x in enumerate(nums):
+        while stack and nums[stack[-1]] < x:
+            res[stack.pop()] = x
+        stack.append(i)
+    return res
+```
+
+## 空间复杂度
+
+### 额外空间与递归栈
+
+空间复杂度只算「随输入规模增长的额外空间」，不计输入本身。递归的调用栈要单独算：深度为 n 的递归，哪怕函数体里没有数组，空间也是 `O(n)`。
+
+```python title="space_examples.py"
+def reverse_in_place(nums):
+    # O(1) 额外空间：两个指针原地交换
+    i, j = 0, len(nums) - 1
+    while i < j:
+        nums[i], nums[j] = nums[j], nums[i]
+        i += 1
+        j -= 1
+
+def reverse_copy(nums):
+    # O(n) 额外空间：新建一个等长数组
+    out = []
+    for i in range(len(nums) - 1, -1, -1):
+        out.append(nums[i])
+    return out
+```
+
+### 常见空间量级
+
+| 量级 | 例子 |
+| --- | --- |
+| `O(1)` | 原地交换、几个计数器 |
+| `O(log n)` | 二分递归栈、平衡树高度 |
+| `O(n)` | 哈希表、等长数组、深度为 n 的递归栈 |
+| `O(n²)` | 二维 DP 表、邻接矩阵 |
+| `O(2^n)` | 状压 DP 的状态数组 |
+
+## 用数据范围反推算法
+
+### 一秒能做什么
+
+经验值：C++ 每秒约 `10^8` 次简单操作，Python 约 `10^7` 次。这个数字受实现方式影响很大，只用来做数量级判断。
+
+### 常见 n 与可接受复杂度对照
+
+| n 的范围 | 可接受复杂度 | 常见算法 |
+| --- | --- | --- |
+| `n ≤ 10` | `O(n!)`、`O(2^n)` | 全排列、暴力枚举 |
+| `n ≤ 20` | `O(2^n)`、`O(n·2^n)` | 状压 DP、子集枚举 |
+| `n ≤ 100` | `O(n³)` | Floyd、区间 DP |
+| `n ≤ 1000` | `O(n²)` | 双重循环、LCS |
+| `n ≤ 10^5` | `O(n log n)` | 排序、二分、堆 |
+| `n ≤ 10^6` | `O(n)` | 一次遍历、前缀和 |
+| `n > 10^7` | `O(log n)`、`O(1)` | 数学公式、哈希 |
+
+这张表反过来用最有效：拿到题目先看数据范围，直接排除掉不可能过的复杂度，再在剩下的算法里选。
+
+## 常数与剪枝的现实影响
+
+### 常数从哪来
+
+- 语言与解释器：Python 的循环比 C 慢几十倍。
+- 数据结构：哈希表的常数比数组大，但比链表小。
+- 函数调用：递归调用有额外开销。
+- 内存访问：缓存不友好的访问模式（链表、随机跳转）会显著变慢。
+
+### 复杂度对但过不了
+
+`O(n log n)` 的 Python 实现，在 `n = 10^6` 时可能要几秒，而同样复杂度的 C++ 只要零点几秒。工程里遇到这种情况，优先考虑：
+
+1. 换更快的实现方式（内置函数、批量操作）。
+2. 用 NumPy 等底层库。
+3. 换语言或写扩展。
+4. 重新审视算法本身，看看能不能降一个量级。
+
+::: warn
+不要用「复杂度一样」安慰自己。常数、缓存、解释器开销都会影响实际耗时，能过和不能过之间往往就差这些细节。
+:::
+
+## 常见误区
+
+- **只看循环层数**：两层循环不一定是 `O(n²)`，内层边界依赖外层时要具体算。
+- **把均摊当最坏**：`append` 均摊 `O(1)`，但单次可能 `O(n)`；实时系统里要按最坏算。
+- **忽略递归栈空间**：深度递归的 `O(n)` 空间常被漏算，导致内存超限。
+- **用平均情况掩盖最坏情况**：哈希表平均 `O(1)`，最坏 `O(n)`；快排最坏 `O(n²)`。
+- **忘了常数**：同复杂度下，Python 与 C++ 能差一个数量级。
+
+## 小结
+
+- 复杂度描述增长趋势，只保留最高阶项，忽略常数与低阶项。
+- `O` 是上界，`Ω` 是下界，`Θ` 是紧确界；有最好/最坏/平均之分时要分开说。
+- 数循环看次数与边界；看到「翻倍」「减半」就想到对数。
+- 递归复杂度看递归树的总工作量，主定理用来处理 `T(n)=aT(n/b)+f(n)`。
+- 记忆化把指数级递归降到状态数级别，代价是额外空间。
+- 均摊分析看总代价平摊到每次操作，动态数组扩容是典型例子。
+- 空间要算额外空间和递归栈；二维 DP 是 `O(n²)`。
+- 用数据范围反推可接受复杂度，是最实用的估算技巧。
+""""",
+                    Summary: "大 O 与 Ω / Θ、常见量级的增长曲线、循环与递归的复杂度计算、均摊分析、空间复杂度与递归栈、用数据范围反推可接受算法、常数与剪枝的现实影响。",
+                    Index: 2),
+                new(
+                    Id: "v9.algo.03",
+                    Title: "递归、分治与递推",
+                    BodyMd:
+"""""
+## 递归是什么
+
+### 从阶乘开始
+
+阶乘的数学定义天然是递归的：`n! = n × (n-1)!`，边界是 `0! = 1`。翻译成代码：
+
+```python title="factorial.py"
+def factorial(n):
+    if n <= 1:
+        return 1
+    return n * factorial(n - 1)
+
+print(factorial(5))   # 120
+```
+
+函数在执行到 `factorial(n - 1)` 时暂停，等子问题返回后，再乘上 `n` 继续。整个调用过程像一叠盘子：每层压上去，到边界后从最上面一层层取下。
+
+### 递归三要素
+
+写递归只需要回答三个问题：
+
+1. **终止条件**：什么时候不用再往下调用，直接返回。
+2. **本层做什么**：这一层负责计算什么、把什么传给下一层。
+3. **返回值怎么用**：下一层的结果回来后，本层如何组合出答案。
+
+以「计算数组和」为例：
+
+```python title="sum_recursive.py"
+def total(nums, i=0):
+    if i == len(nums):        # 终止条件
+        return 0
+    return nums[i] + total(nums, i + 1)  # 本层 + 下一层
+```
+
+三要素缺一个，递归就会写错：缺终止条件会无限递归，缺本层逻辑结果不对，返回值没接住则白算。
+
+::: note
+递归不是「函数自己调用自己」这么简单，而是一种把大问题拆成同构小问题的建模方式。拆得对，代码只有几行；拆得不对，递归会变得比循环更难懂。
+:::
+
+## 调用栈与执行顺序
+
+### 栈帧与回溯
+
+每次函数调用都会在调用栈上压入一个栈帧，保存参数、局部变量和返回地址。递的过程是压栈，归的过程是弹栈。理解这一点，才能理解「递归返回后继续执行」的行为：
+
+```python title="trace.py"
+def walk(n):
+    if n == 0:
+        print("到达边界")
+        return
+    print(f"进入 {n}")
+    walk(n - 1)
+    print(f"离开 {n}")
+
+walk(3)
+```
+
+输出顺序是 `进入 3 → 进入 2 → 进入 1 → 到达边界 → 离开 1 → 离开 2 → 离开 3`。`print(f"离开 {n}")` 写在递归调用之后，所以它按「归」的顺序执行。回溯算法正是利用这一点：进入时做选择，回来时撤销选择。
+
+### 递归深度与栈溢出
+
+调用栈的深度有限。Python 默认递归上限约 1000，超过就抛 `RecursionError`：
+
+```python title="limit.py"
+import sys
+
+print(sys.getrecursionlimit())   # 1000
+
+def down(n):
+    if n == 0:
+        return 0
+    return down(n - 1)
+
+down(1500)   # RecursionError: maximum recursion depth exceeded
+```
+
+处理办法有三种：
+
+- 改写成迭代，用显式栈模拟。
+- 调大 `sys.setrecursionlimit`，同时确认系统栈够用。
+- 把递归改成尾递归形式（Python 不优化尾递归，作用有限）。
+
+### 递归转迭代
+
+递归转迭代的通用做法是用一个栈保存「还没处理完的状态」。以二叉树前序遍历为例：
+
+```python title="preorder_iter.py"
+def preorder(root):
+    if root is None:
+        return []
+    out = []
+    stack = [root]
+    while stack:
+        node = stack.pop()
+        out.append(node.val)
+        if node.right:
+            stack.append(node.right)
+        if node.left:
+            stack.append(node.left)
+    return out
+```
+
+先压右孩子再压左孩子，弹出时才是「根 → 左 → 右」。递归转迭代的关键，是把「函数调用栈」显式建出来。
+
+## 递归树与重叠子问题
+
+### 递归树
+
+把递归调用画成树，每个节点是一次调用，子节点是它发起的调用。斐波那契的递归树长这样：
+
+```text title="fib-tree.txt"
+fib(5)
+├── fib(4)
+│   ├── fib(3)
+│   │   ├── fib(2)
+│   │   └── fib(1)
+│   └── fib(2)
+└── fib(3)
+    ├── fib(2)
+    └── fib(1)
+```
+
+可以看到 `fib(3)` 被算了两次，`fib(2)` 被算了三次。节点数随 n 指数增长，这就是为什么朴素递归是 `O(2^n)`。
+
+### 记忆化
+
+把算过的结果存起来，下次直接取：
+
+```python title="memo_fib.py"
+def fib(n, memo=None):
+    if memo is None:
+        memo = {}
+    if n < 2:
+        return n
+    if n in memo:
+        return memo[n]
+    memo[n] = fib(n - 1, memo) + fib(n - 2, memo)
+    return memo[n]
+```
+
+递归树被「剪」成一棵链，每个状态只算一次，复杂度降到 `O(n)`。记忆化搜索是动态规划的递归写法，适合状态转移直观、但递推顺序不好想的题。
+
+::: tip
+记忆化的键要能唯一确定一个子问题。只缓存 `n` 不够时，就缓存 `(i, j, k)` 这样的元组；键选错，缓存会给出错误答案。
+:::
+
+## 分治
+
+### 分治三步
+
+分治是递归的一种结构化用法：
+
+1. **分解**：把问题拆成若干规模更小的同类子问题。
+2. **解决**：递归求解子问题，规模足够小时直接返回。
+3. **合并**：把子问题的解组合成原问题的解。
+
+归并排序、快速排序、二分查找、大整数乘法、最近点对，都是分治。
+
+### 归并排序
+
+```python title="merge_sort.py"
+def merge_sort(nums):
+    if len(nums) <= 1:
+        return nums
+    mid = len(nums) // 2
+    left = merge_sort(nums[:mid])
+    right = merge_sort(nums[mid:])
+    return merge(left, right)
+
+def merge(a, b):
+    out = []
+    i = j = 0
+    while i < len(a) and j < len(b):
+        if a[i] <= b[j]:
+            out.append(a[i])
+            i += 1
+        else:
+            out.append(b[j])
+            j += 1
+    out.extend(a[i:])
+    out.extend(b[j:])
+    return out
+```
+
+分解是「从中间切开」，合并是「两个有序数组合并」。每层合并的总代价是 `O(n)`，树高 `O(log n)`，总复杂度 `O(n log n)`，额外空间 `O(n)`。
+
+### 快速选择
+
+在无序数组里找第 k 小的元素，不需要完整排序。借用快排的分区，每次只递归进入包含目标的那一半：
+
+```python title="quickselect.py"
+import random
+
+def quickselect(nums, k):
+    if len(nums) == 1:
+        return nums[0]
+    pivot = random.choice(nums)
+    left = [x for x in nums if x < pivot]
+    mid = [x for x in nums if x == pivot]
+    right = [x for x in nums if x > pivot]
+    if k <= len(left):
+        return quickselect(left, k)
+    if k <= len(left) + len(mid):
+        return pivot
+    return quickselect(right, k - len(left) - len(mid))
+```
+
+平均复杂度 `O(n)`，最坏 `O(n²)`（每次分区极不均衡）。随机选基准能显著降低最坏情况出现的概率。
+
+### 二分查找也是分治
+
+二分每次把搜索区间缩小一半，只在其中一半继续，复杂度 `O(log n)`。它没有「合并」步骤，是分治的退化形式，但同样依赖「子问题与原问题同构」这个性质。
+
+## 递推与自底向上
+
+### 从递归到递推
+
+递归是自顶向下：从 `f(n)` 出发，一路问到 `f(0)`。递推是自底向上：从 `f(0)` 开始，一步步算到 `f(n)`。两者可以互相转换：
+
+```python title="fib_iter.py"
+def fib(n):
+    if n < 2:
+        return n
+    a, b = 0, 1
+    for _ in range(2, n + 1):
+        a, b = b, a + b
+    return b
+```
+
+没有递归栈，空间 `O(1)`，也不会栈溢出。
+
+### 斐波那契的四种写法
+
+| 写法 | 时间 | 空间 | 特点 |
+| --- | --- | --- | --- |
+| 朴素递归 | `O(2^n)` | `O(n)` | 直观但重复计算 |
+| 记忆化递归 | `O(n)` | `O(n)` | 自顶向下，状态直观 |
+| 递推 | `O(n)` | `O(n)` 或 `O(1)` | 自底向上，无栈溢出 |
+| 矩阵快速幂 | `O(log n)` | `O(1)` | 数学优化，适合超大 n |
+
+### 遍历顺序
+
+递推必须保证「用到的状态已经算过」。一维 DP 通常从小到大；二维 DP 可能按行、按列或按对角线；背包问题里 01 背包要倒序、完全背包要正序。顺序错了，结果就错了，这也是动态规划最容易踩的坑之一。
+
+::: warn
+递归改递推时，先确认依赖关系。`dp[i]` 依赖 `dp[i-1]` 就正序，依赖 `dp[i+1]` 就倒序；二维依赖左上角就按行优先。
+:::
+
+## 主定理与复杂度
+
+### 三种情况
+
+对 `T(n) = a·T(n/b) + f(n)`，令 `c = log_b a`：
+
+- `f(n) = O(n^(c-ε))`：`T(n) = Θ(n^c)`
+- `f(n) = Θ(n^c)`：`T(n) = Θ(n^c log n)`
+- `f(n) = Ω(n^(c+ε))` 且满足正则条件：`T(n) = Θ(f(n))`
+
+### 常见分治复杂度
+
+| 算法 | 递归式 | 复杂度 |
+| --- | --- | --- |
+| 二分查找 | `T(n) = T(n/2) + O(1)` | `O(log n)` |
+| 归并排序 | `T(n) = 2T(n/2) + O(n)` | `O(n log n)` |
+| 快速排序（平均） | `T(n) = 2T(n/2) + O(n)` | `O(n log n)` |
+| 快速选择（平均） | `T(n) = T(n/2) + O(n)` | `O(n)` |
+| 二叉树遍历 | `T(n) = 2T(n/2) + O(1)` | `O(n)` |
+| 大整数乘法（Karatsuba） | `T(n) = 3T(n/2) + O(n)` | `O(n^1.585)` |
+
+## 递归的工程细节
+
+### Python 的递归限制
+
+Python 没有尾递归优化，递归深度受解释器栈限制。深搜、深递归的树、很长的链表，都容易触发 `RecursionError`。工程里优先写迭代；竞赛里可以调大限制，但要确认内存够用。
+
+### 尾递归
+
+尾递归指递归调用是函数的最后一个动作，理论上可以复用栈帧。Python 不支持这种优化，所以「写成尾递归」并不会减少栈深度。需要时改写成循环。
+
+### 生成器递归
+
+用 `yield` 可以惰性产生结果，适合遍历很大的树或组合空间：
+
+```python title="walk_gen.py"
+def walk(node):
+    if node is None:
+        return
+    yield node.val
+    yield from walk(node.left)
+    yield from walk(node.right)
+```
+
+`yield from` 把子生成器的结果逐个转发，调用方用 `for x in walk(root)` 逐项消费，不需要一次性建出整个列表。
+
+## 常见误区
+
+- **忘了终止条件**：无限递归，最终栈溢出。
+- **递归里修改共享状态**：多个分支互相污染，回溯时没恢复现场。
+- **重复计算**：该记忆化没记忆化，指数级复杂度。
+- **递归深度过大**：树退化成链、图的深搜，都会撞上限。
+- **切片造成额外开销**：`nums[:mid]` 每次复制 `O(n)`，递归里频繁切片会让常数变大。
+
+## 小结
+
+- 递归三要素：终止条件、本层逻辑、返回值组合，缺一不可。
+- 递是压栈、归是弹栈；写在递归调用之后的代码按「归」的顺序执行。
+- 递归深度受栈限制，Python 默认约 1000，深递归要改迭代或调大限制。
+- 递归树能直观看出重复计算，记忆化把指数级降到状态数级别。
+- 分治三步：分解、解决、合并；归并排序与快速选择是典型代表。
+- 递推是自底向上的递归，必须保证依赖的状态已经算过。
+- 主定理用来估算分治复杂度，常见结果是 `O(log n)`、`O(n)`、`O(n log n)`。
+- 递归转迭代的核心是显式维护一个栈，保存未完成的状态。
+""""",
+                    Summary: "递归三要素、调用栈与栈溢出、递归树、记忆化搜索、分治的拆分与合并、归并排序与快速选择、递推与自底向上、分治复杂度主定理。",
+                    Index: 3),
+                new(
+                    Id: "v9.algo.04",
+                    Title: "排序算法",
+                    BodyMd:
+"""""
+## 排序在解决什么问题
+
+### 为什么排序这么重要
+
+排序是很多算法的前置步骤：二分查找要求有序，双指针去重要求有序，区间调度按结束时间排序后才能贪心，Kruskal 要先按边权排序。排序本身也是分治、堆、比较器设计的综合练习。
+
+### 比较排序的下界
+
+只通过「比较两个元素」来排序的算法，最坏情况至少需要 `Ω(n log n)` 次比较。原因是 n 个元素有 `n!` 种排列，每次比较最多把可能性减半，决策树高度至少 `log₂(n!) ≈ n log n`。
+
+这意味着：归并、快排、堆排已经到顶了，想更快只能利用「元素本身的性质」，比如整数范围有限时用计数排序。
+
+## 平方级排序
+
+### 冒泡排序
+
+相邻两个元素比较，逆序就交换。每一轮把当前最大值「冒」到末尾：
+
+```python title="bubble_sort.py"
+def bubble_sort(nums):
+    n = len(nums)
+    for i in range(n - 1):
+        swapped = False
+        for j in range(n - 1 - i):
+            if nums[j] > nums[j + 1]:
+                nums[j], nums[j + 1] = nums[j + 1], nums[j]
+                swapped = True
+        if not swapped:      # 已经有序，提前结束
+            break
+    return nums
+```
+
+最好情况（已有序）`O(n)`，最坏和平均 `O(n²)`，空间 `O(1)`，稳定。`swapped` 标记是唯一值得保留的优化。
+
+### 选择排序
+
+每一轮从未排序区间里选出最小值，放到已排序区间的末尾：
+
+```python title="selection_sort.py"
+def selection_sort(nums):
+    n = len(nums)
+    for i in range(n - 1):
+        k = i
+        for j in range(i + 1, n):
+            if nums[j] < nums[k]:
+                k = j
+        nums[i], nums[k] = nums[k], nums[i]
+    return nums
+```
+
+无论输入如何都是 `O(n²)` 次比较，交换次数最多 `n-1` 次。不稳定：交换会把相同元素的相对顺序打乱。
+
+### 插入排序
+
+把当前元素插入到前面已排序部分的正确位置，像整理扑克牌：
+
+```python title="insertion_sort.py"
+def insertion_sort(nums):
+    for i in range(1, len(nums)):
+        cur = nums[i]
+        j = i - 1
+        while j >= 0 and nums[j] > cur:
+            nums[j + 1] = nums[j]
+            j -= 1
+        nums[j + 1] = cur
+    return nums
+```
+
+最好 `O(n)`，最坏 `O(n²)`，稳定，常数小。**小数组上插入排序往往比快排更快**，所以很多标准库在子数组长度小于阈值时切换成插入排序。
+
+### 希尔排序
+
+插入排序的改进版：先按较大间隔分组做插入排序，再逐步缩小间隔，最后做一次普通插入排序。间隔序列影响复杂度，常用的有 `n/2` 折半和 Knuth 序列 `1, 4, 13, 40...`：
+
+```python title="shell_sort.py"
+def shell_sort(nums):
+    n = len(nums)
+    gap = n // 2
+    while gap > 0:
+        for i in range(gap, n):
+            cur = nums[i]
+            j = i
+            while j >= gap and nums[j - gap] > cur:
+                nums[j] = nums[j - gap]
+                j -= gap
+            nums[j] = cur
+        gap //= 2
+    return nums
+```
+
+复杂度依赖间隔序列，折半最坏 `O(n²)`，Knuth 序列约 `O(n^1.5)`。不稳定，实际性能介于插入和快排之间。
+
+## 归并排序
+
+### 分治与合并
+
+归并排序把数组从中间切开，分别排序，再合并两个有序数组：
+
+```python title="merge_sort.py"
+def merge_sort(nums):
+    if len(nums) <= 1:
+        return nums
+    mid = len(nums) // 2
+    left = merge_sort(nums[:mid])
+    right = merge_sort(nums[mid:])
+    return merge(left, right)
+
+def merge(a, b):
+    out = []
+    i = j = 0
+    while i < len(a) and j < len(b):
+        if a[i] <= b[j]:        # 取等号保证稳定
+            out.append(a[i])
+            i += 1
+        else:
+            out.append(b[j])
+            j += 1
+    out.extend(a[i:])
+    out.extend(b[j:])
+    return out
+```
+
+时间稳定 `O(n log n)`，空间 `O(n)`。`<=` 保证相等时左边的先出，因此稳定。
+
+### 稳定性
+
+归并排序是稳定的，这是它相对快排、堆排的最大优势。多关键字排序时经常利用这一点：先按次要关键字排序，再按主要关键字稳定排序，最终结果就是「主要关键字优先、次要关键字其次」。
+
+### 链表归并排序
+
+链表不能随机访问，但归并排序只需要顺序遍历，非常适合链表：
+
+```python title="sort_list.py"
+def sort_list(head):
+    if head is None or head.next is None:
+        return head
+    slow, fast = head, head.next
+    while fast and fast.next:
+        slow = slow.next
+        fast = fast.next.next
+    mid = slow.next
+    slow.next = None
+    return merge_list(sort_list(head), sort_list(mid))
+
+def merge_list(a, b):
+    dummy = tail = ListNode(0)
+    while a and b:
+        if a.val <= b.val:
+            tail.next, a = a, a.next
+        else:
+            tail.next, b = b, b.next
+        tail = tail.next
+    tail.next = a or b
+    return dummy.next
+```
+
+快慢指针找中点，切断后递归排序再合并。空间是递归栈 `O(log n)`，不需要额外数组。
+
+## 快速排序
+
+### 分区
+
+快排选一个基准，把数组分成「小于基准」「等于基准」「大于基准」三部分，再递归处理两边：
+
+```python title="quick_sort.py"
+import random
+
+def quick_sort(nums):
+    if len(nums) <= 1:
+        return nums
+    pivot = random.choice(nums)
+    left = [x for x in nums if x < pivot]
+    mid = [x for x in nums if x == pivot]
+    right = [x for x in nums if x > pivot]
+    return quick_sort(left) + mid + quick_sort(right)
+```
+
+上面的写法清晰但不是原地排序，额外空间 `O(n)`。工程实现通常用原地分区：
+
+```python title="partition.py"
+def partition(nums, lo, hi):
+    pivot = nums[hi]
+    i = lo
+    for j in range(lo, hi):
+        if nums[j] < pivot:
+            nums[i], nums[j] = nums[j], nums[i]
+            i += 1
+    nums[i], nums[hi] = nums[hi], nums[i]
+    return i
+```
+
+这是 Lomuto 分区，简单但相等元素多时退化。Hoare 分区交换次数更少，工业实现更常用。
+
+### 随机化与三路快排
+
+- **随机选基准**：避免有序输入导致每次分区都极不均衡。
+- **三路快排**：把数组分成 `< pivot`、`== pivot`、`> pivot` 三段，大量重复元素时性能大幅提升。
+- **小区间插入排序**：长度小于 16 左右时切换，减少递归开销。
+
+### 最坏情况
+
+每次基准都是最大或最小值时，分区后一边为空，递归深度 `n`，复杂度退化为 `O(n²)`。随机化后最坏情况仍然存在，但概率极低。工程实现还会用「三数取中」进一步降低风险。
+
+::: warn
+快排的最坏复杂度是 `O(n²)`，不要在任何场合都声称快排是 `O(n log n)`。对实时系统或对抗性输入，优先用归并或堆排。
+:::
+
+## 堆排序
+
+### 建堆
+
+把数组看成一棵完全二叉树，从最后一个非叶子节点开始下沉，线性时间建堆：
+
+```python title="heap_sort.py"
+def heap_sort(nums):
+    n = len(nums)
+
+    def sift_down(i, size):
+        while True:
+            largest = i
+            left = 2 * i + 1
+            right = 2 * i + 2
+            if left < size and nums[left] > nums[largest]:
+                largest = left
+            if right < size and nums[right] > nums[largest]:
+                largest = right
+            if largest == i:
+                return
+            nums[i], nums[largest] = nums[largest], nums[i]
+            i = largest
+
+    for i in range(n // 2 - 1, -1, -1):
+        sift_down(i, n)
+    for end in range(n - 1, 0, -1):
+        nums[0], nums[end] = nums[end], nums[0]
+        sift_down(0, end)
+    return nums
+```
+
+建堆 `O(n)`，每次取堆顶后下沉 `O(log n)`，共 n 次，总 `O(n log n)`，原地 `O(1)` 额外空间，不稳定。
+
+### 排序
+
+堆排序的优点是「最坏也是 `O(n log n)`」且空间 `O(1)`，适合内存受限、对最坏情况有要求的场景。缺点是常数较大、缓存不友好，实际比快排慢。
+
+## 非比较排序
+
+### 计数排序
+
+当元素是范围不大的整数时，统计每个值出现次数，再按值顺序输出：
+
+```python title="counting_sort.py"
+def counting_sort(nums, k):
+    count = [0] * (k + 1)
+    for x in nums:
+        count[x] += 1
+    out = []
+    for v in range(k + 1):
+        out.extend([v] * count[v])
+    return out
+```
+
+时间 `O(n + k)`，空间 `O(k)`。`k` 远大于 n 时浪费空间，且只能排整数。
+
+### 桶排序
+
+把元素按区间分到若干个桶里，桶内再排序，最后按桶顺序拼接。适合数据均匀分布、浮点数排序。复杂度取决于桶内排序，平均 `O(n)`，最坏可能退化。
+
+### 基数排序
+
+从最低位到最高位，依次对每一位做稳定排序（通常用计数排序）：
+
+```python title="radix_sort.py"
+def radix_sort(nums):
+    if not nums:
+        return nums
+    exp = 1
+    top = max(nums)
+    while top // exp > 0:
+        buckets = [[] for _ in range(10)]
+        for x in nums:
+            buckets[(x // exp) % 10].append(x)
+        nums = [x for bucket in buckets for x in bucket]
+        exp *= 10
+    return nums
+```
+
+时间 `O(d·(n + 10))`，d 是最大位数，稳定。适合位数不多、非负整数。
+
+## 稳定性与比较次数
+
+### 稳定性对照表
+
+| 算法 | 平均时间 | 最坏时间 | 额外空间 | 稳定 |
+| --- | --- | --- | --- | --- |
+| 冒泡 | `O(n²)` | `O(n²)` | `O(1)` | 是 |
+| 选择 | `O(n²)` | `O(n²)` | `O(1)` | 否 |
+| 插入 | `O(n²)` | `O(n²)` | `O(1)` | 是 |
+| 希尔 | `O(n^1.3~2)` | `O(n²)` | `O(1)` | 否 |
+| 归并 | `O(n log n)` | `O(n log n)` | `O(n)` | 是 |
+| 快速 | `O(n log n)` | `O(n²)` | `O(log n)` | 否 |
+| 堆 | `O(n log n)` | `O(n log n)` | `O(1)` | 否 |
+| 计数 | `O(n + k)` | `O(n + k)` | `O(k)` | 是 |
+| 基数 | `O(d(n + 10))` | 同左 | `O(n + 10)` | 是 |
+
+### 什么时候需要稳定
+
+- 多关键字排序：先排次要关键字，再稳定排主要关键字。
+- 保持原始顺序有意义：按时间排序的日志、按插入顺序展示的记录。
+- 分页与去重：顺序变化会影响用户看到的结果。
+
+## 工程中怎么选
+
+### Python 的 Timsort
+
+Python 的 `sorted` 和 `list.sort` 用 Timsort：归并排序与插入排序的混合，能识别输入中已有的升序、降序片段（run），最好情况 `O(n)`，最坏 `O(n log n)`，稳定。所以日常写业务代码直接用内置排序即可：
+
+```python title="sort_key.py"
+records = [("b", 2), ("a", 1), ("c", 2)]
+records.sort(key=lambda r: (r[1], r[0]))
+print(records)   # [('a', 1), ('b', 2), ('c', 2)]
+```
+
+`key` 只算一次，比 `cmp_to_key` 更高效；多关键字返回元组，前面的字段优先。
+
+### C++ 的 introsort
+
+`std::sort` 是内省排序：快排为主，递归过深时切堆排，小区间切插入排序。最坏 `O(n log n)`，不稳定。需要稳定排序时用 `std::stable_sort`。
+
+### 外部排序
+
+数据大到内存放不下时，先分块读入、块内排序写回临时文件，再做多路归并。归并时用最小堆维护每个文件当前的元素，每次取最小的写出。这是数据库和大数据处理里的常见套路。
+
+## 常见误区
+
+- **以为快排总是 O(n log n)**：最坏是 `O(n²)`，随机化和三路分区只是降低概率。
+- **忽略稳定性的代价**：稳定排序通常需要额外空间，不能既要原地又要稳定。
+- **自己写排序处理业务数据**：内置排序经过大量优化，除非有特殊需求，否则直接用它。
+- **比较器不满足严格弱序**：`<=` 写进 C++ 比较器会导致未定义行为，Python 的 `key` 没有这个问题。
+- **对大量重复元素用二路快排**：退化成 `O(n²)`，应该用三路分区。
+
+## 小结
+
+- 比较排序的下界是 `Ω(n log n)`，想更快只能利用元素性质做非比较排序。
+- 冒泡、选择、插入都是 `O(n²)`；插入排序在小数组上常数小，常被用作优化。
+- 归并排序稳定、最坏 `O(n log n)`，代价是 `O(n)` 额外空间，适合链表和多关键字排序。
+- 快速排序平均最快，但最坏 `O(n²)`；随机基准、三路分区、小区间插排是标准优化。
+- 堆排序最坏也能保证 `O(n log n)` 且原地，代价是常数大、不稳定。
+- 计数、桶、基数排序在特定数据上能到线性，但受值域和数据类型限制。
+- 稳定性在多关键字排序和保持原始顺序时有意义，选择算法时要先确认需求。
+- 工程里优先用语言内置排序；数据过大时用分块加多路归并的外部排序。
+""""",
+                    Summary: "冒泡、选择、插入与希尔排序，归并排序，快速排序的分区与随机化，堆排序，计数 / 桶 / 基数排序，稳定性与比较次数，以及工程中怎么选。",
+                    Index: 4),
+                new(
+                    Id: "v9.algo.05",
+                    Title: "二分查找与二分答案",
+                    BodyMd:
+"""""
+## 二分的前提：单调性与可判定性
+
+在 100 万条有序记录里找一个值，顺序扫描最坏要 100 万次，二分只要约 20 次。二分每轮排除一半候选，代价是每一步都要有可靠判据。
+
+设候选区间为 `[lo, hi]`，取 `mid`，用谓词 `P(mid)` 判断答案在 mid 哪侧。只要 `P` 单调（形如「假、假、真、真」或「真、真、假、假」），每轮就能排除一半。**整体有序只是单调最常见的来源，并非必要条件。** 旋转数组 `[4, 5, 6, 7, 0, 1, 2]` 找最小值，比较 `nums[mid]` 与 `nums[right]` 即可确定在哪半边；峰值数组比较 `nums[mid]` 与 `nums[mid + 1]`，上坡则峰值在右侧。两者都只依赖「一次比较能确定答案在哪侧」；无序数组查值没有这种关系，二分不成立。
+
+| 场景 | 单调判据 | 每轮排除 |
+| --- | --- | --- |
+| 有序数组查目标 | `nums[mid] < target` | 左半或右半 |
+| 旋转数组最小值 | `nums[mid] > nums[right]` | 左半或右半 |
+| 二分答案（min 型） | `check(mid)` 为真 | 大于 mid 的右半段 |
+| 二分答案（max 型） | `check(mid)` 为真 | 小于 mid 的左半段 |
+
+::: key
+二分的前提只有两条：区间能按 mid 折半，判定随 mid 单调。判定最好 O(1)；若判定要 O(n)，总复杂度 O(n log n)，未必比直接扫一遍快。
+:::
+
+## 三种区间写法与死循环
+
+三种写法都正确，错误几乎都来自区间语义与更新语句不配套：
+
+| 写法 | 初始区间 | 循环条件 | 收缩方式 | 用途 |
+| --- | --- | --- | --- | --- |
+| 左闭右闭 | `left = 0, right = n - 1` | `left <= right` | `left = mid + 1` 或 `right = mid - 1` | 查目标值 |
+| 左闭右开 | `left = 0, right = n` | `left < right` | `left = mid + 1` 或 `right = mid` | lower_bound |
+| 开区间 | `left = -1, right = n` | `left + 1 < right` | `left = mid` 或 `right = mid` | 找边界 |
+
+闭区间写法最直观，mid 命中直接返回：
+
+```python title="binary_search_closed.py"
+def binary_search_closed(nums, target):
+    """有序数组查 target，返回下标，找不到返回 -1。"""
+    left, right = 0, len(nums) - 1
+    while left <= right:              # 区间 [left, right] 非空
+        mid = (left + right) // 2
+        if nums[mid] == target:
+            return mid
+        if nums[mid] < target:
+            left = mid + 1            # mid 已排除
+        else:
+            right = mid - 1           # mid 已排除
+    return -1
+```
+
+半开区间把右端点当哨兵，循环结束时 `left` 是第一个大于等于 target 的位置：
+
+```python title="binary_search_half_open.py"
+def binary_search_half_open(nums, target):
+    """有序数组查 target，返回下标，找不到返回 -1。"""
+    left, right = 0, len(nums)        # 搜索区间 [left, right)
+    while left < right:
+        mid = left + (right - left) // 2
+        if nums[mid] < target:
+            left = mid + 1            # mid 及其左侧都排除
+        else:
+            right = mid               # mid 可能是答案，保留
+    if left < len(nums) and nums[left] == target:
+        return left
+    return -1
+```
+
+死循环与漏解有四个根源：
+
+- **mid 不前进**：闭区间里写 `left = mid`，当 `right = left + 1` 时 `mid = left`，区间不缩小；应改 `left = mid + 1` 或用上取整。
+- **循环条件不匹配**：`while left < right` 配闭区间会漏最后一个元素；`while left <= right` 配半开区间可能访问 `nums[n]`。
+- **多收缩一步**：半开区间找 lower_bound 时写 `right = mid - 1`，会丢掉候选 mid。
+- **整数溢出**：C++、Java 中 `(left + right) // 2` 可能溢出，改成 `left + (right - left) // 2`；Python 无此问题。
+
+::: warn
+拿 `left = 0, right = 1` 和空数组各手跑一遍，确认每轮至少一个端点改变、mid 要么被排除要么留在缩小的区间里。开区间语义更绕，初学优先用闭区间或半开区间。
+:::
+
+## lower_bound 与 upper_bound
+
+定义（下标从 0 开始，数组升序）：
+
+- lower_bound(x)：第一个满足 `nums[i] >= x` 的下标；全部小于 x 时返回 n。
+- upper_bound(x)：第一个满足 `nums[i] > x` 的下标；全部小于等于 x 时返回 n。
+
+以 `[1, 2, 2, 2, 5, 7]` 为例，`lower_bound(2) = 1`，`upper_bound(2) = 4`，相减得到 2 的个数 3；x 不存在时两者相等，正好是插入位置。
+
+| 需求 | 手写 | bisect |
+| --- | --- | --- |
+| 第一个大于等于 x 的位置 | `lower_bound(a, x)` | `bisect_left(a, x)` |
+| 第一个大于 x 的位置 | `upper_bound(a, x)` | `bisect_right(a, x)` |
+| x 的出现次数 | `upper_bound - lower_bound` | `bisect_right - bisect_left` |
+
+两个手写模板只差一个等号：
+
+```python title="lower_bound.py"
+def lower_bound(nums, target):
+    """第一个 >= target 的下标；没有则返回 len(nums)。"""
+    left, right = 0, len(nums)
+    while left < right:
+        mid = (left + right) // 2
+        if nums[mid] < target:
+            left = mid + 1
+        else:
+            right = mid
+    return left
+
+
+def upper_bound(nums, target):
+    """第一个 > target 的下标；没有则返回 len(nums)。"""
+    left, right = 0, len(nums)
+    while left < right:
+        mid = (left + right) // 2
+        if nums[mid] <= target:
+            left = mid + 1
+        else:
+            right = mid
+    return left
+```
+
+`bisect` 的查询函数与手写模板一一对应；`insort` 要挪动后面的元素，代价是 O(n)：
+
+```python title="bisect_demo.py"
+import bisect
+
+nums = [1, 2, 2, 2, 5, 7]
+print(bisect.bisect_left(nums, 2))     # 1，第一个 2 的位置
+print(bisect.bisect_right(nums, 2))    # 4，第一个大于 2 的位置
+print(bisect.bisect_right(nums, 2) - bisect.bisect_left(nums, 2))
+# 上一行输出 3，即 2 出现的次数
+bisect.insort_left(nums, 4)            # 插入 4，保持有序
+print(nums)                            # [1, 2, 2, 2, 4, 5, 7]
+```
+
+搜索插入位置就是 lower_bound；查找第一个和最后一个位置分别用 lower_bound 与 upper_bound 减一，不存在时返回 `[-1, -1]`。
+
+## 经典变体：旋转数组与峰值
+
+### 旋转数组的最小值
+
+升序数组旋转一次后不再整体有序，但比较 `mid` 与右端点，总能确定最小值在哪一半：
+
+```python title="find_min_rotated.py"
+def find_min_rotated(nums):
+    """旋转后的升序数组，元素互不相同，返回最小值。"""
+    left, right = 0, len(nums) - 1
+    while left < right:
+        mid = (left + right) // 2
+        if nums[mid] > nums[right]:
+            left = mid + 1        # 最小值在右半边，mid 排除
+        else:
+            right = mid           # 最小值在 [left, mid] 内
+    return nums[left]
+```
+
+复杂度 O(log n)。若数组含重复元素，`nums[mid] == nums[right]` 时无法判断最小值在哪边，只能 `right -= 1`，最坏退化为 O(n)。
+
+### 峰值元素
+
+峰值元素严格大于左右邻居，边界视为负无穷，题目通常保证相邻元素不相等。比较 `mid` 与 `mid + 1`：上坡则峰值一定在右侧，下坡则在 `mid` 或其左侧：
+
+```python title="find_peak.py"
+def find_peak(nums):
+    """返回任意一个峰值下标；两端视为负无穷，相邻元素不相等。"""
+    left, right = 0, len(nums) - 1
+    while left < right:
+        mid = (left + right) // 2
+        if nums[mid] < nums[mid + 1]:
+            left = mid + 1        # 上坡，峰值在右侧
+        else:
+            right = mid           # 下坡，峰值在 mid 或左侧
+    return left
+```
+
+`mid + 1` 不越界依赖 `left < right`；若写成 `left <= right`，`mid` 可能取到末尾，访问 `nums[mid + 1]` 越界。
+
+## 二分答案：把最优化变成判定
+
+有些题求「最大值最小」「最小值最大」，构造最优解很难，但给定候选值 x，判断「能否做到」容易。二分答案就是确定答案区间、二分候选值，再用 `check(x)` 判断是否可行。前提是单调：min 型里 `check(x)` 为真则更大的 x 也为真；max 型里 `check(x)` 为真则更小的 x 也为真。`check` 不单调时，二分答案会给出错误结果。模板如下：
+
+```text title="binary_answer_template.txt"
+# min 型：求最小可行值，check 从假变真
+left, right = 下界, 上界
+while left < right:
+    mid = (left + right) // 2
+    if check(mid):
+        right = mid               # mid 可行，答案不大于 mid
+    else:
+        left = mid + 1            # mid 不可行，答案更大
+return left
+
+# max 型：求最大可行值，check 从真变假
+left, right = 下界, 上界
+while left < right:
+    mid = (left + right + 1) // 2   # 上取整，防止原地打转
+    if check(mid):
+        left = mid                # mid 可行，答案不小于 mid
+    else:
+        right = mid - 1
+return left
+```
+
+### 最小化最大值
+
+分割数组：把数组分成 k 段连续子数组，使各段和的最大值最小。给定上限 `limit`，判断能否分成不超过 k 段且每段和不超过 `limit`；贪心累加，超过就新开一段。答案范围 `[max(nums), sum(nums)]`，判定 O(n)，总复杂度 O(n log(sum - max))。
+
+```python title="split_array.py"
+def split_array(nums, k):
+    """把 nums 分成 k 段连续子数组，使各段和的最大值最小。"""
+    def feasible(limit):
+        count, total = 1, 0
+        for x in nums:
+            if total + x > limit:
+                count += 1            # 当前段装不下，新开一段
+                total = x
+            else:
+                total += x
+        return count <= k
+
+    left, right = max(nums), sum(nums)
+    while left < right:
+        mid = (left + right) // 2
+        if feasible(mid):
+            right = mid
+        else:
+            left = mid + 1
+    return left
+```
+
+运输能力同理：每船载重上限为 `capacity`，贪心每天尽量多装，装不下就新开一天；`check` 判断所需天数是否不超过 `days`，边界 `[max(weights), sum(weights)]`。
+
+### 最大化最小值
+
+最小距离：在数轴上选 m 个点，使任意两点的最小距离尽量大。给定 `gap`，贪心从左到右选点，能放就放；能放下的点数至少 m 即可行。这是 max 型，mid 要上取整：
+
+```python title="max_min_distance.py"
+def max_min_distance(position, m):
+    """在 position 中选 m 个点，使任意两点最小距离尽量大。"""
+    position.sort()
+
+    def can_place(gap):
+        count, last = 1, position[0]
+        for x in position[1:]:
+            if x - last >= gap:
+                count += 1
+                last = x          # 能放就放，给后面留更多空间
+        return count >= m
+
+    left, right = 1, position[-1] - position[0]
+    while left < right:
+        mid = (left + right + 1) // 2      # 上取整
+        if can_place(mid):
+            left = mid
+        else:
+            right = mid - 1
+    return left
+```
+
+安排任务同理：把任务分成连续 k 段，使各段和的最小值尽量大。`check(limit)` 贪心累加，每段和达到 `limit` 就切段，返回段数是否至少为 k；边界 `[0, sum(tasks) // k]`，用 max 型模板和上取整。
+
+边界坑：上下界取错会丢失最优解；贪心依赖「选得越早，剩余越多」，发现反例要换判定方法；`check` 不要修改共享变量。
+
+::: tip
+看到「最大值最小」「最小值最大」「至少需要」「最多能选」，又能在 O(n) 内判断候选值行不行，优先考虑二分答案。写 `check` 前先用小例子确认：x 增大时，结果是否只从一个方向翻转。
+:::
+
+## 浮点二分与精度控制
+
+实数轴上的二分同样维护包含答案的区间并不断折半，区别在停止条件：浮点数不能靠 `left <= right` 结束，否则可能因舍入永远差一点。两种策略：
+
+- **固定迭代次数**：循环 100 次左右。区间每轮减半，100 轮后缩小到初始的 `2^-100`，远超 double 精度，不会死循环。
+- **误差阈值 eps**：`while right - left > eps`，适合要求误差上限的场景；eps 不要小于 `1e-15`，否则接近浮点分辨率，循环可能空转。
+
+求平方根示例：
+
+```python title="sqrt_binary.py"
+def sqrt_binary(x, eps=1e-9):
+    """二分求平方根，x >= 0，区间长度降到 eps 以下停止。"""
+    if x <= 0:
+        return 0.0
+    if x < 1:
+        left, right = 0.0, 1.0
+    else:
+        left, right = 1.0, float(x)
+    while right - left > eps:
+        mid = (left + right) / 2
+        if mid * mid < x:
+            left = mid
+        else:
+            right = mid
+    return (left + right) / 2
+```
+
+边界坑：x 为 0 或 1 时区间选择要正确；`mid * mid` 在大数上可能溢出成 inf，可收紧上界或改用除法；函数不单调时二分可能收敛到错误位置；浮点比较要留余量，如 `mid * mid <= x + 1e-12`。输出要求小数点后几位时，eps 应再小一到两个数量级。
+
+## 排序成本与不该二分的场景
+
+二分通常需要有序。输入无序时，先排序是 O(n log n)，之后每次查询 O(log n)：
+
+- **查询次数**：只查一次时，排序加二分的 O(n log n) 不如线性扫描 O(n)；查询 k 次时总代价 O(n log n + k log n)，k 大才值得排序。
+- **输入已经有序**：直接用；Python 的 `sorted()` 返回新列表，`sort()` 原地修改，别反复排序。
+- **需要动态插入删除**：静态数组插入是 O(n)，二分省下的时间会被挪动元素抵消，改用平衡树、堆或哈希表。
+
+| 场景 | 更合适的做法 | 原因 |
+| --- | --- | --- |
+| 已排序数组，多次查值 | 二分 / `bisect` | 每次 O(log n) |
+| 无序数组，只查一次 | 线性扫描 | 排序的 O(n log n) 不划算 |
+| 无单调判定 | 枚举、动态规划或哈希 | 二分前提不成立 |
+
+## 小结
+
+- 二分的核心是单调判定，不是「数组必须有序」；旋转数组和峰值数组也能用。
+- 三种区间写法各有语义，更新语句必须与循环条件配套，否则死循环或漏解。
+- lower_bound 找第一个大于等于 x 的位置，upper_bound 找第一个大于 x 的位置，相减得到频次。
+- `bisect_left` 与 `bisect_right` 对应手写模板；`insort` 插入仍是 O(n)。
+- 二分答案把最优化转成判定：min 型用 `left = mid + 1 / right = mid`，max 型用上取整 mid。
+- 浮点二分用固定迭代次数或 eps 停止，eps 不能小于浮点精度，且要先确认函数单调。
+- 排序成本要算进去：只查一次不必排序，动态结构不要用静态数组硬撑。
+""""",
+                    Summary: "二分的单调性前提、三种区间写法与死循环、lower_bound 与 upper_bound、旋转数组、二分答案（最小化最大值）、浮点二分与精度、二分前的排序成本。",
+                    Index: 5),
+                new(
+                    Id: "v9.algo.06",
+                    Title: "双指针与滑动窗口",
+                    BodyMd:
+"""""
+## 双指针的三种形态
+
+双指针用两个下标在数组或字符串上移动，把两层循环的枚举压成一层。常见形态有四类：
+
+| 形态 | 指针移动方式 | 一句话理解 | 典型题 |
+| --- | --- | --- | --- |
+| 对撞指针 | 一左一右，向中间靠拢 | 从两端排除候选 | 有序两数之和、三数之和、盛水、回文 |
+| 快慢指针 | 同向，速度不同 | 快指针探路，慢指针写答案 | 原地删除、移动零、判环 |
+| 同向双指针 | 同向，各按条件前进 | 归并、去重 | 合并有序数组、有序数组去重 |
+| 滑动窗口 | 同向，右端扩张左端收缩 | 维护一段满足条件的区间 | 最长无重复、最小覆盖、定长子串 |
+
+每个指针最多走 n 步，总时间 O(n)；没有额外计数结构时空间 O(1)。
+
+::: key
+能不能用双指针，先看「移动一个指针能否排除一批候选」。若每步只能排除一个、下一步又要重新计算，双指针就不成立，应换别的结构。
+:::
+
+## 对撞指针：从两端向中间收缩
+
+适用前提：有序，或两端信息足以决定移动哪边。每步排除一个下标。
+
+### 有序数组的两数之和
+
+升序数组中，若 `nums[left] + nums[right] < target`，则当前 left 配任何更小的 right 都不行，丢弃 left；和过大则丢弃 right。时间 O(n)、空间 O(1)。
+
+```python title="two_sum_sorted.py"
+def two_sum_sorted(nums, target):
+    """升序数组找两个数之和为 target，返回下标；无解返回 []。"""
+    left, right = 0, len(nums) - 1
+    while left < right:
+        total = nums[left] + nums[right]
+        if total == target:
+            return [left, right]
+        if total < target:
+            left += 1        # 和太小，换更大的左端
+        else:
+            right -= 1       # 和太大，换更小的右端
+    return []
+```
+
+边界坑：循环条件用 `left < right`，写成 `<=` 会重复使用同一元素。
+
+### 三数之和
+
+排序后固定 `nums[i]`，后缀用对撞指针求和。i 与上一个数相同时跳过，找到解后左右指针也跳过重复值。时间 O(n²)，额外空间 O(log n)。
+
+```python title="three_sum.py"
+def three_sum(nums):
+    """返回所有和为 0 且互不重复的三元组。"""
+    nums = sorted(nums)
+    res = []
+    for i in range(len(nums) - 2):
+        if i > 0 and nums[i] == nums[i - 1]:
+            continue                     # 第一个数去重
+        left, right = i + 1, len(nums) - 1
+        while left < right:
+            total = nums[i] + nums[left] + nums[right]
+            if total == 0:
+                res.append([nums[i], nums[left], nums[right]])
+                while left < right and nums[left] == nums[left + 1]:
+                    left += 1            # 跳过重复的左端
+                while left < right and nums[right] == nums[right - 1]:
+                    right -= 1           # 跳过重复的右端
+                left += 1
+                right -= 1
+            elif total < 0:
+                left += 1
+            else:
+                right -= 1
+    return res
+```
+
+::: warn
+三处去重缺一不可，且找到一组解后必须同时移动两个指针。
+:::
+
+### 盛最多水的容器
+
+面积是宽度乘以两侧中较矮的高度。移动较高一侧时宽度变小且高度仍受较矮侧限制，面积不会增大，所以每步只移动较矮一侧。时间 O(n)、空间 O(1)。
+
+```python title="max_area.py"
+def max_area(height):
+    """隔板高度数组，求能接住的最大水量。"""
+    left, right = 0, len(height) - 1
+    best = 0
+    while left < right:
+        width = right - left
+        best = max(best, width * min(height[left], height[right]))
+        if height[left] < height[right]:
+            left += 1        # 移动较矮的一侧才可能变大
+        else:
+            right -= 1
+    return best
+```
+
+### 验证回文
+
+跳过非字母数字字符，忽略大小写比较。跳过循环里也要带 `left < right`，否则指针会交叉越界；空串和单字符都是回文。时间 O(n)、空间 O(1)。
+
+```python title="is_palindrome.py"
+def is_palindrome(s):
+    """只看字母和数字、忽略大小写，判断是否回文。"""
+    left, right = 0, len(s) - 1
+    while left < right:
+        while left < right and not s[left].isalnum():
+            left += 1
+        while left < right and not s[right].isalnum():
+            right -= 1
+        if s[left].lower() != s[right].lower():
+            return False
+        left += 1
+        right -= 1
+    return True
+```
+
+## 快慢指针：原地修改与判环
+
+适用前提：原地压缩数组，或判断链式结构是否成环。慢指针写，快指针读。
+
+### 原地删除重复与移动零
+
+升序去重时 slow 指向唯一前缀末尾，判断 `nums[fast] != nums[slow]`。移动零时 slow 指向下一个非零元素应放的位置，fast 遇到非零就交换。两题时间 O(n)、空间 O(1)。
+
+```python title="inplace_fast_slow.py"
+def remove_duplicates(nums):
+    """升序数组原地去重，返回去重后的长度。"""
+    if not nums:
+        return 0
+    slow = 0                      # slow 指向唯一前缀的末尾
+    for fast in range(1, len(nums)):
+        if nums[fast] != nums[slow]:
+            slow += 1
+            nums[slow] = nums[fast]
+    return slow + 1
+
+
+def move_zeroes(nums):
+    """把 0 全部移到末尾，非零元素相对顺序不变。"""
+    slow = 0                      # slow 指向下一个非零元素的位置
+    for fast in range(len(nums)):
+        if nums[fast] != 0:
+            nums[slow], nums[fast] = nums[fast], nums[slow]
+            slow += 1
+```
+
+返回的是新长度，尾部残留不用管；空数组去重提前返回 0；移动零若只赋值不交换，最后要补零。
+
+### 判断环（Floyd）
+
+慢指针一步、快指针两步。有环时快指针每轮多走一步，必在环内追上；无环时先到 None。循环条件 `while fast and fast.next` 同时防了空表和尾节点越界。时间 O(n)、空间 O(1)。
+
+```python title="has_cycle.py"
+class ListNode:
+    def __init__(self, val=0, next=None):
+        self.val = val
+        self.next = next
+
+
+def has_cycle(head):
+    """Floyd 判圈：有环返回 True，无环返回 False。"""
+    slow = fast = head
+    while fast and fast.next:
+        slow = slow.next
+        fast = fast.next.next
+        if slow is fast:
+            return True
+    return False
+```
+
+单节点自环第一轮就相遇；空链表不进入循环。找环入口见第 8 章。
+
+## 同向双指针：去重与合并
+
+有序数组去重就是上文的 `remove_duplicates`，换视角即同向双指针。若每个值最多保留 k 次，把比较对象换成 `nums[slow - k]`，slow 从 k 起步，并先处理 `len(nums) <= k`。
+
+### 合并两个有序数组
+
+`nums1` 前 m 个有效、总长 m + n。从前往后写会覆盖未处理元素，从后往前写不会；`nums2` 用完时 `nums1` 剩余部分本来就在正确位置。时间 O(m + n)、空间 O(1)。
+
+```python title="merge_sorted.py"
+def merge_sorted(nums1, m, nums2, n):
+    """合并两个升序数组到 nums1，nums1 前 m 个有效、总长 m+n。"""
+    i, j, k = m - 1, n - 1, m + n - 1
+    while j >= 0:
+        if i >= 0 and nums1[i] > nums2[j]:
+            nums1[k] = nums1[i]
+            i -= 1
+        else:
+            nums1[k] = nums2[j]
+            j -= 1
+        k -= 1
+```
+
+## 定长滑动窗口
+
+窗口固定为 k，每轮加入右端、移除离开窗口的旧元素，每个元素进出各一次，总时间 O(n)。
+
+### 窗口内最大值：单调队列预告
+
+维护存下标的双端队列，对应值从大到小。新值进来时从队尾弹出所有不大于它的下标；队首滑出窗口就弹出；队首即窗口最大值。每个下标进出各一次，时间 O(n)、空间 O(k)。第 9 章细讲单调队列。
+
+```python title="window_max.py"
+from collections import deque
+
+
+def window_max(nums, k):
+    """返回每个长度为 k 的窗口中的最大值。"""
+    dq = deque()                 # 存下标，对应值从大到小
+    res = []
+    for i, x in enumerate(nums):
+        while dq and nums[dq[-1]] <= x:
+            dq.pop()             # 新值更大，旧下标不再需要
+        dq.append(i)
+        if dq[0] <= i - k:
+            dq.popleft()         # 队首滑出窗口
+        if i >= k - 1:
+            res.append(nums[dq[0]])
+    return res
+```
+
+先弹队尾再弹队首，队首出窗条件是 `dq[0] <= i - k`，到 `i >= k - 1` 才开始记答案；k 大于 n 时返回空列表。
+
+### 字符串的异位词
+
+窗口固定为 `len(p)`，用 26 个字母计数数组维护并比较，时间 O(26n) 即 O(n)、空间 O(1)。
+
+```python title="find_anagrams.py"
+def find_anagrams(s, p):
+    """找出 s 中所有是 p 的异位词的子串起始下标。"""
+    if not p:
+        return []
+    need = [0] * 26
+    for ch in p:
+        need[ord(ch) - ord("a")] += 1
+    window = [0] * 26
+    res = []
+    for i, ch in enumerate(s):
+        window[ord(ch) - ord("a")] += 1
+        if i >= len(p):
+            out = ord(s[i - len(p)]) - ord("a")
+            window[out] -= 1             # 窗口长度固定为 len(p)
+        if window == need:
+            res.append(i - len(p) + 1)
+    return res
+```
+
+默认只含小写字母，字符集更大时改用 `Counter` 加差异计数；`p` 比 `s` 长时返回空列表；移除的是 `i - len(p)` 处的字符。
+
+## 变长滑动窗口：扩张与收缩
+
+变长窗口的模板只有骨架，收缩条件因题而异：
+
+```text title="variable_window.txt"
+left = 0
+统计 = 空
+for right in range(len(s)):
+    把 s[right] 加入统计
+    while 窗口需要收缩:
+        收缩前用当前窗口更新答案（最短类）
+        把 s[left] 移出统计
+        left += 1
+    收缩后用当前窗口更新答案（最长类）
+```
+
+最短类（最小覆盖、长度最小子数组）在满足条件时先记录再收缩；最长类（最长无重复）在合法时记录，等下一轮扩张。
+
+### 最长无重复子串
+
+维护窗口内字符计数。加入新字符后，若它出现次数大于 1，就从左侧不断移出字符直到它回到 1。此时窗口是以 right 结尾的最长合法窗口。时间 O(n)、空间 O(k)。
+
+```python title="longest_unique.py"
+def longest_unique_substring(s):
+    """最长不含重复字符的子串长度。"""
+    count = {}
+    left = 0
+    best = 0
+    for right, ch in enumerate(s):
+        count[ch] = count.get(ch, 0) + 1
+        while count[ch] > 1:              # 新字符重复了，收缩左端
+            count[s[left]] -= 1
+            left += 1
+        best = max(best, right - left + 1)
+    return best
+```
+
+### 最小覆盖子串
+
+`need` 记录 t 中每个字符还差几个，`missing` 记录一共还差几个（重复按次数计）。`need[ch]` 可变成负数，表示窗口里多出的字符。`missing == 0` 时先更新最短答案，再移动左端并把该字符的需求加回去。时间 O(n + m)、空间 O(k)。
+
+```python title="min_window.py"
+from collections import Counter
+
+
+def min_window(s, t):
+    """返回 s 中能覆盖 t 全部字符（含重复）的最短子串。"""
+    if not t:
+        return ""
+    need = Counter(t)
+    missing = len(t)                  # 还需要凑齐的字符个数
+    left = 0
+    start, best = 0, float("inf")
+    for right, ch in enumerate(s):
+        if need[ch] > 0:
+            missing -= 1
+        need[ch] -= 1
+        while missing == 0:
+            if right - left + 1 < best:
+                start, best = left, right - left + 1
+            need[s[left]] += 1
+            if need[s[left]] > 0:
+                missing += 1
+            left += 1
+    return "" if best == float("inf") else s[start:start + best]
+```
+
+`missing` 初值是 `len(t)` 而非字符种类数；`t` 为空或找不到时返回空串。
+
+### 长度最小的子数组
+
+元素均为正数时，窗口和随扩张增大、随收缩减小。和达到 target 时先更新长度，再把左端移出。时间 O(n)、空间 O(1)。
+
+```python title="min_subarray.py"
+def min_subarray(nums, target):
+    """元素均为正数，返回和 >= target 的最短连续子数组长度。"""
+    if target <= 0:
+        return 0
+    left = 0
+    total = 0
+    best = len(nums) + 1
+    for right, x in enumerate(nums):
+        total += x
+        while total >= target:
+            best = min(best, right - left + 1)
+            total -= nums[left]
+            left += 1
+    return 0 if best == len(nums) + 1 else best
+```
+
+含负数时单调性失效，改用前缀和加哈希或二分；无解返回 0。
+
+## 为什么收缩不会漏掉最优解
+
+正确性来自单调性。对固定的 right：
+
+- **最短类**：窗口满足条件时收缩，每次收缩前记录答案，所有候选都被检查；直到不再满足才停止，不会漏掉以 right 结尾的最优解。
+- **最长类**：窗口不合法时才收缩，冲突元素把 left 推到合法位置；任何更长窗口都包含这个冲突，当前窗口已是该 right 下的最长合法窗口。
+
+含负数时单调性被破坏：收缩反而可能让和上升，此时必须改前缀和加哈希。
+
+::: key
+窗口能滑动，靠的是扩张与收缩对约束的单调影响。写之前先确认：加入或移出元素时，判定条件是否只朝一个方向变化？
+:::
+
+## 边界与常见错误
+
+- **空数组与空串**：两数之和返回 `[]`，回文返回 True，去重返回 0；窗口循环自然不执行。
+- **单元素与全相同元素**：三数之和要处理 `[0, 0, 0]`；最长无重复遇到 `"aaaa"` 每轮收缩。
+- **指针不前进**：对撞用 `left < right`；收缩循环里必须有 `left += 1`。
+- **更新时机**：最短类在收缩前更新，最长类在收缩后更新；写反会漏掉最优窗口。
+- **修改输入**：三数之和先 `sorted` 返回新列表；`merge_sorted` 要求 `nums1` 有足够空间；原地题返回长度而非新数组。
+
+## 小结
+
+- 双指针把 O(n²) 枚举压成 O(n)，前提是每步移动都能排除候选或维持单调判定。
+- 对撞指针适用于有序或两端可判定的问题，每步丢掉一个下标。
+- 三数之和排序后固定一个数再对撞，三处跳过重复值。
+- 快慢指针可原地完成去重、移动零和判环，空间 O(1)。
+- 同向双指针的合并必须从后往前写，避免覆盖未处理元素。
+- 滑动窗口最短类在收缩前更新答案，最长类在收缩后更新。
+- 窗口正确性依赖单调性，含负数或条件不单调时改用前缀和加哈希。
+""""",
+                    Summary: "对撞指针、快慢指针、同向双指针、定长与变长滑动窗口、窗口内计数与最值、最长无重复子串、最小覆盖子串、双指针正确性的单调性论证。",
+                    Index: 6),
+                new(
+                    Id: "v9.algo.07",
+                    Title: "哈希表与集合",
+                    BodyMd:
+"""""
+## 哈希表如何做到平均 O(1)
+
+哈希表把键交给散列函数得到整数，对桶数取模定位桶，再在桶内按 `==` 找键。冲突不可避免。平均 O(1) 依赖两点：散列均匀，负载因子（元素数 / 桶数）不超过阈值；最坏情况下所有键撞进同一个桶，查找退化成 O(n)。
+
+| 操作 | 平均 | 最坏 |
+| --- | --- | --- |
+| 查找、插入、删除 | O(1) | O(n) |
+| 扩容 rehash | 均摊 O(1) | 单次 O(n) |
+
+均摊：桶数翻倍时旧键全部重新散列，单次 O(n)；但容量每次翻倍，连续 n 次插入的扩容总代价 O(n)，摊到每次 O(1)。
+
+## 冲突处理与扩容
+
+| 策略 | 做法 | 优点 | 缺点 |
+| --- | --- | --- | --- |
+| 链地址法 | 每个桶挂链表或树 | 删除简单，负载因子可大于 1 | 指针开销，缓存不友好 |
+| 开放寻址 | 按探测序列找空位 | 连续内存，缓存友好 | 负载因子必须小于 1，删除要留墓碑 |
+
+链地址法在每个桶里存冲突的键值对，链过长可转红黑树。开放寻址按探测序列找空位，删除时不能直接清空槽位，否则会截断后续键的探测路径，需要墓碑或后移。C++ 的 `std::unordered_map` 通常用链地址法，Python 的 dict 用开放寻址；Python dict 约三分之二满时扩容，C++ 的 `max_load_factor` 默认 1.0。预知数量时提前 `reserve`，避免反复 rehash。
+
+## Python 的 dict 与 set
+
+- **键必须可哈希**：str、int、float、可哈希元素的 tuple、frozenset 可作键；list、dict、set 作键会抛 `TypeError`。
+- **哈希与相等一致**：`a == b` 时必须有 `hash(a) == hash(b)`。重写 `__eq__` 不重写 `__hash__` 时，Python 会把 `__hash__` 置为 None；作键的字段应当只读。
+- **插入顺序与最坏情况**：Python 3.7 起 dict 保证插入顺序，更新已有键不改变位置；set 不保证顺序。dict 平均 O(1)、最坏 O(n)，字符串哈希带进程级随机种子。
+- **常用接口**：`d[k]` 缺键抛 KeyError，`d.get(k, default)` 给默认值，`k in d` 判断存在；遍历时修改 dict 会抛 `RuntimeError`。
+
+```python title="python_dict_demo.py"
+info = {"name": "Ada", "age": 36}
+info["age"] = 37                  # 覆盖已有键，顺序不变
+for key, value in info.items():
+    print(key, value)             # 按插入顺序输出
+
+print(info.get("city", "未知"))    # 缺省值，不抛异常
+try:
+    {[1, 2]: "bad"}
+except TypeError as err:
+    print("列表不可哈希:", err)
+
+points = {(0, 0), (1, 2)}
+print((0, 0) in points)           # True，元组可哈希
+```
+
+::: warn
+自定义对象作键时，`__hash__` 与 `__eq__` 要同时实现，哈希不能依赖可变字段。放进 dict 后再改参与哈希的字段，相当于把键挪到另一个桶，原键再也查不到。
+:::
+
+## C++：unordered_map 与 map
+
+| 维度 | `std::map` | `std::unordered_map` |
+| --- | --- | --- |
+| 底层结构 | 红黑树 | 哈希桶 |
+| 查找、插入、删除 | O(log n) | 平均 O(1)，最坏 O(n) |
+| 是否有序 | 按键升序 | 无顺序保证 |
+| 范围查询 | `lower_bound` 支持 | 不支持 |
+| 迭代器失效 | 仅被删元素 | rehash 后全部失效 |
+| 元素地址 | 稳定 | rehash 不影响引用和指针 |
+| 自定义键 | `operator<` 或比较器 | `std::hash` 特化加 `operator==` |
+
+`unordered_map` rehash 后迭代器全部失效，但元素引用和指针仍有效；`erase` 只让被删元素的迭代器失效。需要有序遍历或范围查询用 `map`，只求快用 `unordered_map`。查询用 `find`、`count` 或 `at`，别用 `operator[]`（缺键会插入默认值）；键不可修改，改键要删旧插新。
+
+```cpp title="map_compare.cpp"
+#include <iostream>
+#include <map>
+#include <string>
+#include <unordered_map>
+
+int main() {
+    std::map<std::string, int> tree;
+    std::unordered_map<std::string, int> hashed;
+    for (const char* k : {"pear", "apple", "fig"}) {
+        tree[k] = (int)tree.size() + 1;
+        hashed[k] = (int)hashed.size() + 1;
+    }
+    // map 按键升序遍历：apple fig pear
+    for (const auto& [k, v] : tree) std::cout << k << ' ';
+    std::cout << '\n' << hashed.size() << ' '
+              << hashed.count("fig") << '\n';
+    hashed.reserve(64);                 // 预留桶，减少 rehash
+    hashed.max_load_factor(0.7f);
+    return 0;
+}
+```
+
+## 计数类题目
+
+字符频次直接用 `Counter(s)`；其余计数题遍历一次写字典再筛选，时间 O(n)、空间 O(k)。
+
+```python title="count_patterns.py"
+from collections import Counter
+
+
+def first_unique_char(s):
+    """返回第一个只出现一次的字符下标，没有返回 -1。"""
+    count = Counter(s)
+    for i, ch in enumerate(s):
+        if count[ch] == 1:
+            return i
+    return -1
+
+
+def majority_element(nums):
+    """出现次数超过一半的元素（题目保证存在）。"""
+    return Counter(nums).most_common(1)[0][0]
+```
+
+`first_unique_char` 空串返回 -1。多数元素另有 O(1) 空间的摩尔投票法：候选与计数，相同加一、不同减一，计数归零换候选。
+
+### 同构字符串与异位词分组
+
+同构要求一一对应，必须同时维护 `s → t` 与 `t → s` 两个映射；只查一个方向会把 `"ab"` 与 `"aa"` 误判。
+
+```python title="isomorphic_strings.py"
+def is_isomorphic(s, t):
+    """判断 s 与 t 是否同构：字符一一对应。"""
+    if len(s) != len(t):
+        return False
+    s_to_t = {}
+    t_to_s = {}
+    for a, b in zip(s, t):
+        if a in s_to_t and s_to_t[a] != b:
+            return False
+        if b in t_to_s and t_to_s[b] != a:
+            return False
+        s_to_t[a] = b
+        t_to_s[b] = a
+    return True
+```
+
+异位词分组把每个单词映射为排序串或 26 个计数元组，相同键归为一组。排序键每个单词 O(L log L)，计数键 O(L)；总时间 O(n·L log L)，空间 O(n·L)。
+
+```python title="group_anagrams.py"
+from collections import defaultdict
+
+
+def group_anagrams(words):
+    """把互为异位词的单词分到同一组。"""
+    groups = defaultdict(list)
+    for word in words:
+        key = "".join(sorted(word))      # 排序后的字符串作键
+        groups[key].append(word)
+    return list(groups.values())
+```
+
+| 题目 | 键 | 值 | 复杂度 |
+| --- | --- | --- | --- |
+| 第一个只出现一次 | 字符 | 次数 | O(n) |
+| 多数元素 | 元素 | 次数 | O(n) |
+| 同构字符串 | 字符 | 映射字符 | O(n) |
+| 异位词分组 | 排序串或计数元组 | 单词列表 | O(n·L log L) |
+
+## 前缀和加哈希
+
+连续子数组和是两个前缀和之差：`P[j] - P[i] = sum(nums[i:j])`。扫到前缀和 P 时，只需查之前出现过多少次 `P - k`。哈希把往前找配对降到 O(1)，整体 O(n)，不受元素正负影响。
+
+```python title="subarray_sum.py"
+from collections import defaultdict
+
+
+def subarray_sum(nums, k):
+    """统计和为 k 的连续子数组个数，元素可以是任意整数。"""
+    prefix_count = defaultdict(int)
+    prefix_count[0] = 1              # 空前缀，处理从头开始的子数组
+    total = 0
+    ans = 0
+    for x in nums:
+        total += x
+        ans += prefix_count[total - k]
+        prefix_count[total] += 1
+    return ans
+```
+
+### 连续数组：0 和 1 数量相等
+
+把 0 看成 -1、1 看成 1，问题变成「和为 0 的最长连续子数组」；记录每个前缀和最早出现的下标，再次遇到时更新长度。
+
+```python title="find_max_length.py"
+def find_max_length(nums):
+    """求 0 和 1 数量相等的最长连续子数组长度。"""
+    first = {0: -1}                  # 前缀和 -> 最早出现的下标
+    total = 0
+    best = 0
+    for i, x in enumerate(nums):
+        total += 1 if x == 1 else -1
+        if total in first:
+            best = max(best, i - first[total])
+        else:
+            first[total] = i
+    return best
+```
+
+### 最长连续序列
+
+把所有数放进集合。只从「前一个数不在集合里」的位置开始向后数，每个数最多被访问常数次，平均 O(n)。
+
+```python title="longest_consecutive.py"
+def longest_consecutive(nums):
+    """元素可乱序，求最长连续序列长度，要求 O(n)。"""
+    num_set = set(nums)
+    best = 0
+    for x in num_set:
+        if x - 1 in num_set:
+            continue                 # 只从连续段的起点开始数
+        length = 1
+        while x + length in num_set:
+            length += 1
+        best = max(best, length)
+    return best
+```
+
+| 题目 | 键 | 值 | 初始化 | 目的 |
+| --- | --- | --- | --- | --- |
+| 和为 k 的子数组 | 前缀和 | 出现次数 | `{0: 1}` | 统计个数 |
+| 0/1 等长最长子数组 | 前缀和 | 最早下标 | `{0: -1}` | 求最长长度 |
+| 最长连续序列 | 元素本身 | 无（集合） | 空 | O(1) 查邻居 |
+
+::: tip
+前缀和加哈希的关键有三：键存前缀和，值存次数还是最早下标，初始值填 `{0: 1}` 还是 `{0: -1}`；写反会差一整个数组。
+:::
+
+## 设计题：LRU 与两个栈实现队列
+
+### LRU 缓存
+
+LRU 的 `get` 和 `put` 都要 O(1)：哈希表存「键 → 节点」负责定位，双向链表维护顺序，头部最新、尾部最旧；头尾哨兵让插删不用特判空链表。容量满时淘汰尾部节点并同步从哈希表删键。
+
+```python title="lru_cache.py"
+class Node:
+    def __init__(self, key=0, value=0):
+        self.key = key
+        self.value = value
+        self.prev = None
+        self.next = None
+
+
+class LRUCache:
+    """哈希表 + 双向链表：哈希定位节点，链表维护最近使用顺序。"""
+
+    def __init__(self, capacity):
+        self.capacity = capacity
+        self.cache = {}
+        self.head = Node()        # 头哨兵，head 之后是最新使用的
+        self.tail = Node()        # 尾哨兵，tail 之前是最久未用的
+        self.head.next = self.tail
+        self.tail.prev = self.head
+
+    def _remove(self, node):
+        node.prev.next = node.next
+        node.next.prev = node.prev
+
+    def _add_front(self, node):
+        node.prev = self.head
+        node.next = self.head.next
+        node.next.prev = node
+        self.head.next = node
+
+    def get(self, key):
+        if key not in self.cache:
+            return -1
+        node = self.cache[key]
+        self._remove(node)
+        self._add_front(node)
+        return node.value
+
+    def put(self, key, value):
+        if key in self.cache:
+            node = self.cache[key]
+            node.value = value
+            self._remove(node)
+            self._add_front(node)
+            return
+        if len(self.cache) == self.capacity:
+            oldest = self.tail.prev
+            self._remove(oldest)
+            del self.cache[oldest.key]
+        node = Node(key, value)
+        self.cache[key] = node
+        self._add_front(node)
+```
+
+坑：容量至少为 1；更新已有键也要刷新顺序；淘汰时同步删哈希表；`get` 命中也要移到头部。`OrderedDict` 可用更短的代码实现同样逻辑。
+
+### 两个栈实现队列
+
+进队压入 `in_stack`；出队时若 `out_stack` 为空，把 `in_stack` 全部倒入再弹出。每个元素最多搬一次，均摊 O(1)，空间 O(n)。
+
+```python title="queue_with_two_stacks.py"
+class MyQueue:
+    def __init__(self):
+        self.in_stack = []
+        self.out_stack = []
+
+    def _pour(self):
+        if not self.out_stack:
+            while self.in_stack:
+                self.out_stack.append(self.in_stack.pop())
+
+    def push(self, x):
+        self.in_stack.append(x)
+
+    def pop(self):
+        self._pour()
+        return self.out_stack.pop()
+
+    def peek(self):
+        self._pour()
+        return self.out_stack[-1]
+
+    def empty(self):
+        return not (self.in_stack or self.out_stack)
+```
+
+`_pour` 只在 `out_stack` 为空时倒一次；每次出队都倒，元素会被反复搬运，均摊分析失效。
+
+## 哈希的安全边界
+
+- **碰撞攻击**：攻击者构造大量散列值相同的键，让查找退化成 O(n)。Python 字符串哈希带随机种子；自定义哈希和 C++ 的 `std::hash` 没有这层保护，不可信输入要用随机化哈希或加盐。
+- **不可哈希的键**：list、dict、set 不能作键；元组可作键但元素必须可哈希；需要集合作键时用 frozenset。自定义类要同时实现 `__hash__` 与 `__eq__`，哈希只依赖不可变字段。
+- **浮点键**：`0.1 + 0.2 != 0.3`，用计算结果当键会查不到；金额用整数分，小数用 `Decimal` 或 `Fraction`。`NaN` 与自身不相等，不能作键；`-0.0` 与 `0.0` 会被当成同一个键。
+- **类型混淆**：`1`、`1.0`、`True` 彼此相等且哈希相同，放进同一个 dict 会互相覆盖；不同语义的键加类型前缀或分开存放。
+
+```python title="float_keys.py"
+from decimal import Decimal
+
+print(0.1 + 0.2 == 0.3)                    # False
+lookup = {0.1 + 0.2: "sum"}
+print(lookup.get(0.3))                     # None
+print(Decimal("0.1") + Decimal("0.2") == Decimal("0.3"))   # True
+```
+
+::: danger
+哈希表的最坏 O(n) 不只是理论：碰撞攻击能把一次查询放大成线性扫描。键来自外部输入时，别用弱散列函数或把超大对象整体作键。
+:::
+
+## 小结
+
+- 哈希表平均 O(1) 依赖均匀散列与受控负载因子，最坏退化为 O(n)。
+- 链地址法删除简单但缓存不友好；开放寻址缓存友好但负载因子必须小于 1，删除要留墓碑。
+- 桶数翻倍让插入均摊 O(1)，预知规模提前 `reserve` 减少 rehash。
+- Python 的 dict 保证插入顺序，键必须可哈希且相等对象哈希一致；set 不保证顺序。
+- C++ 的 `map` 有序且 O(log n)，`unordered_map` 平均 O(1) 但无序，rehash 会让迭代器失效。
+- 计数、同构、异位词分组都能用一次遍历加哈希完成；同构需要双向映射。
+- 前缀和加哈希用差值找历史前缀处理负数数组；初始值与存下标或存次数要配套。
+- 自定义哈希要防碰撞攻击，浮点键和不可哈希对象不要直接塞进容器。
+""""",
+                    Summary: "散列函数与冲突处理、负载因子与扩容、Python dict 与 C++ unordered_map 的实现差异、前缀和加哈希、两数之和与分组、设计题（LRU / 时间轮）与哈希的安全边界。",
+                    Index: 7),
+                new(
+                    Id: "v9.algo.08",
+                    Title: "链表",
+                    BodyMd:
+"""""
+## 单链表的节点与哑节点
+
+单链表节点只有值和后继指针，`None` 表示空指针。后续代码都假定 `ListNode` 已按下面定义：
+
+```python title="list_node.py"
+class ListNode:
+    def __init__(self, val=0, next=None):
+        self.val = val
+        self.next = next
+```
+
+**哑节点**是放在真实头节点前的占位节点，值没有意义，`next` 指向真实头。有了它，头节点和其他节点一样有前驱：删除、插入、合并、反转不用特判头节点，函数统一返回 `dummy.next`。
+
+| 操作 | 不用哑节点 | 用哑节点 |
+| --- | --- | --- |
+| 删除头节点 | 单独更新 head | 交给前驱统一处理 |
+| 合并、反转的入口 | 额外记录新头 | 直接返回 `dummy.next` |
+| 空链表 | 先判空 | 自然得到 `None` |
+
+::: key
+哑节点让「头节点可能被删或被换」的问题消失，代价只是一个临时节点。写完链表函数先检查：返回的是不是 `dummy.next`。
+:::
+
+## 反转链表：迭代与递归
+
+迭代反转用 `prev` 和 `cur`：每轮先保存 `nxt = cur.next`，再改 `cur.next = prev`，最后两个指针一起前进。时间 O(n)、空间 O(1)。递归反转假设后缀已反转，返回新头 `new_head`；让 `head.next` 反过来指向 `head`，再把 `head.next` 置空。时间 O(n)，递归栈空间 O(n)。
+
+```python title="reverse_list.py"
+def reverse_list(head):
+    prev, cur = None, head
+    while cur:
+        nxt = cur.next          # 先保存后继，防止断链
+        cur.next = prev         # 当前节点指向前驱
+        prev, cur = cur, nxt
+    return prev
+
+
+def reverse_list_rec(head):
+    if head is None or head.next is None:
+        return head
+    new_head = reverse_list_rec(head.next)
+    head.next.next = head       # 后继节点反过来指向 head
+    head.next = None            # head 成为新链表尾部
+    return new_head
+```
+
+::: warn
+改指针前先保存 `next` 是链表题的铁律。忘记保存，后继节点就丢了；忘记把新尾节点的 `next` 置空，链表会成环并死循环。递归深度受 Python 上限约束，长链表优先用迭代版。
+:::
+
+## 区间反转与 K 个一组反转
+
+区间反转先用哑节点和 `pre` 走到第 `left - 1` 个节点，`start = pre.next` 是区间原来的第一个节点；反转区间内 `right - left + 1` 个节点后，`pre.next` 接反转后的头，`start.next` 接后面的 `cur`。时间 O(n)、空间 O(1)，`left = 1`、`right = n`、`left == right` 都不用特判。
+
+```python title="reverse_between.py"
+def reverse_between(head, left, right):
+    dummy = ListNode(0, head)
+    pre = dummy
+    for _ in range(left - 1):
+        pre = pre.next          # pre 停在区间前一个节点
+    start = pre.next            # 区间原来的第一个节点
+    prev, cur = None, start
+    for _ in range(right - left + 1):
+        nxt = cur.next
+        cur.next = prev
+        prev, cur = cur, nxt
+    pre.next = prev             # 接回反转后的区间
+    start.next = cur            # start 变成区间尾部，接到后面
+    return dummy.next
+```
+
+K 个一组反转的关键是「先数够 k 个再动手」：从 `group_prev` 往后走 k 步，遇到 `None` 说明最后一组不足 k 个，直接返回；否则记下 `group_next`，反转这一组，把 `group_prev.next` 指向新头，原来的组头变成组尾并作为下一组的 `group_prev`。每个节点只被反转一次，时间 O(n)、空间 O(1)。
+
+```python title="reverse_k_group.py"
+def reverse_k_group(head, k):
+    dummy = ListNode(0, head)
+    group_prev = dummy
+    while True:
+        kth = group_prev
+        for _ in range(k):          # 先确认后面是否还剩 k 个节点
+            kth = kth.next
+            if kth is None:
+                return dummy.next
+        group_next = kth.next
+        prev, cur = group_next, group_prev.next
+        while cur is not group_next:    # 反转这一组
+            nxt = cur.next
+            cur.next = prev
+            prev = cur
+            cur = nxt
+        old_head = group_prev.next
+        group_prev.next = kth       # kth 成为该组新的头
+        group_prev = old_head       # 原来的头变成组尾，作为下一组 pre
+```
+
+坑：`k = 1` 时每个节点自成一组，逻辑照常成立；提前保存 `old_head`，否则改完 `group_prev.next` 就找不到它；先保存 `group_next` 再反转，组尾才能接回后面。
+
+## 合并有序链表
+
+两两合并用哑节点加 `tail`，比较两个头，较小者接到 `tail` 后面，最后 `tail.next = l1 or l2` 把剩余段整体挂上。时间 O(m + n)、空间 O(1)；递归版本更短，但栈空间 O(m + n)。
+
+```python title="merge_two_lists.py"
+def merge_two_lists(l1, l2):
+    dummy = ListNode()
+    tail = dummy
+    while l1 and l2:
+        if l1.val <= l2.val:
+            tail.next = l1
+            l1 = l1.next
+        else:
+            tail.next = l2
+            l2 = l2.next
+        tail = tail.next
+    tail.next = l1 or l2        # 把剩下的一段直接接上
+    return dummy.next
+```
+
+合并 K 个链表不要一条一条地接：逐个合并的代价是 O(N·k)。两两合并每轮让链表数量减半，每个节点参与约 log k 轮合并，总时间 O(N log k)。用队列保存当前所有链表，每轮取两条合并后放回。最小堆同样 O(N log k)，留到第 11 章。
+
+```python title="merge_k_lists.py"
+from collections import deque
+
+
+def merge_k_lists(lists):
+    queue = deque(lists)
+    while len(queue) > 1:
+        a = queue.popleft()
+        b = queue.popleft()
+        queue.append(merge_two_lists(a, b))
+    return queue[0] if queue else None
+```
+
+| 方法 | 时间复杂度 | 额外空间 | 说明 |
+| --- | --- | --- | --- |
+| 逐个合并 | O(N·k) | O(1) | k 大时退化为平方级 |
+| 两两 / 分治合并 | O(N log k) | O(k) 队列或 O(log k) 递归栈 | 本章采用 |
+| 最小堆 | O(N log k) | O(k) | 第 11 章展开 |
+| 收集后排序 | O(N log N) | O(N) | 没利用每条链表有序性 |
+
+## 快慢指针：中点、判环与环入口
+
+找中点：慢指针一步、快指针两步。`while fast and fast.next` 让偶数个节点时返回后一个中点；想返回前一个，把条件换成 `while fast.next and fast.next.next`。
+
+```python title="middle_node.py"
+def middle_node(head):
+    slow = fast = head
+    while fast and fast.next:
+        slow = slow.next
+        fast = fast.next.next
+    return slow
+```
+
+Floyd 判环：第一次相遇后把慢指针放回头节点，两个指针都每次走一步，再次相遇的位置就是入口。设头到入口为 a、入口到相遇点为 b、环长为 c；相遇时慢走 a + b、快走 2(a + b)，差是 c 的倍数，所以 a 与 c - b 同余，从头和从相遇点分别走 a、c - b 步会同时到入口。时间 O(n)、空间 O(1)，返回 `None` 表示无环。
+
+```python title="detect_cycle.py"
+def detect_cycle(head):
+    slow = fast = head
+    while fast and fast.next:
+        slow = slow.next
+        fast = fast.next.next
+        if slow is fast:
+            slow = head
+            while slow is not fast:
+                slow = slow.next
+                fast = fast.next
+            return slow
+    return None
+```
+
+坑：空链表返回 `None`；单节点自环也能返回该节点；快指针每次跳两步前必须先检查 `fast` 和 `fast.next` 都不为 `None`。
+
+## 删除节点与重排链表
+
+删除倒数第 n 个节点用哑节点和两个指针：快指针先走 n + 1 步，然后快慢一起走，快指针到 `None` 时慢指针正好停在待删节点的前一个。时间 O(n) 只扫一遍、空间 O(1)；`n` 等于链表长度时删的是真头节点，哑节点让这种情况不用特判。
+
+```python title="remove_nth.py"
+def remove_nth_from_end(head, n):
+    dummy = ListNode(0, head)
+    fast = slow = dummy
+    for _ in range(n + 1):
+        fast = fast.next
+    while fast:
+        slow = slow.next
+        fast = fast.next
+    slow.next = slow.next.next      # slow 停在待删节点的前一个
+    return dummy.next
+```
+
+移除指定值：命中时只改 `cur.next`、不前进，这样连续多个目标值一次处理完；不命中才让 `cur` 前进。删除升序重复元素：比较 `cur.val` 与 `cur.next.val`，相同就跳过。
+
+```python title="delete_nodes.py"
+def remove_elements(head, val):
+    dummy = ListNode(0, head)
+    cur = dummy
+    while cur.next:
+        if cur.next.val == val:
+            cur.next = cur.next.next    # 跳过被删节点
+        else:
+            cur = cur.next
+    return dummy.next
+
+
+def delete_duplicates(head):
+    cur = head
+    while cur and cur.next:
+        if cur.val == cur.next.val:
+            cur.next = cur.next.next
+        else:
+            cur = cur.next
+    return head
+```
+
+重排链表分三步：快慢指针找中点、反转后半段、断开后交替合并两半。时间 O(n)、空间 O(1)。`slow.next` 必须置空，否则两半仍连着，遍历会成环。
+
+```python title="reorder_list.py"
+def reorder_list(head):
+    if not head or not head.next:
+        return
+    slow, fast = head, head
+    while fast.next and fast.next.next:
+        slow = slow.next
+        fast = fast.next.next
+    second = reverse_list(slow.next)   # 反转后半段
+    slow.next = None                   # 断开两半
+    first = head
+    while second:
+        first_next, second_next = first.next, second.next
+        first.next, second.next = second, first_next
+        first, second = first_next, second_next
+```
+
+## 相交链表与回文链表
+
+两个指针从各自头部出发，走完自己那条就换到对方头部；总步数都是 m + n，有交点必相遇，无交点同时变成 `None`。时间 O(m + n)、空间 O(1)。
+
+```python title="get_intersection_node.py"
+def get_intersection_node(head_a, head_b):
+    a, b = head_a, head_b
+    while a is not b:
+        a = a.next if a else head_b
+        b = b.next if b else head_a
+    return a
+```
+
+回文链表：中点 + 反转后半段 + 逐对比较。偶数节点用后一个中点；奇数节点中间元素不参与比较。时间 O(n)、空间 O(1)；修改了后半段指针，需要时比较完再反转回来。
+
+```python title="is_palindrome_list.py"
+def is_palindrome_list(head):
+    if not head or not head.next:
+        return True
+    slow, fast = head, head
+    while fast.next and fast.next.next:
+        slow = slow.next
+        fast = fast.next.next
+    second = reverse_list(slow.next)
+    p1, p2 = head, second
+    while p2:
+        if p1.val != p2.val:
+            return False
+        p1 = p1.next
+        p2 = p2.next
+    return True
+```
+
+## 双向链表、LRU 与缓存局部性
+
+双向链表节点多一个 `prev`；已知节点删除、头部插入、尾部删除都是 O(1)。LRU 的哈希表部分在第 7 章，这里只看链表：头尾哨兵之间，`head` 侧最新、`tail` 侧最旧；`remove` 删任意节点，`add_front` 头插，`pop_back` 淘汰尾部。
+
+```python title="lru_list_part.py"
+class DListNode:
+    def __init__(self, key=0, value=0):
+        self.key = key
+        self.value = value
+        self.prev = None
+        self.next = None
+
+
+class LRUList:
+    def __init__(self):
+        self.head = DListNode()
+        self.tail = DListNode()
+        self.head.next = self.tail
+        self.tail.prev = self.head
+
+    def remove(self, node):
+        node.prev.next = node.next
+        node.next.prev = node.prev
+
+    def add_front(self, node):
+        node.next = self.head.next
+        node.prev = self.head
+        self.head.next.prev = node
+        self.head.next = node
+
+    def pop_back(self):
+        node = self.tail.prev
+        self.remove(node)
+        return node
+```
+
+坑：初始化时两个哨兵要互相指向；`add_front` 先设新节点的 `prev`、`next`，再改邻居指针。与第 7 章配合：`get` 命中时 `remove` 加 `add_front`；`put` 超容量时 `pop_back` 并同步删哈希表里的键。
+
+数组连续，随机访问 O(1) 且 CPU 预取友好；链表节点分散，遍历是指针追逐，缓存未命中常让实际速度慢一个数量级。
+
+| 操作 | Python 列表（动态数组） | 单链表 |
+| --- | --- | --- |
+| 按下标访问 | O(1) | O(n) |
+| 头部插入、删除 | O(n) | O(1) |
+| 已知前驱后插入 | O(n) | O(1) |
+| 查找某个值 | O(n) | O(n) |
+| 内存布局 | 连续，缓存友好 | 分散，指针开销 |
+
+## 常见坑清单
+
+- **空链表与单节点**：反转返回 `None` 或原节点；回文返回 True；重排直接返回；快慢指针的循环条件不能丢掉 `fast.next` 判空。
+- **头节点被删或更换**：一律加哑节点，返回 `dummy.next`，不要返回 `dummy`。
+- **断链与成环**：改 `next` 前保存后继；区间反转把 `start.next` 接到后面；新尾节点的 `next` 要置空。
+- **递归深度**：递归反转、递归合并的空间是 O(n)，长链表可能触发 Python 递归上限，迭代版更稳。
+- **共享与修改**：合并、重排、删除会改动原链表；要保留就先复制节点。
+
+## 小结
+
+- 单链表节点只有值和后继指针，哑节点让头尾操作统一，返回 `dummy.next`。
+- 反转链表迭代 O(1) 空间、递归 O(n) 栈空间；改指针前必须先保存后继。
+- 区间反转和 K 组反转都靠哑节点、区间前驱和区间后面的 `cur` 接回。
+- 两两合并 K 个有序链表是 O(N log k)，逐个合并在 k 大时退化成 O(N·k)。
+- Floyd 判环后把慢指针放回头部再同步走一步，第二次相遇就是环入口。
+- 删除倒数第 n 个、删除重复、移除指定值都依赖哑节点和「删完不前进」。
+- 双向链表配哈希表实现 LRU；数组缓存友好，链表节点分散，工程里不要只看 Big-O。
+""""",
+                    Summary: "单链表、双链表与循环链表、哨兵节点、反转与区间反转、合并有序链表、快慢指针找中点与判环、相交链表、用双向链表加哈希实现 LRU、链表的缓存不友好。",
+                    Index: 8),
+                new(
+                    Id: "v9.algo.09",
+                    Title: "栈、队列与单调结构",
+                    BodyMd:
+"""""
+## 栈与队列的接口
+
+栈后进先出（LIFO），队列先进先出（FIFO）。Python 里用 `list` 当栈、`collections.deque` 当队列。
+
+```python title="stack_queue_basic.py"
+from collections import deque
+
+stack = []                 # 栈：list 尾部入、尾部出
+stack.append(1)
+stack.append(2)
+top = stack.pop()          # 2
+
+queue = deque()            # 队列：尾部入、头部出
+queue.append(1)
+queue.append(2)
+front = queue.popleft()    # 1
+
+slow = [1, 2, 3, 4]
+slow.pop(0)                # 删除头部，后面元素整体左移
+print(top, front, len(queue))   # 2 1 1
+```
+
+`list.append` 与 `list.pop` 在尾部均摊 O(1)；`list.pop(0)` 删头部时后面元素整体左移，单次 O(n)，反复用是 O(n²)；`deque` 两端增删 O(1)，下标访问中间元素 O(n)。
+
+::: tip 用对容器
+栈用 `list`，队列用 `deque`。不要用 `list.pop(0)` 或 `list.insert(0, x)` 模拟队列。
+:::
+
+## 数组与链表两种实现
+
+数组实现用连续内存，缓存友好，但扩容要搬元素。链表实现每节点单独分配、改指针即可，代价是额外指针。栈的链表实现用链表头当栈顶，push/pop 都是 O(1)；队列必须同时维护头尾指针，否则入队走到末尾是 O(n)。
+
+```python title="linked_queue.py"
+class Node:
+    def __init__(self, val, next_node=None):
+        self.val = val
+        self.next = next_node
+
+
+class LinkedQueue:
+    def __init__(self):
+        self.head = self.tail = None    # 队头出，队尾进
+
+    def push(self, val):
+        node = Node(val)
+        if self.tail is None:
+            self.head = self.tail = node
+        else:
+            self.tail.next = node
+            self.tail = node
+
+    def pop(self):
+        if self.head is None:
+            raise IndexError("empty queue")
+        node = self.head
+        self.head = node.next
+        if self.head is None:
+            self.tail = None
+        return node.val
+```
+
+## 用两个栈实现队列
+
+队列要头部出，栈只能看同一端。`in_stack` 管入，`out_stack` 管出：`out_stack` 空时把 `in_stack` 逐个倒过去。
+
+```python title="two_stacks_queue.py"
+class MyQueue:  # 两个栈模拟队列
+    def __init__(self):
+        self.in_stack = []
+        self.out_stack = []
+
+    def push(self, x):
+        self.in_stack.append(x)
+
+    def _move(self):
+        if not self.out_stack:
+            while self.in_stack:
+                self.out_stack.append(self.in_stack.pop())
+
+    def pop(self):
+        self._move()
+        return self.out_stack.pop()
+
+    def peek(self):
+        self._move()
+        return self.out_stack[-1]
+
+    def empty(self):
+        return not self.in_stack and not self.out_stack
+```
+
+只在 `out_stack` 为空时倒栈。每个元素最多进 `in_stack` 一次、倒一次、出一次，均摊 O(1)，空间 O(n)。
+
+## 用两个队列实现栈
+
+队列只能头出，要让最后进的先出去，就在入队时调整顺序：主队列 `q1` 的队头始终是栈顶。新元素进 `q2`，再把 `q1` 全部搬到 `q2` 尾部，最后交换两个队列。
+
+```python title="two_queues_stack.py"
+from collections import deque
+
+
+class MyStack:
+    def __init__(self):
+        self.q1 = deque()     # 主队列，队头是栈顶
+        self.q2 = deque()     # 辅助队列
+
+    def push(self, x):
+        self.q2.append(x)
+        while self.q1:
+            self.q2.append(self.q1.popleft())
+        self.q1, self.q2 = self.q2, self.q1
+
+    def pop(self):
+        return self.q1.popleft()
+
+    def top(self):
+        return self.q1[0]
+
+    def empty(self):
+        return not self.q1
+```
+
+push 是 O(n)，pop 和 top 是 O(1)。
+
+## 括号匹配与最小栈
+
+括号匹配：左括号压栈，右括号看栈顶是否配对，是则弹出，否则失败；扫完栈必须为空。空串有效，栈空遇右括号失败。O(n) 时间，O(n) 空间。
+
+```python title="valid_brackets.py"
+def is_valid(s):
+    pairs = {")": "(", "]": "[", "}": "{"}
+    stack = []
+    for ch in s:
+        if ch in "([{":
+            stack.append(ch)
+        else:
+            if not stack or stack[-1] != pairs[ch]:
+                return False        # 栈空或类型不匹配
+            stack.pop()
+    return not stack                 # 结束时不能有剩余左括号
+```
+
+最小栈用辅助栈同步记录「到当前元素为止的最小值」：压栈时新值小于等于辅助栈顶就压入，弹栈时若弹出的值等于辅助栈顶就同步弹出。
+
+```python title="min_stack.py"
+class MinStack:
+    def __init__(self):
+        self.data = []
+        self.min_stack = []    # 栈顶始终是当前最小值
+
+    def push(self, x):
+        self.data.append(x)
+        if not self.min_stack or x <= self.min_stack[-1]:
+            self.min_stack.append(x)
+
+    def pop(self):
+        x = self.data.pop()
+        if x == self.min_stack[-1]:
+            self.min_stack.pop()
+        return x
+
+    def get_min(self):
+        return self.min_stack[-1]
+```
+
+辅助栈用 `<=` 而不是 `<`：重复的最小值要各压一份，否则弹掉一个，最小值记录就没了。每个操作 O(1)，空间 O(n)。
+
+## 表达式求值与有效字符串
+
+逆波兰表达式：操作数入栈，遇运算符连弹两个数，先弹出的是右操作数，结果压回。除法截断按题目约定：Python 的 `int(a / b)` 向零截断，`//` 对负数是向下取整。最后剩一个元素。
+
+```python title="eval_rpn.py"
+def eval_rpn(tokens):
+    stack = []
+    ops = {
+        "+": lambda a, b: a + b,
+        "-": lambda a, b: a - b,
+        "*": lambda a, b: a * b,
+        "/": lambda a, b: int(a / b),   # 向零截断
+    }
+    for tok in tokens:
+        if tok in ops:
+            b = stack.pop()    # 先弹出右操作数
+            a = stack.pop()
+            stack.append(ops[tok](a, b))
+        else:
+            stack.append(int(tok))
+    return stack[-1]
+```
+
+带通配符的有效字符串：`*` 可当左括号、右括号或空串。两个栈记左括号和星号的下标，右括号先配左括号、没有再配星号；扫完后剩余左括号必须能在右边找到星号。
+
+```python title="valid_string.py"
+def check_valid_string(s):
+    left = []               # 左括号下标
+    star = []               # 星号下标
+    for i, ch in enumerate(s):
+        if ch == "(":
+            left.append(i)
+        elif ch == "*":
+            star.append(i)
+        else:
+            if left:
+                left.pop()
+            elif star:
+                star.pop()
+            else:
+                return False
+    while left and star:
+        if left.pop() > star.pop():
+            return False    # 星号必须在左括号右边
+    return not left
+```
+
+## 单调栈：下一个更大元素（每日温度）
+
+适用前提：数组静态，问每个位置左或右第一个更大、更小的元素或距离。栈存下标，对应值保持单调：新元素 i 到来时，把「第一个更大元素已出现」的栈顶弹出并当场写答案，再压入 i。每个下标进出一次，O(n) 时间、O(n) 空间。
+
+```python title="daily_temperatures.py"
+def daily_temperatures(temps):
+    n = len(temps)
+    ans = [0] * n
+    stack = []        # 存下标，对应温度从栈底到栈顶非增
+    for i, t in enumerate(temps):
+        while stack and t > temps[stack[-1]]:
+            j = stack.pop()
+            ans[j] = i - j      # 弹出时结算
+        stack.append(i)
+    return ans
+```
+
+还留在栈里的位置没有更暖的日子，答案保持 0。`>` 是严格更高，改 `>=` 就是大于等于，相等的较早位置会在当前下标被结算。
+
+::: key 进出栈时机与弹出时结算
+单调栈循环只做两件事：新元素把能确定答案的栈顶弹出并写答案，再把新下标压入。最后留在栈里的元素，答案就是默认值。
+:::
+
+## 单调栈进阶：柱状图中最大矩形与接雨水
+
+最大矩形：每根柱子为高，宽度由左右第一个更矮的柱子决定。单调递增栈存下标，当前柱更矮时弹栈顶 j，左边界是新栈顶下标加一（栈空则 0），右边界 i 减一。末尾补 0 哨兵保证全弹完。
+
+```python title="largest_rectangle.py"
+def largest_rectangle(heights):
+    heights = heights + [0]          # 哨兵，保证全部弹出
+    stack = []                       # 存下标，柱高单调递增
+    best = 0
+    for i, h in enumerate(heights):
+        while stack and heights[stack[-1]] > h:
+            j = stack.pop()
+            left = stack[-1] + 1 if stack else 0
+            best = max(best, heights[j] * (i - left))
+        stack.append(i)
+    return best
+```
+
+相等柱用 `>` 保留先来的并仍正确，改 `>=` 也行但语义变了。时间 O(n)，空间 O(n)。
+
+接雨水：栈高度递减，遇到更高柱 i 先弹坑底 bottom，新栈顶 left 是左墙、i 是右墙。本层水量 = `(i-left-1) * (min(左墙,右墙)-坑底)`。栈空就没左墙，break。每柱进出一次，O(n)。
+
+```python title="trap_rain.py"
+def trap(height):
+    stack = []           # 存下标，高度单调递减
+    water = 0
+    for i, h in enumerate(height):
+        while stack and height[stack[-1]] < h:
+            bottom = stack.pop()
+            if not stack:
+                break
+            left = stack[-1]
+            width = i - left - 1
+            depth = min(height[left], h) - height[bottom]
+            water += width * depth
+        stack.append(i)
+    return water
+```
+
+## 单调队列：滑动窗口最大值
+
+适用前提：滑动窗口内动态取最值。`deque` 存下标，求最大时让值从队头到队尾递减：入队前从队尾弹掉所有不大于它的元素（又旧又小，不可能再当最大），队头过期就弹出。每下标最多进出一次，O(n)。
+
+```python title="sliding_window_max.py"
+from collections import deque
+
+
+def max_sliding_window(nums, k):
+    dq = deque()          # 存下标，对应值单调递减
+    ans = []
+    for i, x in enumerate(nums):
+        while dq and nums[dq[-1]] <= x:
+            dq.pop()      # 新元素更大或相等，旧元素作废
+        dq.append(i)
+        if dq[0] <= i - k:
+            dq.popleft()  # 队头已经滑出窗口
+        if i >= k - 1:
+            ans.append(nums[dq[0]])
+    return ans
+```
+
+存下标不存值，才能判断过期。相等时用 `<=` 弹旧元素、队内下标最新；用 `<` 也对。要求 1 <= k <= n。
+
+## 限制区间的最大值
+
+受约束区间最值也用它。例：长度不超过 k 的非空连续子数组最大和。前缀和 `prefix` 下，`[i, j]` 的和是 `prefix[j] - prefix[i]`；固定 j，在 `i ∈ [j-k, j-1]` 找最小前缀和。
+
+```python title="max_sum_at_most_k.py"
+from collections import deque
+
+
+def max_sum_at_most_k(nums, k):
+    prefix = [0]
+    for x in nums:
+        prefix.append(prefix[-1] + x)
+    dq = deque([0])          # 存前缀下标，前缀和递增
+    best = float("-inf")
+    for j in range(1, len(prefix)):
+        while dq and dq[0] < j - k:
+            dq.popleft()     # 左端点过早，移出窗口
+        best = max(best, prefix[j] - prefix[dq[0]])
+        while dq and prefix[dq[-1]] >= prefix[j]:
+            dq.pop()         # 丢掉比当前前缀和更大的
+        dq.append(j)
+    return best
+```
+
+`best` 初始负无穷表示不允许空数组。k 要为正。O(n) 时间，O(n) 空间。
+
+## 优先队列接口预览
+
+普通队列按入队先后出队，优先队列每次弹出优先级最高（最小或最大）的元素。标准实现是二叉堆：取最值 O(1)，插入删除 O(log n)，建堆 O(n)。Python 的 `heapq` 只有函数，默认最小堆，最大堆存相反数。见第 11 章。
+
+```python title="heapq_preview.py"
+import heapq
+
+heap = [5, 1, 3]
+heapq.heapify(heap)             # 原地变最小堆，O(n)
+heapq.heappush(heap, 2)         # 插入，O(log n)
+smallest = heapq.heappop(heap)  # 弹出最小，1
+# 普通队列按入队顺序出队；优先队列按优先级（这里是值）出队
+```
+
+`heapq` 只保证堆顶最值，其余位置无序。
+
+## 结构对比与常见坑
+
+| 结构 | 入 | 出 | 取最值 | 典型场景 |
+| --- | --- | --- | --- | --- |
+| `list` 栈 | O(1) | O(1) | 栈顶 O(1) | 括号、单调栈 |
+| `deque` 队列 | O(1) | O(1) | 队头 O(1) | BFS、层序遍历 |
+| 单调栈 | 均摊 O(1) | 均摊 O(1) | 依赖比较 | 下一个更大元素 |
+| 单调队列 | 均摊 O(1) | 均摊 O(1) | 队头 O(1) | 滑动窗口最值 |
+
+- **空结构弹出**：空栈、空队列直接 `pop` 或 `peek` 会抛异常，先判空；辅助栈也要和数据栈一起判空。
+- **栈深度与递归深度**：单调栈最坏存 n 个下标，空间 O(n)；递归遍历的深度过大会撞 Python 的递归上限，要改迭代或调高。
+- **相等元素的处理**：`>` 和 `>=` 决定严格还是非严格，也决定相等元素何时弹出；接雨水、最大矩形都要按题目定义选定一种。
+- **单调队列存下标**：存值无法判断过期，存下标才能在 `dq[0] <= i - k` 时出队。
+
+## 小结
+
+- 栈后进先出、队列先进先出；`list` 做栈、`deque` 做队列，`list.pop(0)` 是 O(n)。
+- 两个栈模拟队列均摊 O(1)；两个队列模拟栈入栈 O(n)。
+- 括号匹配、最小栈、逆波兰求值和有效字符串题，都是栈的应用。
+- 单调栈弹出时结算，每个下标最多进出一次，总时间 O(n)。
+- 最大矩形、接雨水都用弹出的左右边界算贡献，差别在面积还是体积。
+- 单调队列存下标、维持单调，队头过期即弹出，用于窗口最值。
+- `heapq` 是最小堆，插入删除 O(log n)，与普通队列的区别是出队按优先级。
+- 主要坑：空结构弹出、相等元素处理、栈深度与递归深度、忘记存下标。
+""""",
+                    Summary: "栈与队列的实现与互相模拟、括号匹配、表达式求值、单调栈（下一个更大元素 / 柱状图最大矩形）、单调队列（滑动窗口最大值）、双端队列与优先队列接口。",
+                    Index: 9),
+                new(
+                    Id: "v9.algo.10",
+                    Title: "树与二叉树",
+                    BodyMd:
+"""""
+## 树的术语
+
+树是 n 个节点组成的连通无环结构：有一个根，其余节点分成若干互不相交的子树。
+
+| 术语 | 含义 |
+| --- | --- |
+| 根 | 没有父节点的唯一节点 |
+| 叶 | 没有子节点的节点，度为 0 |
+| 度 | 节点拥有的子节点个数 |
+| 深度 | 根到该节点的边数，根的深度为 0 |
+| 高度 | 该节点到最远叶子的边数，叶为 0 |
+| 满二叉树 | 每一层都排满，第 k 层有 2^(k-1) 个节点 |
+| 完全二叉树 | 除最后一层外全满，最后一层从左到右连续 |
+
+深度从上往下数，高度从下往上数，空树的高度可记为 -1。满二叉树是特殊的完全二叉树；完全二叉树允许最后一层右边缺几个节点，但不允许中间有空洞。
+
+## 存储方式
+
+链式存储的节点有 `val`、`left`、`right` 三个字段。完全二叉树还可以用数组按层序存放，下标从 0 开始：父节点 `(i-1)//2`，左孩子 `2i+1`，右孩子 `2i+2`；从 1 开始时依次为 `i//2`、`2i`、`2i+1`。不是完全二叉树时数组中间要留空，浪费空间。
+
+```python title="tree_node.py"
+class TreeNode:  # 二叉树节点
+    def __init__(self, val=0, left=None, right=None):
+        self.val = val
+        self.left = left
+        self.right = right
+
+
+root = TreeNode(1)
+root.left = TreeNode(2)
+root.right = TreeNode(3)
+print(root.left.val, root.right.val)   # 2 3
+```
+
+```python title="tree_array.py"
+# 完全二叉树的数组表示，下标从 0 开始
+tree = [1, 2, 3, 4, 5, 6, 7]
+
+
+def left(i):
+    return 2 * i + 1
+
+
+def right(i):
+    return 2 * i + 2
+
+
+def parent(i):
+    return (i - 1) // 2
+
+
+print(left(0), right(0), parent(3))   # 1 2 1
+```
+
+## 递归遍历
+
+前序是「根、左、右」，中序是「左、根、右」，后序是「左、右、根」。三者的代码只差 `out.append` 的位置，都访问每个节点恰好一次：时间 O(n)，递归栈空间 O(h)，h 最坏为 n。
+
+```python title="traversal_recursive.py"
+def preorder(root, out):
+    if not root:
+        return
+    out.append(root.val)        # 根
+    preorder(root.left, out)    # 左
+    preorder(root.right, out)   # 右
+
+
+def inorder(root, out):
+    if not root:
+        return
+    inorder(root.left, out)
+    out.append(root.val)        # 根在中间
+    inorder(root.right, out)
+
+
+def postorder(root, out):
+    if not root:
+        return
+    postorder(root.left, out)
+    postorder(root.right, out)
+    out.append(root.val)        # 根在最后
+```
+
+## 迭代遍历
+
+把递归改写成显式栈：递归的调用栈保存的是「还没处理完的节点」，显式栈做同一件事。前序：弹出就访问，先压右再压左。中序：用 cur 一路向左压栈，弹出时访问再转右。后序：按根、右、左的顺序访问后反转，得到左、右、根。
+
+```python title="traversal_iterative.py"
+def preorder_iter(root):
+    res, stack = [], [root] if root else []
+    while stack:
+        node = stack.pop()
+        res.append(node.val)
+        if node.right:
+            stack.append(node.right)     # 先压右，后压左
+        if node.left:
+            stack.append(node.left)
+    return res
+
+
+def inorder_iter(root):
+    res, stack = [], []
+    cur = root
+    while cur or stack:
+        while cur:
+            stack.append(cur)
+            cur = cur.left
+        cur = stack.pop()
+        res.append(cur.val)
+        cur = cur.right
+    return res
+
+
+def postorder_iter(root):
+    if not root:
+        return []
+    res, stack = [], [root]
+    while stack:
+        node = stack.pop()
+        res.append(node.val)
+        if node.left:
+            stack.append(node.left)
+        if node.right:
+            stack.append(node.right)
+    return res[::-1]                    # 根-右-左 反转
+```
+
+::: tip 递归与显式栈的对应
+递归函数里 `dfs(node.left)` 之前的语句在进入左子树前执行；`dfs(node.left)` 返回后执行下一句。把「进入前」和「返回后」两个时机安排好，就得到迭代版前序和中序。
+:::
+
+## 层序遍历
+
+层序遍历就是 BFS：用队列把节点按层出队。每轮先记下 `len(q)`，这一层的节点数固定，处理完它们再处理下一层。时间 O(n)，空间 O(n)。
+
+```python title="level_order.py"
+from collections import deque
+
+
+def level_order(root):
+    if not root:
+        return []
+    res = []
+    q = deque([root])
+    while q:
+        level = []
+        for _ in range(len(q)):     # 当前层的节点数固定下来
+            node = q.popleft()
+            level.append(node.val)
+            if node.left:
+                q.append(node.left)
+            if node.right:
+                q.append(node.right)
+        res.append(level)
+    return res
+```
+
+## 二叉搜索树
+
+BST 的性质：对任意节点，左子树的所有值都小于它，右子树的所有值都大于它，所以中序遍历得到升序序列。查找、插入、删除平均 O(log n)，最坏 O(n)。删除分三种：没有孩子直接删；只有一个孩子用孩子顶替；有两个孩子就用中序后继（右子树最小节点）的值替换，再递归删掉后继节点。
+
+```python title="bst.py"
+def search(root, target):  # 迭代查找
+    while root:
+        if target == root.val:
+            return root
+        root = root.left if target < root.val else root.right
+    return None
+
+
+def insert(root, val):  # 递归插入
+    if not root:
+        return TreeNode(val)
+    if val < root.val:
+        root.left = insert(root.left, val)
+    elif val > root.val:
+        root.right = insert(root.right, val)
+    return root
+
+
+def delete(root, val):  # 递归删除
+    if not root:
+        return None
+    if val < root.val:
+        root.left = delete(root.left, val)
+    elif val > root.val:
+        root.right = delete(root.right, val)
+    else:
+        if not root.left:
+            return root.right
+        if not root.right:
+            return root.left
+        succ = root.right
+        while succ.left:
+            succ = succ.left
+        root.val = succ.val
+        root.right = delete(root.right, succ.val)
+    return root
+```
+
+验证 BST 不能只比较父子节点的直接关系，必须带上下界向下传：每个节点都要落在祖先规定的开区间里。
+
+```python title="validate_bst.py"
+def is_valid_bst(node, low=float("-inf"), high=float("inf")):
+    # 每个节点必须落在祖先传下的开区间内
+    if not node:
+        return True
+    if not low < node.val < high:
+        return False
+    return (is_valid_bst(node.left, low, node.val)
+            and is_valid_bst(node.right, node.val, high))
+```
+
+::: warn BST 验证要带上下界
+只检查每个节点比左孩子大、比右孩子小是错的：左子树里更深的节点可能越过祖先的范围。把区间 `(low, high)` 一路传下去，才能挡住这种情况。
+:::
+
+## 平衡树
+
+普通 BST 在有序数据下会退化成一条链表，树高 n，操作从 O(log n) 变成 O(n)，所以需要平衡。AVL 树要求每个节点左右子树的高度差不超过 1，失衡时用四种旋转修复。红黑树用颜色约束保证从任一节点到叶子的每条路径黑节点数相同：节点红或黑，根是黑，叶子 NIL 是黑，红节点的两个孩子必须黑。两者的查找、插入、删除都是 O(log n)，平衡树本身不再手写代码。
+
+| 失衡类型 | 情形 | 调整 |
+| --- | --- | --- |
+| LL | 左孩子的左子树过高 | 右旋一次 |
+| RR | 右孩子的右子树过高 | 左旋一次 |
+| LR | 左孩子的右子树过高 | 先左旋再右旋 |
+| RL | 右孩子的左子树过高 | 先右旋再左旋 |
+
+AVL 平衡更严格、查得快，但插入删除的旋转多；红黑树放宽了平衡，增删的旋转少，工程里更常见：C++ 的 `map`、`set`，Java 的 `TreeMap`，Linux 内核的 rbtree 用的都是红黑树。
+
+## 树形 DP
+
+树形 DP 的套路是后序遍历：函数返回子树内的信息，用左右孩子的返回值拼出当前节点的答案。最大深度是 `1 + max(左深, 右深)`；直径是任意两个节点间最长路径的边数，在每个节点处用 `左深 + 右深` 更新全局最大值；最大路径和允许从任意节点起止，孩子返回的负数直接剪成 0；打家劫舍 III 返回 `(选, 不选)` 两个值，选当前节点时孩子不能选。
+
+```python title="tree_dp.py"
+def max_depth(root):
+    if not root:
+        return 0
+    return 1 + max(max_depth(root.left), max_depth(root.right))
+
+
+def diameter(root):
+    best = 0
+
+    def depth(node):
+        nonlocal best
+        if not node:
+            return 0
+        left = depth(node.left)
+        right = depth(node.right)
+        best = max(best, left + right)      # 当前节点为拐点
+        return 1 + max(left, right)
+
+    depth(root)
+    return best
+
+
+def max_path_sum(root):
+    best = float("-inf")
+
+    def gain(node):
+        nonlocal best
+        if not node:
+            return 0
+        left = max(gain(node.left), 0)      # 负贡献不要
+        right = max(gain(node.right), 0)
+        best = max(best, node.val + left + right)
+        return node.val + max(left, right)
+
+    gain(root)
+    return best
+```
+
+```python title="rob_tree.py"
+def rob(root):  # 返回选与不选当前节点的最大值
+    def dfs(node):
+        if not node:
+            return 0, 0
+        left_take, left_skip = dfs(node.left)
+        right_take, right_skip = dfs(node.right)
+        take = node.val + left_skip + right_skip
+        skip = max(left_take, left_skip) + max(right_take, right_skip)
+        return take, skip
+
+    return max(dfs(root))
+```
+
+::: key 树形 DP 先想返回值
+后序遍历时，每个节点要向父节点交回什么信息，决定了状态怎么设。最大深度返回高度，直径返回高度同时更新全局答案，打家劫舍返回选与不选两个值。把返回值的含义写在函数注释里。
+:::
+
+## 最近公共祖先
+
+在普通二叉树里找两节点的最近公共祖先，用后序递归：在左右子树分别找 p、q。两边都找到了，当前节点就是分叉点；当前节点本身是 p 或 q 就直接返回；否则把非空的一边往上交。每个节点访问一次，时间 O(n)，递归栈 O(h)。
+
+```python title="lca.py"
+def lowest_common_ancestor(root, p, q):
+    if not root or root is p or root is q:
+        return root
+    left = lowest_common_ancestor(root.left, p, q)
+    right = lowest_common_ancestor(root.right, p, q)
+    if left and right:        # 两侧各找到一个，当前就是分叉点
+        return root
+    return left or right
+```
+
+## 序列化与反序列化
+
+用前序遍历写序列，节点之间用逗号分隔，空节点写 `#` 当标记，这样树的形状可以唯一还原。反序列化用一个迭代器按同样的前序顺序递归建树：读到 `#` 就返回 None，否则创建节点再递归左右孩子。两种操作都是 O(n) 时间、O(n) 空间。
+
+```python title="codec.py"
+def serialize(root):  # 前序序列，空节点用 # 标记
+    def dfs(node):
+        if not node:
+            return ["#"]
+        return [str(node.val)] + dfs(node.left) + dfs(node.right)
+
+    return ",".join(dfs(root))
+
+
+def deserialize(data):
+    tokens = iter(data.split(","))
+
+    def build():
+        val = next(tokens)
+        if val == "#":
+            return None
+        node = TreeNode(int(val))
+        node.left = build()
+        node.right = build()
+        return node
+
+    return build()
+```
+
+## Morris 遍历
+
+Morris 遍历利用空指针做线索，把中序遍历的额外空间降到 O(1)。当前节点 cur 没有左孩子就访问它并向右走；有左孩子则找到左子树最右的节点 pre：若 `pre.right` 为空，让它指向 cur 并进入左子树；若 `pre.right` 已经是 cur，说明左子树走完，拆掉线索、访问 cur、转向右子树。时间 O(n)，空间 O(1)，用过之后必须把线索恢复原样。
+
+```python title="morris_inorder.py"
+def morris_inorder(root):
+    res = []
+    cur = root
+    while cur:
+        if not cur.left:
+            res.append(cur.val)
+            cur = cur.right
+        else:
+            pre = cur.left
+            while pre.right and pre.right is not cur:
+                pre = pre.right
+            if not pre.right:
+                pre.right = cur          # 建立临时线索
+                cur = cur.left
+            else:
+                pre.right = None         # 拆掉线索，恢复原树
+                res.append(cur.val)
+                cur = cur.right
+    return res
+```
+
+## 常见坑
+
+- **空树与单节点**：所有递归先写 `if not root: return`；单节点的直径是 0，最大路径和是该节点的值。
+- **递归深度**：链状树深达 n，Python 默认递归上限约 1000，要改迭代或 `sys.setrecursionlimit`。
+- **BST 的重复值**：先约定重复值放哪一侧（如 `<` 进左、`>=` 进右），查找、插入和上下界验证要同一约定。
+- **静态的父子比较不够**：验证 BST 必须传上下界，不能只比较父亲两个孩子的值。
+- **深度与高度别写反**：深度从根往下数，高度从节点往下数，根的定义不同会影响递推边界。
+
+## 小结
+
+- 树的名字来自度、深度、高度；满二叉树每层满，完全二叉树只允许最后一层缺右侧。
+- 完全二叉树用数组存，父与左右孩子的下标关系固定，链式存储则是三个字段。
+- 前中后序只差访问根的位置；递归与显式栈一一对应，层序用 BFS 队列。
+- BST 的中序是升序，删除有两个孩子的节点用中序后继替换，验证必须传上下界。
+- 平衡树防退化：AVL 用四种旋转，红黑树靠颜色和黑高相等，都是 O(log n)。
+- 树形 DP 是后序返回信息：最大深度、直径、最大路径和、打家劫舍 III 都是这个套路。
+- LCA 用后序递归，序列化用前序加空标记，Morris 遍历用空指针线索做到 O(1) 空间。
+- 常见坑：空树、单节点、递归深度、BST 重复值、上下界不传。
+""""",
+                    Summary: "树的术语与存储、前中后序与层序遍历（递归和迭代）、BST 的性质与增删查、平衡树（AVL / 红黑树）的动机、树形 DP、最近公共祖先、Morris 遍历与树的序列化。",
+                    Index: 10),
+                new(
+                    Id: "v9.algo.11",
+                    Title: "堆与优先队列",
+                    BodyMd:
+"""""
+## 完全二叉树与堆序性质
+
+完全二叉树除最后一层外每层都满，最后一层的节点都靠左。它用数组按层序存放时中间没有空位，下标关系固定：0 开始，父节点 `(i-1)//2`，左孩子 `2i+1`，右孩子 `2i+2`；1 开始则是 `i//2`、`2i`、`2i+1`。堆序性质指小根堆里每个节点都不大于它的两个孩子（大根堆反过来）。堆顶是最值，但整个数组并不有序。
+
+```python title="heap_index.py"
+heap = [1, 3, 2, 7, 4, 5, 6]       # 一个合法的小根堆
+n = len(heap)
+
+for i in range(n):
+    for child in (2 * i + 1, 2 * i + 2):
+        if child < n:
+            assert heap[i] <= heap[child]      # 堆序：父不大于子
+
+print(heap[0], heap[(n - 2) // 2])      # 1 2
+```
+
+::: key 堆序只约束父子
+堆只保证「每个父节点都不大于（或不小于）两个孩子」，并不保证整体有序。要取最值就用堆顶，要完整排序需要反复弹出或直接排序。
+:::
+
+## 上浮与下沉
+
+插入时把新元素放到数组末尾，与父节点比较，不满足堆序就交换并继续向上，叫上浮 sift-up，最多走 log n 层。弹出堆顶时把最后一个元素搬到堆顶、删掉末尾，再与较小的孩子交换并继续向下，叫下沉 sift-down。取堆顶 O(1)，插入和弹出都是 O(log n)。
+
+```python title="heap_manual.py"
+def sift_up(a, i):      # 上浮：和父节点比较
+    while i > 0:
+        p = (i - 1) // 2
+        if a[p] <= a[i]:
+            break
+        a[p], a[i] = a[i], a[p]
+        i = p
+
+
+def sift_down(a, i):    # 下沉：和较小孩子交换
+    n = len(a)
+    while True:
+        small, l, r = i, 2 * i + 1, 2 * i + 2
+        if l < n and a[l] < a[small]:
+            small = l
+        if r < n and a[r] < a[small]:
+            small = r
+        if small == i:
+            return
+        a[i], a[small] = a[small], a[i]
+        i = small
+
+
+def heap_push(a, x):
+    a.append(x)
+    sift_up(a, len(a) - 1)
+
+
+def heap_pop(a):
+    top, last = a[0], a.pop()
+    if a:
+        a[0] = last
+        sift_down(a, 0)
+    return top
+```
+
+## heapq 的接口
+
+Python 的 `heapq` 只操作普通 list：`heapify` 原地线性建堆，`heappush` 和 `heappop` 是 O(log n)，`heap[0]` 查看堆顶 O(1)，`heapreplace` 是弹出堆顶再压入。`heapq` 是最小堆，最大堆把数存成负数，取出后再取负。
+
+```python title="heapq_demo.py"
+import heapq
+
+h = [5, 1, 4]
+heapq.heapify(h)                 # 原地建最小堆，O(n)
+heapq.heappush(h, 2)
+print(h[0], heapq.heappop(h))    # 1 1
+
+max_h = [-3, -1, -2]             # 最大堆：所有数取负
+heapq.heapify(max_h)
+print(-heapq.heappop(max_h))     # 3
+
+heapq.heapreplace(h, 9)          # 弹出堆顶再压入，一步完成
+```
+
+元组比较先比第一个字段，优先级相同就比第二个；任务本身不能比较或不想比较时，可以加一个自增序号当 tie-break。序号还顺带保证同优先级先进先出：
+
+```python title="task_queue.py"
+import heapq
+import itertools
+
+seq = itertools.count()
+pq = []
+for name, priority in [("低", 3), ("高", 1), ("中", 2), ("高", 1)]:
+    heapq.heappush(pq, (priority, next(seq), name))
+
+order = [heapq.heappop(pq)[2] for _ in range(len(pq))]
+print(order)    # ['高', '高', '中', '低']
+```
+
+## 线性建堆为什么是 O(n)
+
+线性建堆把数组直接看作完全二叉树，从最后一个非叶节点开始往前，对每个节点做一次 sift-down。它总代价是 O(n) 而不是 O(n log n)：树里一半的节点是叶子，完全不做事；四分之一节点最多下沉一层；八分之一最多两层。求和 `n/2*0 + n/4*1 + n/8*2 + ...` 收敛到 2n，深层的节点数按指数减少，把高度乘上去的总和仍然有界。
+
+```python title="build_heap_linear.py"
+def sift_down(a, i, n):
+    while True:
+        small, l, r = i, 2 * i + 1, 2 * i + 2
+        if l < n and a[l] < a[small]:
+            small = l
+        if r < n and a[r] < a[small]:
+            small = r
+        if small == i:
+            return
+        a[i], a[small] = a[small], a[i]
+        i = small
+
+
+def build_heap(a):
+    n = len(a)
+    for i in range(n // 2 - 1, -1, -1):
+        sift_down(a, i, n)        # 从最后一个非叶节点倒着下沉
+    return a
+
+
+print(build_heap([5, 3, 8, 1, 9, 2, 7]))   # [1, 3, 2, 5, 9, 8, 7]
+```
+
+把 n 个元素逐个 `heappush` 是 O(n log n)；先把数组放好再 `heapify` 才是 O(n)。两者的结果都是合法堆，但复杂度和常数不同。
+
+## 堆排序
+
+堆排序：先线性建一个大根堆；重复 n-1 次，把堆顶（最大值）与当前末尾交换，堆大小减一，再对新堆顶 sift-down。它是原地 O(1) 额外空间、时间 O(n log n)（建堆 O(n) 加 n 次 O(log n)），而且不稳定：交换会把相等元素的相对顺序打乱。
+
+```python title="heap_sort.py"
+def heap_sort(nums):
+    n = len(nums)
+
+    def sift_down(i, end):
+        while True:
+            big, l, r = i, 2 * i + 1, 2 * i + 2
+            if l < end and nums[l] > nums[big]:
+                big = l
+            if r < end and nums[r] > nums[big]:
+                big = r
+            if big == i:
+                return
+            nums[i], nums[big] = nums[big], nums[i]
+            i = big
+
+    for i in range(n // 2 - 1, -1, -1):   # 原地建大根堆
+        sift_down(i, n)
+    for end in range(n - 1, 0, -1):
+        nums[0], nums[end] = nums[end], nums[0]
+        sift_down(0, end)
+    return nums
+
+
+print(heap_sort([4, 6, 2, 8, 1]))    # [1, 2, 4, 6, 8]
+```
+
+## TopK：最小堆与快速选择
+
+求前 k 大用大小 k 的最小堆：遍历数组，堆没满直接入，满了就与堆顶比较，大于堆顶才替换。时间 O(n log k)，空间 O(k)，天然适合数据流。快速选择是另一个思路：随机选枢轴做一次划分，只递归进入答案所在的一侧，平均 O(n)，最坏 O(n²)，额外空间 O(1)，但会改动数组且不能用于流。
+
+```python title="top_k_heap.py"
+import heapq
+
+
+def top_k_largest(nums, k):
+    if k <= 0:
+        return []
+    heap = []                     # 维护当前最大的 k 个
+    for x in nums:
+        if len(heap) < k:
+            heapq.heappush(heap, x)
+        elif x > heap[0]:
+            heapq.heapreplace(heap, x)
+    return sorted(heap, reverse=True)
+```
+
+```python title="quickselect.py"
+import random
+
+
+def quickselect(nums, k):
+    # 返回升序第 k 小（k 从 1 开始）的元素
+    target = k - 1
+    left, right = 0, len(nums) - 1
+    while left <= right:
+        p = random.randint(left, right)
+        nums[p], nums[right] = nums[right], nums[p]
+        pivot = nums[right]
+        store = left
+        for i in range(left, right):
+            if nums[i] < pivot:
+                nums[store], nums[i] = nums[i], nums[store]
+                store += 1
+        nums[store], nums[right] = nums[right], nums[store]
+        if store == target:
+            return nums[store]
+        if store < target:
+            left = store + 1
+        else:
+            right = store - 1
+    raise ValueError("k out of range")
+```
+
+| 方法 | 时间 | 额外空间 | 适用场景 |
+| --- | --- | --- | --- |
+| 排序后取前 k | O(n log n) | O(n) | 一次性、图省事 |
+| 大小 k 的最小堆 | O(n log k) | O(k) | 数据流、k 很小 |
+| 快速选择 | 平均 O(n)，最坏 O(n²) | O(1) | 一次性、可改数组 |
+
+::: tip 堆和快速选择怎么选
+数据一个个来、随时要回答，就用堆；数组都在手里、只要能算最终答案，用快速选择更快。要求稳定或对最坏情况敏感，回到排序。
+:::
+
+## 多路归并
+
+合并 K 个有序序列用堆做多路归并：堆里放每一路的当前元素，每次弹出全局最小接到结果后面，再压入该路的下一项。总时间 O(N log K)（N 是总元素数），空间 O(K)。链表版的三元组里第二项是路号，用来做 tie-break，因为节点对象无法比较。
+
+```python title="merge_k_lists.py"
+import heapq
+
+
+class ListNode:
+    def __init__(self, val=0, next=None):
+        self.val = val
+        self.next = next
+
+
+def merge_k_lists(lists):        # 每路当前节点入堆
+    heap = []
+    for i, node in enumerate(lists):
+        if node:
+            heapq.heappush(heap, (node.val, i, node))
+    dummy = tail = ListNode()
+    while heap:
+        _, i, node = heapq.heappop(heap)
+        tail.next = node
+        tail = node
+        if node.next:
+            heapq.heappush(heap, (node.next.val, i, node.next))
+    return dummy.next
+```
+
+```python title="merge_k_arrays.py"
+import heapq
+
+
+def merge_k_arrays(arrays):      # 每路当前值入堆
+    heap = []
+    for i, arr in enumerate(arrays):
+        if arr:
+            heapq.heappush(heap, (arr[0], i, 0))
+    res = []
+    while heap:
+        val, i, j = heapq.heappop(heap)
+        res.append(val)
+        if j + 1 < len(arrays[i]):
+            heapq.heappush(heap, (arrays[i][j + 1], i, j + 1))
+    return res
+
+
+print(merge_k_arrays([[1, 4], [2, 3], [5]]))   # [1, 2, 3, 4, 5]
+```
+
+## 双堆：数据流的中位数
+
+数据流中位数用两个堆：`low` 是大根堆（存负值），放较小的一半；`high` 是小根堆，放较大的一半。保持 `low` 的最大值不大于 `high` 的最小值，且 `len(low)` 等于 `len(high)` 或多 1。新数先入 `low`，把 `low` 顶弹出压入 `high`，再按两个堆的大小差搬回来。每次插入 O(log n)，读中位数 O(1)。
+
+```python title="median_finder.py"
+import heapq
+
+
+class MedianFinder:
+    def __init__(self):
+        self.low = []      # 大根堆（存负值），较小的一半
+        self.high = []     # 小根堆，较大的一半
+
+    def add_num(self, num):
+        heapq.heappush(self.low, -num)
+        heapq.heappush(self.high, -heapq.heappop(self.low))
+        if len(self.high) > len(self.low):
+            heapq.heappush(self.low, -heapq.heappop(self.high))
+
+    def find_median(self):
+        if len(self.low) > len(self.high):
+            return -self.low[0]
+        return (-self.low[0] + self.high[0]) / 2
+```
+
+## 优先队列在哪里出现
+
+优先队列是许多算法的公共零件：Dijkstra 每次从未确定的节点中取距离最小者（第 13 章）；任务调度按优先级取下一个任务（第 16 章）；Huffman 编码每次合并频次最小的两个节点（第 16 章）；本章的多路归并也用它。共同点是「动态集合里反复取最值」，这正是堆的强项。
+
+## 常见坑
+
+- **heapq 只能比较同类型**：整数和字符串比较会抛 TypeError；放进堆里的元素必须能两两比较。
+- **元组比较的 tie-break**：`(优先级, 任务)` 在优先级相同时会比较任务对象，不可比较或会破坏先进先出；加一个自增序号当第二项。
+- **惰性删除**：heapq 不能改堆内元素的键。做法是直接压入新值，弹出时用 `if d > dist[node]: continue` 跳过过期项（Dijkstra 常见写法，第 13 章）。
+- **heappop 前不判空**：空堆弹开会抛 IndexError，循环前先判 `while heap:`。
+- **下标关系错位**：0 开始的父是 `(i-1)//2`，1 开始是 `i//2`；别把两套公式混着用。
+- **建堆写成逐个 heappush**：那是 O(n log n)；原数组建堆用 heapify 才是 O(n)。
+- **最大堆忘记取负**：heapq 是最小堆，存 `-x` 后弹出再取负，0 没有影响。
+
+## 小结
+
+- 完全二叉树用数组存，父 `(i-1)//2`，左 `2i+1`，右 `2i+2`；堆序只约束父子，堆顶最值。
+- sift-up 用于插入，sift-down 用于弹出，都是沿一条路径走 O(log n)。
+- heapq 是最小堆，heappush、heappop 是 O(log n)；最大堆存负数。
+- 线性建堆从最后一个非叶节点倒着 sift-down，总代价 O(n)。
+- 堆排序原地、不稳定、O(n log n)；TopK 用大小 k 的最小堆，或平均 O(n) 的快速选择。
+- 多路归并用 (值, 路号) 的堆，O(N log K)；数据流中位数用一大一小两个堆。
+- 优先队列是 Dijkstra、任务调度、Huffman 的公共零件。
+- 常见坑：同类型比较、元组 tie-break、惰性删除 `d > dist[node]`、下标混用。
+""""",
+                    Summary: "完全二叉树与堆序、上浮与下沉、线性建堆、堆排序、TopK 与第 k 大、多路归并与合并 K 个链表、双堆求中位数、优先队列在调度与图算法里的应用。",
+                    Index: 11),
+                new(
+                    Id: "v9.algo.12",
+                    Title: "图论基础与遍历",
+                    BodyMd:
+"""""
+## 图的术语
+
+图由顶点集合 V 和边集合 E 组成。边有方向叫有向图，没有方向叫无向图。度是顶点连接的边数，有向图分入度和出度。路径是相邻顶点有边相连的顶点序列，起终点相同的路径叫环，无向图中互相可达的极大顶点集合叫连通分量。边数接近 V² 的是稠密图，远小于 V² 的是稀疏图。
+
+| 术语 | 说明 |
+| --- | --- |
+| 有向图、无向图 | 边是否有方向 |
+| 度 | 无向图数边，有向图分入度与出度 |
+| 路径、环 | 相邻有边的顶点序列；起终点相同为环 |
+| 连通分量 | 无向图里互相可达的极大顶点集合 |
+| 稠密、稀疏 | E 接近 V² 还是远小于 V² |
+
+无向图中所有顶点的度数之和等于 2E（每条边贡献两个度），有向图中所有出度之和等于所有入度之和。没有边的孤立点也是一个连通分量。
+
+## 三种表示
+
+邻接矩阵用 n×n 的 0/1 矩阵存边，查边 O(1)，但空间 O(n²)、遍历所有边要 O(n²)，适合稠密图。邻接表给每个顶点挂一个邻居列表，空间 O(n+m)、遍历所有边 O(n+m)，但不能 O(1) 查一条边。链式前向星用 head、to、next 三个数组，C++ 里常见，空间 O(n+m)，常数小。
+
+| 表示 | 空间 | 查边 | 遍历所有边 | 适用 |
+| --- | --- | --- | --- | --- |
+| 邻接矩阵 | O(n²) | O(1) | O(n²) | 稠密图 |
+| 邻接表 | O(n+m) | O(deg) | O(n+m) | 稀疏图 |
+| 链式前向星 | O(n+m) | O(deg) | O(n+m) | C++ 常用 |
+
+```python title="graph_repr.py"
+n = 4
+edges = [(0, 1), (0, 2), (1, 3)]
+
+matrix = [[0] * n for _ in range(n)]    # 邻接矩阵
+for u, v in edges:
+    matrix[u][v] = matrix[v][u] = 1
+
+adj = [[] for _ in range(n)]             # 邻接表
+for u, v in edges:
+    adj[u].append(v)
+    adj[v].append(u)
+
+print(matrix[0][1], adj[1])              # 1 [0, 3]
+```
+
+```cpp title="forward_star.cpp"
+#include <iostream>
+#include <vector>
+
+struct Edge { int to, next; };
+
+int main() {
+    const int n = 4;
+    std::vector<int> head(n, -1);   // 第一条出边下标，-1 为空
+    std::vector<Edge> edges;
+    auto add_edge = [&](int u, int v) {
+        edges.push_back({v, head[u]});
+        head[u] = static_cast<int>(edges.size()) - 1;
+    };
+    add_edge(0, 1); add_edge(0, 2); add_edge(1, 3);
+    for (int e = head[0]; e != -1; e = edges[e].next)
+        std::cout << edges[e].to << ' ';    // 2 1，逆序
+    std::cout << '\n';
+}
+```
+
+## 广度优先搜索
+
+BFS 用队列：起点入队并标记，每次弹出队头，把它所有未访问的邻点入队。先访问的节点经过的边数最少，所以在无权图里 BFS 给出最短步数。要按层序处理时用 `for _ in range(len(q))` 固定当前层节点数。时间 O(V+E)，空间 O(V)。
+
+```python title="bfs_distance.py"
+from collections import deque
+
+
+def bfs_distance(graph, start):
+    dist = {start: 0}
+    q = deque([start])
+    while q:
+        u = q.popleft()
+        for v in graph[u]:
+            if v not in dist:        # 第一次访问就是最短路
+                dist[v] = dist[u] + 1
+                q.append(v)
+    return dist
+```
+
+## 多源 BFS：腐烂的橘子
+
+多源 BFS 把所有源点同时放进初始队列，它们当第 0 层，之后一起向外扩散，每扩一层代表一分钟。不能对每个源点单独跑 BFS。腐烂的橘子题：值为 2 的格子全入队，每轮把四个方向上相邻的 1 变成 2，最后还有新鲜橘子就返回 -1，否则返回轮数。
+
+```python title="rotting_oranges.py"
+from collections import deque
+
+
+def oranges_rotting(grid):
+    rows, cols = len(grid), len(grid[0])
+    q = deque()
+    fresh = 0
+    for r in range(rows):
+        for c in range(cols):
+            if grid[r][c] == 2:
+                q.append((r, c))         # 所有腐烂橘子同时入队
+            elif grid[r][c] == 1:
+                fresh += 1
+    if fresh == 0:
+        return 0
+    minutes = 0
+    while q and fresh:
+        minutes += 1
+        for _ in range(len(q)):          # 这一分钟的一层
+            r, c = q.popleft()
+            for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                nr, nc = r + dr, c + dc
+                if 0 <= nr < rows and 0 <= nc < cols and grid[nr][nc] == 1:
+                    grid[nr][nc] = 2     # 原地标记
+                    fresh -= 1
+                    q.append((nr, nc))
+    return minutes if fresh == 0 else -1
+```
+
+## 深度优先搜索
+
+DFS 递归版：访问 u 后对每个未访问邻点递归。迭代版用显式栈；入栈时就标记，否则同一个点会被多个邻点重复压栈。DFS 可求连通分量、环检测、拓扑排序。遍历一次是 O(V+E) 时间、O(V) 空间。
+
+```python title="dfs_components.py"
+def count_components(n, graph):
+    visited = [False] * n
+    count = 0
+
+    def dfs(u):
+        visited[u] = True
+        for v in graph[u]:
+            if not visited[v]:
+                dfs(v)
+
+    for s in range(n):
+        if not visited[s]:        # 孤立点也算一个分量
+            count += 1
+            dfs(s)
+    return count
+```
+
+```python title="dfs_iterative.py"
+def dfs_iterative(graph, start):
+    seen = {start}
+    stack = [start]
+    order = []
+    while stack:
+        u = stack.pop()
+        order.append(u)
+        for v in graph[u]:
+            if v not in seen:
+                seen.add(v)        # 入栈时就标记，避免重复
+                stack.append(v)
+    return order
+```
+
+::: key BFS 与 DFS 只差取谁
+两者都把图遍历一遍，O(V+E)。BFS 用队列（先进先出）按层走，适合无权图最短路；DFS 用栈或递归（后进先出）往深走，适合连通性、拓扑顺序和回溯。换容器就换了遍历顺序。
+:::
+
+## 网格搜索与原地标记
+
+网格图把每个格子当顶点，只和上下左右四个方向相邻。方向数组写作 `((1,0), (-1,0), (0,1), (0,-1))`，走完一步要检查 `0 <= nr < rows and 0 <= nc < cols`。访问过的格子直接改成 0 或 `#`，用输入本身当 visited，省掉额外数组。岛屿数量就是每遇到一个 `1`，计数并 DFS 把整块沉成 `0`。
+
+::: warn 原地标记要赶在递归前
+在 `sink` 开头就把 `grid[r][c]` 改成 `0`，再去递归邻居。若先递归再标记，两个相邻格子会互相反复进入，直接栈溢出。
+:::
+
+```python title="num_islands.py"
+def num_islands(grid):
+    if not grid or not grid[0]:
+        return 0
+    rows, cols = len(grid), len(grid[0])
+    count = 0
+    dirs = ((1, 0), (-1, 0), (0, 1), (0, -1))
+
+    def sink(r, c):
+        grid[r][c] = "0"              # 原地改成水，代替 visited
+        for dr, dc in dirs:
+            nr, nc = r + dr, c + dc
+            if 0 <= nr < rows and 0 <= nc < cols and grid[nr][nc] == "1":
+                sink(nr, nc)
+
+    for r in range(rows):
+        for c in range(cols):
+            if grid[r][c] == "1":
+                count += 1
+                sink(r, c)
+    return count
+```
+
+被围绕的区域：边界上的 `O` 和外部连通，先把四条边上的 `O` 做 flood 标成 `#`，再扫全盘：剩下的 `O` 改成 `X`，`#` 还原成 `O`。从边界出发而不是从内部，才能分清谁被围住。
+
+```python title="surrounded_regions.py"
+def solve(board):
+    if not board or not board[0]:
+        return
+    rows, cols = len(board), len(board[0])
+
+    def mark(r, c):
+        if 0 <= r < rows and 0 <= c < cols and board[r][c] == "O":
+            board[r][c] = "#"          # 与边界连通的 O 先标记
+            mark(r + 1, c)
+            mark(r - 1, c)
+            mark(r, c + 1)
+            mark(r, c - 1)
+
+    for r in range(rows):
+        mark(r, 0)
+        mark(r, cols - 1)
+    for c in range(cols):
+        mark(0, c)
+        mark(rows - 1, c)
+    for r in range(rows):
+        for c in range(cols):
+            if board[r][c] == "O":
+                board[r][c] = "X"
+            elif board[r][c] == "#":
+                board[r][c] = "O"
+```
+
+## 拓扑排序：Kahn
+
+拓扑排序（依赖顺序）把有向无环图的顶点排成一列，使每条边的起点都在终点之前。Kahn 算法：统计每个点的入度，所有入度 0 的点进队列；每次出队一个点就把它指向的后继入度减 1，减到 0 就入队。出队个数等于顶点数则成功，否则说明有向环。时间 O(V+E)，空间 O(V)。
+
+::: tip 拓扑排序优先用 Kahn
+Kahn 用入度表加队列，天然能判有环，也不怕深递归；DFS 后序写起来短，但图很深时会撞递归上限。
+:::
+
+```python title="topo_kahn.py"
+from collections import deque
+
+
+def topo_sort(num_courses, prereqs):
+    # prereqs 的 [a, b] 表示学 a 前必须先学 b，即边 b -> a
+    graph = [[] for _ in range(num_courses)]
+    indegree = [0] * num_courses
+    for a, b in prereqs:
+        graph[b].append(a)
+        indegree[a] += 1
+    q = deque(i for i in range(num_courses) if indegree[i] == 0)
+    order = []
+    while q:
+        u = q.popleft()
+        order.append(u)
+        for v in graph[u]:
+            indegree[v] -= 1
+            if indegree[v] == 0:
+                q.append(v)
+    return order if len(order) == num_courses else []
+```
+
+## 拓扑排序：DFS 后序
+
+另一种做法用 DFS：状态 0 未访问、1 在栈上、2 已完成。遇到状态 1 的邻点说明有环，立即返回失败；节点完成时加入结果，最后整体反转，得到的就是拓扑序。时间 O(V+E)，空间 O(V)。图很深时递归会爆栈，这时优先选 Kahn。
+
+```python title="topo_dfs.py"
+def topo_dfs(num_courses, prereqs):
+    graph = [[] for _ in range(num_courses)]
+    for a, b in prereqs:
+        graph[b].append(a)
+    state = [0] * num_courses      # 0 未访问，1 在栈上，2 已完成
+    order = []
+
+    def dfs(u):
+        state[u] = 1
+        for v in graph[u]:
+            if state[v] == 1:
+                return False       # 遇到栈上的点，有环
+            if state[v] == 0 and not dfs(v):
+                return False
+        state[u] = 2
+        order.append(u)            # 后序：先完成的后进
+        return True
+
+    for i in range(num_courses):
+        if state[i] == 0 and not dfs(i):
+            return []
+    return order[::-1]
+```
+
+## 二分图判定
+
+二分图是顶点能分成两组、每条边都跨组的图。染色法：对每个未染色点染 0，用 BFS 或 DFS 让邻居染相反的颜色（`color[v] = color[u] ^ 1`）；如果碰到同色邻点就失败。必须对所有点循环，图的每个连通分量都要染到，孤立点不算矛盾。时间 O(V+E)。
+
+```python title="bipartite.py"
+from collections import deque
+
+
+def is_bipartite(graph):  # 颜色 0/1 交替染色
+    color = {}
+    for s in graph:
+        if s in color:
+            continue
+        color[s] = 0
+        q = deque([s])
+        while q:
+            u = q.popleft()
+            for v in graph[u]:
+                if v not in color:
+                    color[v] = color[u] ^ 1
+                    q.append(v)
+                elif color[v] == color[u]:
+                    return False
+    return True
+```
+
+## 并查集预告
+
+并查集（Union-Find）维护动态连通关系：`find(x)` 返回集合代表，`union(a, b)` 合并两个集合。路径压缩加按秩合并后，均摊复杂度接近 O(1)。它适合「一边加边、一边问是否连通」的在线问题，比反复 BFS 快得多。第 14 章会展开它和最小生成树的配合。
+
+## 常见坑
+
+- **重复访问**：visited 要在入队、入栈时就标记，而不是出队时才标；否则同一节点会重复入队。
+- **递归深度**：链状图深达 V，Python 默认递归上限约 1000，改迭代或调大 `sys.setrecursionlimit`。
+- **孤立点**：连通分量、二分图判定、拓扑排序都要循环全部顶点，不能只从一个起点出发。
+- **下标体系**：题目常输入 1 到 n 的编号，数组按 0 到 n-1 很省事，转换时别漏掉减一。
+- **边的方向**：课程表的 `[a, b]` 是「先 b 后 a」，建图要写成 `b -> a`，写反会找不到起点。
+- **BFS 不能求带权最短路**：无权图才是步数；带权要 Dijkstra（第 13 章）。
+
+## 小结
+
+- 图分有向与无向，度分入度出度，还有路径、环、连通分量、稠密与稀疏的概念。
+- 三表示：邻接矩阵 O(n²) 空间查边 O(1)，邻接表 O(n+m)，链式前向星是 C++ 常用写法。
+- BFS 用队列，按层走，无权图上第一次访问的距离就是最短步数；多源 BFS 把所有源点同时入队。
+- DFS 用递归或显式栈，能求连通分量；网格搜索用四方向、边界检查、原地标记当 visited。
+- 拓扑排序用 Kahn（入度表 + 队列）或 DFS 后序，出队数少于顶点数说明有环。
+- 二分图用染色法，每个连通分量都要染；并查集留在第 14 章。
+- 常见坑：标记时机、递归深度、孤立点、1-indexed 与 0-indexed 混用、边方向写反。
+""""",
+                    Summary: "图的表示（邻接矩阵 / 邻接表 / 链式前向星）、BFS 与 DFS、连通分量、拓扑排序（Kahn 与 DFS）、二分图染色、网格搜索与岛屿问题、有向图环检测。",
+                    Index: 12),
+                new(
+                    Id: "v9.algo.13",
+                    Title: "最短路径",
+                    BodyMd:
+"""""
+## 最短路径
+
+最短路径的变体虽多，动手前只需分清三件事：起点有几个、边权有没有负数、图里有没有负环。
+
+| 场景 | 边权 | 算法 | 复杂度 |
+| --- | --- | --- | --- |
+| 单源最短路 | 非负 | Dijkstra + 堆 | `O((V+E) log V)` |
+| 单源最短路 | 含负权、无负环 | Bellman-Ford | `O(VE)` |
+| 单源最短路 | 只有 0 和 1 | 0-1 BFS | `O(V+E)` |
+| 多源最短路 | 任意（无负环） | Floyd-Warshall | `O(n^3)` |
+| 判负环 | 含负权 | Bellman-Ford 第 V 轮 | `O(VE)` |
+
+统一约定：邻接表 `graph[u]` 存若干 `(v, w)`，无向边存两条有向边。
+
+```python title="graph_repr.py"
+graph = {                    # graph[u] = [(v, w), ...]
+    "A": [("B", 4), ("C", 2)],
+    "B": [("C", 1), ("D", 5)],
+    "C": [("D", 3)],
+}
+# 无向边要同时加 (u, v, w) 和 (v, u, w)
+```
+
+## Dijkstra：贪心为什么正确
+
+前提是所有边权非负。每轮从未确定的点里取 `dist` 最小的一个，认定它已经最短：另一条更短的路必须经过某个未确定的点，而那个点的距离不会更小，绕过去只会更长。堆优化把取最小交给优先队列，复杂度 `O((V+E) log V)`。弹出旧记录（`d > dist[u]`）要跳过；终点首次弹出即可返回。
+
+```python title="dijkstra_heap.py"
+import heapq
+
+def dijkstra(graph, start):
+    dist = {u: float("inf") for u in graph}
+    dist[start] = 0
+    heap = [(0, start)]
+    while heap:
+        d, u = heapq.heappop(heap)
+        if d > dist[u]:          # 旧记录，跳过
+            continue
+        for v, w in graph[u]:
+            if d + w < dist[v]:  # 松弛
+                dist[v] = d + w
+                heapq.heappush(heap, (d + w, v))
+    return dist
+```
+
+负权边会推翻这个前提。看下面这个三点图：
+
+```python title="dijkstra_negative.py"
+# A->B=2, A->C=5, C->B=-4，正确答案 A->C->B = 1
+graph = {"A": [("B", 2), ("C", 5)], "B": [], "C": [("B", -4)]}
+dist = {u: float("inf") for u in graph}
+dist["A"], done = 0, set()
+for _ in graph:
+    u = min(set(graph) - done, key=dist.get)   # 未定点中最近者
+    done.add(u)                                # 认定已最短
+    for v, w in graph[u]:
+        if v not in done:
+            dist[v] = min(dist[v], dist[u] + w)
+print(dist["B"])               # 打印 2，正确结果是 1
+```
+
+::: warn Dijkstra 不能碰负权
+A 出堆时先把 B 定为 2，之后即使发现 A->C->B 更短也不会回头。有负权边就改用 Bellman-Ford。
+:::
+
+## Bellman-Ford：逐轮松弛与负环
+
+`dist[start] = 0`，每条边都试一遍松弛，重复 `V-1` 轮（一条最短路最多 `V-1` 条边）。第 V 轮还能松弛，说明存在从源点可达的负环，最短路没有定义。复杂度 `O(VE)`，空间 `O(V+E)`，一轮没有更新可提前结束。负环检测只对源点可达的环生效，想检测全图就加一个虚拟源点连向所有点。
+
+```python title="bellman_ford.py"
+def bellman_ford(n, edges, start):
+    dist = [float("inf")] * n
+    dist[start] = 0
+    for _ in range(n - 1):          # 最多 n-1 轮
+        changed = False
+        for u, v, w in edges:
+            if dist[u] + w < dist[v]:
+                dist[v] = dist[u] + w
+                changed = True
+        if not changed:             # 提前收敛
+            break
+    for u, v, w in edges:           # 第 n 轮还能松弛 = 负环
+        if dist[u] + w < dist[v]:
+            return None
+    return dist
+```
+
+## SPFA：队列优化与它的名声
+
+SPFA 是 Bellman-Ford 的队列实现：只有被松弛成功的点才入队，出队时再松弛邻居。平均很快，最坏 `O(VE)`，网格图就能把它卡满。判负环常用「入队次数达到 V」。竞赛里说「SPFA 已死」，指不要赌数据不卡它；工程里最坏不可控，同样不建议用。
+
+```python title="spfa.py"
+from collections import deque
+
+def spfa(n, graph, start):
+    dist = [float("inf")] * n
+    in_queue = [False] * n
+    count = [0] * n                  # 入队次数
+    dist[start] = 0
+    q = deque([start])
+    in_queue[start] = True
+    while q:
+        u = q.popleft()
+        in_queue[u] = False
+        for v, w in graph[u]:
+            if dist[u] + w < dist[v]:
+                dist[v] = dist[u] + w
+                count[v] += 1
+                if count[v] >= n:    # 入队 n 次，有负环
+                    return None
+                if not in_queue[v]:
+                    in_queue[v] = True
+                    q.append(v)
+    return dist
+```
+
+::: note SPFA 的适用口径
+没有负权一律 Dijkstra；有负权就用 Bellman-Ford 或 SPFA。写 SPFA 必须带负环判断，否则可能死循环。
+:::
+
+## Floyd-Warshall：三重循环的顺序
+
+可以处理负权边，但不能有负环；点数几百最合适。`dist[i][j]` 表示 i 到 j 的最短路，k 必须在最外层，表示「只允许经过编号不超过 k 的点中转」。复杂度 `O(n^3)`，空间 `O(n^2)`。初始化 `dist[i][i] = 0`，重边取最小；用整数 INF 时内层要判断两端都可达。传递闭包把矩阵换成布尔、`min` 换成或，`k` 同样在最外层。
+
+```python title="floyd.py"
+INF = float("inf")
+
+def floyd(n, edges):
+    dist = [[INF] * n for _ in range(n)]
+    for i in range(n):
+        dist[i][i] = 0
+    for u, v, w in edges:
+        dist[u][v] = min(dist[u][v], w)   # 重边取最小
+    for k in range(n):                    # 中转点在最外层
+        for i in range(n):
+            if dist[i][k] == INF:
+                continue
+            for j in range(n):
+                nd = dist[i][k] + dist[k][j]
+                if nd < dist[i][j]:
+                    dist[i][j] = nd
+    return dist
+```
+
+## 0-1 BFS：边权只有 0 和 1
+
+边权只有 0 和 1 时，双端队列可以在 `O(V+E)` 内求出最短路。关键在让队列里的距离保持非降：松弛成功的点，边权为 0 推到队首（距离不变），为 1 放到队尾（距离加一）。队列里允许重复点，别像普通 BFS 那样一入队就标记 visited，否则会错过更短的路。
+
+```python title="zero_one_bfs.py"
+from collections import deque
+
+def zero_one_bfs(n, graph, start):
+    dist = [float("inf")] * n
+    dist[start] = 0
+    dq = deque([start])
+    while dq:
+        u = dq.popleft()
+        for v, w in graph[u]:
+            nd = dist[u] + w
+            if nd >= dist[v]:
+                continue
+            dist[v] = nd
+            if w == 0:
+                dq.appendleft(v)     # 0 权边进队首
+            else:
+                dq.append(v)         # 1 权边进队尾
+    return dist
+```
+
+## A*：给 Dijkstra 一个方向
+
+A* 按 `f(n) = g(n) + h(n)` 排序：`g` 是起点到 n 的已知代价，`h` 是到终点剩余代价的估计。只要 `h` 从不高估真实剩余距离（admissible，可采纳），终点首次弹出就是最优解；若还满足三角不等式，每个点只会被有效扩展一次。`h ≡ 0` 时退化成 Dijkstra。`h` 越准扩展越少；高估破坏最优性，过于保守则没有加速。
+
+```python title="astar_graph.py"
+import heapq
+
+def astar(graph, h, start, goal):
+    g = {start: 0}
+    heap = [(h[start], 0, start)]
+    while heap:
+        _, cost, u = heapq.heappop(heap)
+        if u == goal:                    # 终点首次弹出即最短
+            return cost
+        if cost > g.get(u, float("inf")):
+            continue
+        for v, w in graph[u]:
+            ng = cost + w
+            if ng < g.get(v, float("inf")):
+                g[v] = ng
+                heapq.heappush(heap, (ng + h[v], ng, v))
+    return -1
+
+graph = {0: [(1, 2), (2, 4)], 1: [(3, 4)], 2: [(3, 1)], 3: []}
+h = {0: 3, 1: 2, 2: 1, 3: 0}          # 曼哈顿距离，可采纳
+print(astar(graph, h, 0, 3))          # 5
+```
+
+## 路径还原、最短路计数与分层图
+
+路径还原用 `prev[v] = u` 记录松弛成功时的前驱，最后从终点沿 `prev` 回退再翻转。最短路计数在松弛时同步完成：`nd < dist[v]` 重置 `ways[v] = ways[u]`，`nd == dist[v]` 累加 `ways[v] += ways[u]`；它依赖按距离不减的处理顺序，有零权边时要分层。条数可能指数级，通常要求取模。
+
+```python title="count_paths.py"
+import heapq
+
+def count_paths(graph, start, target):
+    dist = {u: float("inf") for u in graph}
+    ways = {u: 0 for u in graph}
+    dist[start], ways[start] = 0, 1
+    heap = [(0, start)]
+    while heap:
+        d, u = heapq.heappop(heap)
+        if d > dist[u]:
+            continue
+        for v, w in graph[u]:
+            if d + w < dist[v]:
+                dist[v], ways[v] = d + w, ways[u]    # 更短，重置
+                heapq.heappush(heap, (d + w, v))
+            elif d + w == dist[v]:
+                ways[v] += ways[u]                   # 一样短，累加
+    return dist[target], ways[target]
+```
+
+分层图把额外状态变成图的维度。比如每条边可选免费或付费，就把节点拆成 `(u, used)`：付费边留在本层，免费边连向下一层，然后在新图上跑最短路。
+
+```python title="layered_graph.py"
+import heapq
+
+def min_cost(graph, start, target, k):
+    dist = {(start, 0): 0}                 # 状态：(点, 已用次数)
+    heap = [(0, start, 0)]
+    while heap:
+        d, u, used = heapq.heappop(heap)
+        if d > dist[(u, used)]:
+            continue
+        for v, w in graph[u]:
+            moves = [(v, used, d + w)]      # 正常付费
+            if used < k:
+                moves.append((v, used + 1, d))   # 免费一次
+            for nv, nu, nd in moves:
+                if nd < dist.get((nv, nu), float("inf")):
+                    dist[(nv, nu)] = nd
+                    heapq.heappush(heap, (nd, nv, nu))
+    return min(dist.get((target, u), float("inf"))
+               for u in range(k + 1))
+```
+
+## 常见坑与算法选择
+
+- **重边**：邻接表允许多条边，Dijkstra、Bellman-Ford 会自动处理；Floyd 初始化取 `min`。
+- **自环**：非负自环无害；负自环就是负环，Bellman-Ford 能判出来。
+- **INF 溢出**：Python 的 `float("inf")` 安全；C++ 用整数 INF 要判断 `dist[u] != INF`，别让 `INF + w` 变成负数。
+- **提前返回**：只有「弹出时 `d == dist[u]` 且 `u` 是终点」才能返回；计数题不能提前结束。
+
+## 小结
+
+- 先分类：起点个数、边权符号、有无负环，三者决定算法。
+- Dijkstra 依赖非负权，堆优化 `O((V+E) log V)`，旧记录要跳过。
+- Bellman-Ford 松弛 `V-1` 轮，第 `V` 轮还能松弛即有负环。
+- SPFA 是队列优化，最坏与 Bellman-Ford 同阶，别赌数据。
+- Floyd-Warshall 的 `k` 必须在最外层，适合多源最短路与传递闭包。
+- 边权只有 0 和 1 时用 0-1 BFS，复杂度 `O(V+E)`。
+- A* 是带启发函数的 Dijkstra，`h` 可采纳才保证最优。
+- 路径还原用 `prev`，计数在松弛时累加，多层状态建分层图。
+""""",
+                    Summary: "Dijkstra 与堆优化、Bellman-Ford 处理负权、SPFA 的适用与退化、Floyd-Warshall 多源最短路、0-1 BFS、A* 启发式搜索、路径还原与最短路计数。",
+                    Index: 13),
+                new(
+                    Id: "v9.algo.14",
+                    Title: "最小生成树与并查集",
+                    BodyMd:
+"""""
+## 最小生成树与并查集
+
+最小生成树（MST）在连通带权图里选 `V-1` 条边，使所有点连通且总权重最小；主角是并查集和两种贪心算法。
+
+| 问题 | 工具 | 复杂度 |
+| --- | --- | --- |
+| 判断连通、合并集合 | 并查集 | 均摊 `O(α(n))` |
+| 无向图最小生成树 | Kruskal | `O(E log E)` |
+| 稠密图最小生成树 | Prim（朴素） | `O(V^2)` |
+| 稀疏图最小生成树 | Prim + 堆 | `O((V+E) log V)` |
+
+## 并查集：只关心连通性
+
+`parent[x]` 指向父节点，根指向自己。`find` 沿父链到根，`union` 把两个根相连。不加优化树高可退化到 `n`。路径压缩在查找时把沿途节点挂到根，按秩或按大小合并总把矮树挂到高树下，树高不超过 `log n`。两者合用均摊 `O(α(n))`，反阿克曼函数，实际近乎常数。
+
+```python title="dsu.py"
+class DSU:
+    def __init__(self, n):
+        self.parent = list(range(n))
+        self.size = [1] * n
+        self.count = n                # 连通分量数
+
+    def find(self, x):
+        while self.parent[x] != x:
+            self.parent[x] = self.parent[self.parent[x]]
+            x = self.parent[x]
+        return x
+
+    def union(self, a, b):
+        ra, rb = self.find(a), self.find(b)
+        if ra == rb:
+            return False
+        if self.size[ra] < self.size[rb]:
+            ra, rb = rb, ra
+        self.parent[rb] = ra
+        self.size[ra] += self.size[rb]
+        self.count -= 1
+        return True
+```
+
+::: tip 模板只写一遍
+`parent`、`size`、`find`、`union` 四个部件背下来，后面所有并查集题目都是在这个骨架上加东西。
+:::
+
+## 并查集的常见应用
+
+典型题有两类：问无向图的连通分量数（朋友圈）；给 `a==b`、`a!=b` 的等式判断赋值是否存在。做法都是先合并相等约束，再用不等约束找矛盾；等式题必须两遍扫描，反过来做会误判。
+
+```python title="friend_circles.py"
+def count_circles(graph):
+    n = len(graph)
+    parent = list(range(n))
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    circles = n
+    for i in range(n):
+        for j in graph[i]:
+            ri, rj = find(i), find(j)
+            if ri != rj:
+                parent[ri] = rj
+                circles -= 1
+    return circles
+```
+
+```python title="equations.py"
+def check_equations(equations):
+    parent = {}
+
+    def find(x):
+        parent.setdefault(x, x)
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for eq in equations:               # 第一遍只处理相等
+        parent[find(eq[0])] = find(eq[3])
+    for eq in equations:               # 第二遍检查不等
+        if eq[1] == "!" and find(eq[0]) == find(eq[3]):
+            return False
+    return True
+```
+
+## 带权并查集：维护到根的偏移
+
+带权并查集额外记录每个点到父节点的关系量 `rel[x]`。`find` 返回后把 `rel[x]` 累加到根：加法模型（食物链，模 3）用 `(rel[x] + rel[p]) % 3`，乘法模型（除法求值）用 `weight[x] *= weight[p]`。合并时由约束算出两根之间的关系再挂接。
+
+```python title="food_chain.py"
+# 关系编码：0 同类，1 x 吃 parent，2 parent 吃 x
+def solve(n, statements):
+    parent = list(range(n + 1))
+    rel = [0] * (n + 1)                # x 相对 parent[x]
+
+    def find(x):
+        if parent[x] != x:
+            p = parent[x]
+            parent[x] = find(p)
+            rel[x] = (rel[x] + rel[p]) % 3
+        return parent[x]
+
+    fake = 0
+    for kind, x, y in statements:
+        if x > n or y > n:
+            fake += 1
+            continue
+        rx, ry = find(x), find(y)
+        want = 0 if kind == 1 else 1    # 要求同类或 x 吃 y
+        if rx == ry:
+            if (rel[x] - rel[y]) % 3 != want:
+                fake += 1
+        else:
+            parent[rx] = ry
+            rel[rx] = (rel[y] - rel[x] + want) % 3
+    return fake
+```
+
+```python title="ratio_dsu.py"
+def evaluate(equations, values, queries):
+    parent, weight = {}, {}           # weight[x] = value[x]/value[parent]
+
+    def find(x):
+        parent.setdefault(x, x)
+        weight.setdefault(x, 1.0)
+        if parent[x] != x:
+            p = parent[x]
+            parent[x] = find(p)
+            weight[x] *= weight[p]
+        return parent[x]
+
+    for (a, b), v in zip(equations, values):
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[ra] = rb
+            weight[ra] = v * weight[b] / weight[a]
+    result = []
+    for a, b in queries:
+        ra, rb = find(a), find(b)
+        result.append(weight[a] / weight[b] if ra == rb else -1.0)
+    return result
+```
+
+::: warn 带权并查集的更新顺序
+`find` 里必须先用旧父节点 `p` 递归，再用更新后的 `rel[p]` 累加 `rel[x]`；先改 `parent[x]` 再算关系，结果全错。
+:::
+
+## 最小生成树：割性质与 Kruskal
+
+割性质：把点集分成 S 和 V-S，横跨这个割的最小边一定属于某棵 MST。Kruskal 按权重排序所有边，依次尝试加入，两端已连通就跳过（否则成环），选够 `V-1` 条边为止。排序是瓶颈，复杂度 `O(E log E)`，适合稀疏图；判断成环靠并查集。
+
+```python title="has_cycle.py"
+def has_cycle(n, edges):
+    parent = list(range(n))
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for u, v in edges:
+        ru, rv = find(u), find(v)
+        if ru == rv:                   # 两端已连通，这条边成环
+            return True
+        parent[ru] = rv
+    return False
+```
+
+```python title="kruskal.py"
+def kruskal(n, edges):
+    parent = list(range(n))
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    total, used = 0, []
+    for u, v, w in sorted(edges, key=lambda e: e[2]):
+        ru, rv = find(u), find(v)
+        if ru == rv:
+            continue
+        parent[ru] = rv
+        total += w
+        used.append((u, v, w))
+        if len(used) == n - 1:         # 选够 n-1 条即可停
+            break
+    if len(used) != n - 1:             # 图不连通
+        return None
+    return total, used
+```
+
+## Prim：按点扩展
+
+Prim 从任意点开始，每次挑「已选点连向未选点」的最小边，把新点拉进树。朴素实现每轮扫所有点，`O(V^2)`，适合稠密图；优先队列维护最近边，`O((V+E) log V)`，适合稀疏图。
+
+| 对比 | Kruskal | Prim |
+| --- | --- | --- |
+| 扩展对象 | 按边 | 按点 |
+| 复杂度 | `O(E log E)` | `O((V+E) log V)` 或 `O(V^2)` |
+| 适合图 | 稀疏图 | 稠密图（朴素） |
+| 是否依赖排序 | 是 | 否 |
+| 处理不连通图 | 得到最小生成森林 | 需换起点补全 |
+
+```python title="prim.py"
+import heapq
+
+def prim(n, graph, start=0):
+    dist = [float("inf")] * n           # 到当前生成树的最短边
+    dist[start] = 0
+    used = [False] * n
+    total = 0
+    heap = [(0, start)]
+    while heap:
+        w, u = heapq.heappop(heap)
+        if used[u]:
+            continue
+        used[u] = True                  # 把 u 加入生成树
+        total += w
+        for v, nw in graph[u]:
+            if not used[v] and nw < dist[v]:
+                dist[v] = nw
+                heapq.heappush(heap, (nw, v))
+    return total if all(used) else None
+
+graph = [[(1, 1), (2, 3)], [(2, 2), (3, 4)], [(3, 5)], []]
+print(prim(4, graph))                   # 7
+```
+
+## 瓶颈生成树、唯一性与次小生成树
+
+瓶颈生成树要求最大边权最小。MST 就是最小瓶颈生成树：MST 上两点间路径的最大边，等于所有路径里最小的「最大边」，把路径代价定义为最大边权跑 Dijkstra 变体即可求出。MST 唯一性：边权两两不同时唯一；有同权边时，若同权边在把更小权边缩成连通块后成环，就存在多棵 MST。次小生成树：先求 MST，枚举一条非树边加入并删掉环上最大边，取最小增量。
+
+```python title="minimax.py"
+import heapq
+
+def minimax_path(graph, start):
+    dist = {u: float("inf") for u in graph}
+    dist[start] = 0
+    heap = [(0, start)]
+    while heap:
+        d, u = heapq.heappop(heap)
+        if d > dist[u]:
+            continue
+        for v, w in graph[u]:
+            nd = max(d, w)              # 路径代价 = 最大边权
+            if nd < dist[v]:
+                dist[v] = nd
+                heapq.heappush(heap, (nd, v))
+    return dist
+```
+
+## 动态连通：只加边与离线反向
+
+并查集只支持加边。只有加边和查询的题目直接用；遇到删边就离线反向：先建好最终状态保留的边，再从后往前把删掉的边加回去，每一步回答当时的连通块数。
+
+```python title="offline_delete.py"
+def components_online(n, edges, removed):
+    deleted = set(removed)
+    parent = list(range(n))
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    count = n
+    def add(u, v):
+        nonlocal count
+        ru, rv = find(u), find(v)
+        if ru != rv:
+            parent[ru] = rv
+            count -= 1
+
+    for i, (u, v) in enumerate(edges):
+        if i not in deleted:            # 最终状态保留的边
+            add(u, v)
+    res = [0] * (len(removed) + 1)
+    res[len(removed)] = count
+    for k in range(len(removed) - 1, -1, -1):   # 逆序加回被删的边
+        add(*edges[removed[k]])
+        res[k] = count
+    return res
+```
+
+## 常见坑
+
+- **递归 `find` 的深度**：第一次查询前树可能是一条长链，Python 递归默认约 1000 层，数据量大时改写成迭代。
+- **带权更新的顺序**：`rel[x]` 必须用旧父节点算完，再改 `parent[x]`。
+- **边排序的 tie-break**：Kruskal 只要求按权重升序；求唯一性或计数时不能打乱同权边，要按权重组处理。
+- **图不连通**：MST 要求图连通，否则 Kruskal 选不满 `n-1` 条边，应返回最小生成森林或明确报不存在。
+
+## 小结
+
+- 并查集维护连通性：`parent`、路径压缩、按大小合并，均摊 `O(α(n))`。
+- 等式方程题先处理全部相等约束，再检查不等约束是否矛盾。
+- 带权并查集用 `rel[x]` 记录到父节点的偏移，合并时算根间关系。
+- Kruskal 按边排序加并查集，`O(E log E)`，适合稀疏图。
+- Prim 按点扩展，朴素 `O(V^2)` 适合稠密图，堆优化适合稀疏图。
+- MST 是最小瓶颈生成树；同权边成环时 MST 不唯一；次小生成树可枚举替换。
+- 常见坑：递归深度、带权更新顺序、图不连通。
+""""",
+                    Summary: "并查集（路径压缩与按秩合并）、Kruskal 与 Prim、瓶颈生成树、次小生成树概念、带权并查集、连通性维护、等价类与「朋友圈」类问题。",
+                    Index: 14),
+                new(
+                    Id: "v9.algo.15",
+                    Title: "回溯与剪枝",
+                    BodyMd:
+"""""
+## 回溯与剪枝
+
+回溯是在决策树上做深度优先搜索：到达节点先判断是否到终点，再枚举所有选择，递归回来后恢复状态。递归三要素对应为：参数是当前状态，返回值决定是否继续，终止条件是路径到终点或选择列表为空。
+
+```python title="backtrack_template.py"
+def backtrack(start, nums, path, result):
+    result.append(path[:])             # 到达一个节点，记录当前路径
+    for i in range(start, len(nums)):  # 枚举选择列表
+        path.append(nums[i])           # 做选择
+        backtrack(i + 1, nums, path, result)
+        path.pop()                     # 撤销选择，回到上一层
+
+result = []
+backtrack(0, [1, 2, 3], [], result)
+print(len(result))                     # 8 个子集
+```
+
+## 子集、组合、排列
+
+三者共用一棵决策树，差别在「下一层能选谁」：子集每个节点都是答案；组合用 `start` 控制只能往后选；排列用 `used` 标记用过的元素。有重复元素时先排序，再在同一层跳过重复（排列还要看前一个是否已用）。
+
+```python title="subsets.py"
+def subsets(nums):
+    nums.sort()
+    result = []
+    def dfs(start, path):
+        result.append(path[:])
+        for i in range(start, len(nums)):
+            if i > start and nums[i] == nums[i - 1]:
+                continue               # 同层跳过重复
+            path.append(nums[i])
+            dfs(i + 1, path)
+            path.pop()
+    dfs(0, [])
+    return result
+```
+
+```python title="combinations.py"
+def combine(n, k):
+    result = []
+    def dfs(start, path):
+        if len(path) == k:
+            result.append(path[:])
+            return
+        for x in range(start, n + 1):
+            if n - x + 1 < k - len(path):
+                break                  # 剩余数字不够，剪枝
+            path.append(x)
+            dfs(x + 1, path)
+            path.pop()
+    dfs(1, [])
+    return result
+```
+
+```python title="permutations.py"
+def permute(nums):
+    nums.sort()                        # 有重复元素先排序
+    result, used = [], [False] * len(nums)
+    def dfs(path):
+        if len(path) == len(nums):
+            result.append(path[:])
+            return
+        for i, x in enumerate(nums):
+            if used[i]:
+                continue
+            if i > 0 and nums[i] == nums[i - 1] and not used[i - 1]:
+                continue               # 同层重复元素只取一次
+            used[i] = True; path.append(x)
+            dfs(path)
+            path.pop(); used[i] = False
+    dfs([])
+    return result
+```
+
+::: tip 去重口诀
+先排序，再在同层判断「和前一个相等且前一个没被用」就跳过；排列里 `used[i-1]` 为假说明前一个还没进入当前分支。
+:::
+
+## 组合总和与去重
+
+下一层从 `i` 开始表示可重复选，从 `i+1` 开始表示只用一次；去重在同层做：排序后 `i > start` 且与前一个相等就跳过。`remain` 每次减去所选值，为 0 时记录答案，`x > remain` 直接 break。
+
+```python title="combination_sum.py"
+def combination_sum(candidates, target, repeat=True):
+    candidates = sorted(candidates)
+    result, path = [], []
+    def dfs(start, remain):
+        if remain == 0:
+            result.append(path[:])
+            return
+        for i in range(start, len(candidates)):
+            x = candidates[i]
+            if x > remain:
+                break                  # 已排序，后面只会更大
+            if not repeat and i > start and x == candidates[i - 1]:
+                continue               # 同层去重
+            path.append(x)
+            dfs(i if repeat else i + 1, remain - x)
+            path.pop()
+    dfs(0, target)
+    return result
+```
+
+## 括号生成与电话号码
+
+括号生成只有两条剪枝：左括号少于 n 才能放左括号；右括号少于左括号才能放右括号。电话号码题是「第 i 层选第 i 个数字对应字母」的多叉树，答案长度固定，无额外剪枝，复杂度 `O(4^n n)`。
+
+```python title="generate_parentheses.py"
+def generate(n):
+    result = []
+    def dfs(path, left, right):
+        if len(path) == 2 * n:
+            result.append(path)
+            return
+        if left < n:                   # 还能放左括号
+            dfs(path + "(", left + 1, right)
+        if right < left:               # 右括号不能多于左括号
+            dfs(path + ")", left, right + 1)
+    dfs("", 0, 0)
+    return result
+```
+
+## 分割回文串与复原 IP
+
+分割问题把「切到哪里」当作选择：从 start 枚举 end，只有 `s[start:end+1]` 是回文时才递归，这是可行性剪枝。复原 IP 也是分割，段数固定为 4、每段 0..255、无前导零，不满足就 break 或 continue。
+
+```python title="palindrome_partition.py"
+def partition(s):
+    result, path = [], []
+    def is_pal(i, j):
+        while i < j:
+            if s[i] != s[j]:
+                return False
+            i, j = i + 1, j - 1
+        return True
+    def dfs(start):
+        if start == len(s):
+            result.append(path[:])
+            return
+        for end in range(start, len(s)):
+            if is_pal(start, end):     # 只扩展回文前缀
+                path.append(s[start:end + 1])
+                dfs(end + 1)
+                path.pop()
+    dfs(0)
+    return result
+```
+
+```python title="restore_ip.py"
+def restore_ip(s):
+    result = []
+    def dfs(start, parts):
+        if len(parts) == 4:
+            if start == len(s):
+                result.append(".".join(parts))
+            return
+        for i in range(start, min(start + 3, len(s))):
+            seg = s[start:i + 1]
+            if seg[0] == "0" and len(seg) > 1:
+                break                  # 不能有前导零
+            if int(seg) > 255:
+                break
+            parts.append(seg)
+            dfs(i + 1, parts)
+            parts.pop()
+    dfs(0, [])
+    return result
+```
+
+## N 皇后与数独
+
+N 皇后按行递归，一行一个皇后，用三个集合判冲突：列 `col`、主对角线 `row - col`、副对角线 `row + col`；放子前查、放子后加、返回后移除。数独先记录所有空格，递归填第一个空格，用行、列、宫三个集合检查，九个候选都不行就回溯。
+
+```python title="n_queens.py"
+def solve_n_queens(n):
+    cols, diag1, diag2 = set(), set(), set()
+    board = ["." * n for _ in range(n)]
+    result = []
+    def dfs(row):
+        if row == n:
+            result.append(board[:])
+            return
+        for col in range(n):
+            if col in cols or row - col in diag1 or row + col in diag2:
+                continue
+            cols.add(col)
+            diag1.add(row - col)
+            diag2.add(row + col)
+            board[row] = "." * col + "Q" + "." * (n - col - 1)
+            dfs(row + 1)
+            cols.remove(col)
+            diag1.remove(row - col)
+            diag2.remove(row + col)
+    dfs(0)
+    return result
+```
+
+```python title="sudoku.py"
+def solve_sudoku(board):
+    rows = [set() for _ in range(9)]
+    cols = [set() for _ in range(9)]
+    boxes = [set() for _ in range(9)]
+    empty = []
+    for r in range(9):
+        for c in range(9):
+            v = board[r][c]
+            if v == ".":
+                empty.append((r, c))
+            else:
+                rows[r].add(v); cols[c].add(v)
+                boxes[r // 3 * 3 + c // 3].add(v)
+    def dfs(k):
+        if k == len(empty):
+            return True
+        r, c = empty[k]
+        b = r // 3 * 3 + c // 3
+        for d in "123456789":
+            if d in rows[r] or d in cols[c] or d in boxes[b]:
+                continue
+            board[r][c] = d
+            rows[r].add(d); cols[c].add(d)
+            boxes[b].add(d)
+            if dfs(k + 1):
+                return True
+            board[r][c] = "."
+            rows[r].remove(d); cols[c].remove(d)
+            boxes[b].remove(d)
+        return False
+    return dfs(0)
+```
+
+## 剪枝的四种武器
+
+- 可行性剪枝：当前选择已经违反约束（重复、越界、非回文），不再往下走。
+- 最优性剪枝：当前代价加上下界已不优于已知答案就停；分支定界常配合排序。
+- 排序后提前 break：候选有序后，一旦 `x > remain` 或预算不足，后面的都不必再看。
+- 记忆化：同一状态被重复到达时查表返回，把指数搜索压成多项式，见单词拆分。
+
+```python title="word_break_memo.py"
+from functools import lru_cache
+
+def word_break(s, words):
+    word_set = set(words)
+    @lru_cache(maxsize=None)
+    def dfs(i):
+        if i == len(s):
+            return True
+        for j in range(i + 1, len(s) + 1):
+            if s[i:j] in word_set and dfs(j):
+                return True
+        return False
+    return dfs(0)
+```
+
+## 迭代加深与搜索顺序
+
+迭代加深从深度上限 1 开始逐次放宽，每次做限定深度的 DFS，找到答案就停。它兼顾 DFS 的低空间和 BFS 的最短步数，代价是浅层被重复搜索，总访问量仍是 `O(b^d)`，只多一个常数级因子。搜索顺序同样重要：数独先填候选最少的空格，组合按值升序排列，都能让剪枝更早生效。
+
+## 常见坑与复杂度
+
+| 模板 | 时间复杂度 | 空间 |
+| --- | --- | --- |
+| 子集 | `O(n 2^n)` | `O(n)` |
+| 组合 | `O(C(n, k) k)` | `O(k)` |
+| 排列 | `O(n! n)` | `O(n)` |
+| N 皇后 | `O(n!)` | `O(n)` |
+
+- **结果去重**：重复元素必须排序并在同层跳过，`continue` 放在递归之前。
+- **浅拷贝**：`result.append(path)` 存的是引用，回溯后会被清空，必须写 `path[:]` 或 `list(path)`。
+- **状态没恢复**：加入集合、标记 `used`、改 `board` 后，递归回来都要恢复，否则后续分支被污染。
+- **剪枝过头**：`break` 只适用于候选有序的场景；无序时用 `break` 会漏解，应写 `continue`。
+
+::: warn 先写对再剪枝
+剪枝写错会静默漏解，比超时更难查。先用小数据对拍，确认暴力版与剪枝版一致再优化。
+:::
+
+## 小结
+
+- 回溯 = 决策树 + 做选择 + 递归 + 撤销选择，模板固定为路径、选择列表、结束条件。
+- 子集每层记录答案，组合用 `start` 去重，排列用 `used`。
+- 重复元素先排序，再在同层跳过相等元素；排列用 `used[i-1]` 判断。
+- 括号生成用左右计数剪枝，数独与 N 皇后用集合判冲突。
+- 剪枝分四类：可行性、最优性、有序后 break、状态记忆化。
+- 剪枝前先写对版本，剪枝后用小数据对拍；`break` 只在有序时用。
+- 迭代加深省空间，搜索顺序优先试候选少的。
+""""",
+                    Summary: "回溯的决策树模型、排列 / 组合 / 子集模板、排序去重、N 皇后、数独、分割回文串、可行性剪枝与最优性剪枝、迭代加深与搜索顺序优化。",
+                    Index: 15),
+                new(
+                    Id: "v9.algo.16",
+                    Title: "贪心算法",
+                    BodyMd:
+"""""
+## 贪心算法
+
+贪心每一步都选「当前看起来最好」的选项且不回退。要得到全局最优需要两个条件：贪心选择性质（第一步的最优选择能扩展成全局最优）和最优子结构（子问题最优解能组成原问题最优解）。与 DP 的区别：DP 枚举并保留多个子问题的解，贪心只保留一个，不记录历史状态。
+
+| 对比 | 贪心 | 动态规划 |
+| --- | --- | --- |
+| 每步决策 | 直接选当前最优 | 比较所有转移 |
+| 状态 | 通常只有当前量 | 需要定义状态与转移 |
+| 正确性 | 需要证明 | 转移正确即可 |
+| 复杂度 | 通常 `O(n log n)` | 通常更高 |
+| 典型题 | 区间调度、Huffman | 背包、LIS |
+
+## 交换论证：怎么写证明
+
+证明贪心正确常用交换论证：取任意最优解，找到它与贪心解的第一个差异，用贪心的选择替换最优解里的选择，证明替换后仍最优（或不变差）；反复交换可把某个最优解变成贪心解。以「最多不重叠区间」为例：最优解第一个区间是 `[a, b]`，贪心选结束最早的 `[c, d]`，有 `d <= b`，把 `[a, b]` 换成 `[c, d]` 后后续区间仍不冲突，数量不变；若冲突，说明 `d >` 后续区间的开始，而 `d <= b`，它原本就会与 `[a, b]` 冲突，矛盾。
+
+## 区间调度与会议室
+
+区间调度按结束时间排序，每次选「开始时间不早于上一个结束时间」的区间；会议室 II 按开始时间排序，用小根堆维护会议室结束时间，堆大小就是最少会议室数；合并区间按开始时间排序，能接上就合并，否则新开一段。
+
+```python title="interval_schedule.py"
+def max_non_overlap(intervals):
+    intervals.sort(key=lambda x: x[1])   # 按结束时间升序
+    count, end = 0, float("-inf")
+    for start, finish in intervals:
+        if start >= end:                 # 不重叠，选它
+            count += 1
+            end = finish
+    return count
+
+print(max_non_overlap([(1, 3), (2, 4), (3, 5), (5, 7)]))  # 3
+```
+
+```python title="meeting_rooms.py"
+import heapq
+
+def min_rooms(intervals):
+    intervals.sort(key=lambda x: x[0])
+    rooms = []                           # 每间会议室的结束时间
+    for start, end in intervals:
+        if rooms and rooms[0] <= start:
+            heapq.heappop(rooms)         # 最早的会议室空出来了
+        heapq.heappush(rooms, end)
+    return len(rooms)
+
+print(min_rooms([(0, 30), (5, 10), (15, 20)]))  # 2
+```
+
+```python title="merge_intervals.py"
+def merge(intervals):
+    intervals.sort(key=lambda x: x[0])
+    merged = []
+    for start, end in intervals:
+        if merged and start <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], end)
+        else:
+            merged.append([start, end])
+    return merged
+
+print(merge([[1, 3], [2, 6], [8, 10], [15, 18]]))
+# [[1, 6], [8, 10], [15, 18]]
+```
+
+## 跳跃游戏与加油站
+
+跳跃游戏 I 维护「当前能到的最远下标」，遍历位置超过它就失败；跳跃游戏 II 在 `i == cur_end` 时计数加一，等价于 BFS 的层数。加油站：总油量小于总消耗一定无解；否则从 0 出发，油量中途为负就把起点挪到下一个站，因为这一段内任何起点都不行。
+
+```python title="jump_game.py"
+def can_jump(nums):
+    reach = 0                        # 当前能到达的最远下标
+    for i, x in enumerate(nums):
+        if i > reach:                # 连 i 都到不了
+            return False
+        reach = max(reach, i + x)
+    return True
+
+def min_jumps(nums):
+    jumps, cur_end, farthest = 0, 0, 0
+    for i in range(len(nums) - 1):
+        farthest = max(farthest, i + nums[i])
+        if i == cur_end:             # 必须再跳一次
+            jumps += 1
+            cur_end = farthest
+    return jumps
+
+print(can_jump([2, 3, 1, 1, 4]), min_jumps([2, 3, 1, 1, 4]))  # True 2
+```
+
+```python title="gas_station.py"
+def can_complete_circuit(gas, cost):
+    start, tank, total = 0, 0, 0
+    for i in range(len(gas)):
+        tank += gas[i] - cost[i]
+        total += gas[i] - cost[i]
+        if tank < 0:                 # 从 start 到 i 走不通
+            start = i + 1            # 起点只能往后挪
+            tank = 0
+    return start if total >= 0 else -1
+
+print(can_complete_circuit([1, 2, 3, 4, 5], [3, 4, 5, 1, 2]))  # 3
+```
+
+## 分发糖果与摆动序列
+
+分发糖果要满足「分高的比相邻多」，左右各扫一遍，取两次结果的最大值。摆动序列的长度只与相邻差值的正负有关，连续上升或下降只算一次，用 `up`、`down` 交替更新即可。
+
+```python title="candy.py"
+def candy(ratings):
+    n = len(ratings)
+    left = [1] * n
+    for i in range(1, n):            # 从左到右，处理右比左大的
+        if ratings[i] > ratings[i - 1]:
+            left[i] = left[i - 1] + 1
+    right = [1] * n
+    for i in range(n - 2, -1, -1):   # 从右到左，处理左比右大的
+        if ratings[i] > ratings[i + 1]:
+            right[i] = right[i + 1] + 1
+    return sum(max(a, b) for a, b in zip(left, right))
+
+print(candy([1, 0, 2]))               # 5
+```
+
+```python title="wiggle.py"
+def wiggle_max_length(nums):
+    if len(nums) < 2:
+        return len(nums)
+    up = down = 1
+    for i in range(1, len(nums)):
+        if nums[i] > nums[i - 1]:
+            up = down + 1            # 上升沿接在下降后面
+        elif nums[i] < nums[i - 1]:
+            down = up + 1
+    return max(up, down)
+
+print(wiggle_max_length([1, 7, 4, 9, 2, 5]))   # 6
+```
+
+## Huffman 编码与任务调度
+
+Huffman 编码把字符权重放进小根堆，每次取最小的两个合并再放回，合并代价之和就是最优编码的总长度，复杂度 `O(n log n)`。任务调度带冷却时，每轮最多安排 `n+1` 个不同任务，用大根堆按剩余次数取任务，本轮结束后把冷却完的放回。
+
+```python title="huffman.py"
+import heapq
+
+def huffman_cost(weights):
+    heap = list(weights)
+    heapq.heapify(heap)
+    total = 0
+    while len(heap) > 1:
+        a = heapq.heappop(heap)
+        b = heapq.heappop(heap)
+        merged = a + b               # 取最小的两个合并
+        total += merged              # 每次合并的代价累加
+        heapq.heappush(heap, merged)
+    return total
+
+print(huffman_cost([5, 9, 12, 13, 16, 45]))  # 224
+```
+
+```python title="task_scheduler.py"
+import heapq
+from collections import Counter
+
+def least_interval(tasks, n):
+    heap = [-c for c in Counter(tasks).values()]
+    heapq.heapify(heap)
+    time = 0
+    while heap:
+        batch, used = [], 0
+        for _ in range(n + 1):
+            if heap:
+                c = -heapq.heappop(heap)
+                used += 1
+                if c > 1:
+                    batch.append(-(c - 1))
+        for x in batch:
+            heapq.heappush(heap, x)
+        time += n + 1 if heap or batch else used
+    return time
+
+print(least_interval(["A", "A", "A", "B", "B", "B"], 2))  # 8
+```
+
+## 排序 + 贪心：气球与身高队列
+
+用最少箭引爆气球和区间调度几乎一样，只是按区间右端点排序，判断「左端点大于当前箭的位置」。根据身高重建队列：先按身高降序、同身高按人数升序排序，再依次把每个人插到队列第 `k` 个位置，这样前面恰好有 `k` 个不矮于他的人。
+
+```python title="min_arrows.py"
+def find_min_arrows(points):
+    points.sort(key=lambda p: p[1])   # 按右端点升序
+    arrows, pos = 0, float("-inf")
+    for start, end in points:
+        if start > pos:              # 这支箭射不到这个气球
+            arrows += 1
+            pos = end
+    return arrows
+
+print(find_min_arrows([[10, 16], [2, 8], [1, 6], [7, 12]]))  # 2
+```
+
+```python title="reconstruct_queue.py"
+def reconstruct_queue(people):
+    # people[i] = [身高, 前面身高不低于他的人数]
+    people.sort(key=lambda p: (-p[0], p[1]))   # 高的在前，k 小的在前
+    queue = []
+    for h, k in people:
+        queue.insert(k, [h, k])      # 直接插到第 k 个位置
+    return queue
+
+print(reconstruct_queue([[7, 0], [4, 4], [7, 1], [5, 0], [6, 1], [5, 2]]))
+# [[5, 0], [7, 0], [5, 2], [6, 1], [4, 4], [7, 1]]
+```
+
+## 什么时候不能贪心
+
+贪心反例的关键在于「选当前最优会堵死后面更好的组合」。0/1 背包按单位重量价值排序贪心会出错：容量 10，物品 A 重 6 价值 12、B 重 5 价值 9、C 重 5 价值 9，贪心先拿 A 得 12，剩下 4 装不下别的；最优是拿 B 和 C，总价值 18。硬币找零同理：面值 `[1, 3, 4]`、额度 6，贪心拿 4+1+1 共 3 枚，最优是 3+3 共 2 枚。
+
+```python title="greedy_counterexample.py"
+def greedy_coins(coins, amount):
+    used = 0
+    for c in sorted(coins, reverse=True):
+        used += amount // c
+        amount %= c
+    return used if amount == 0 else -1
+
+def dp_coins(coins, amount):
+    dp = [float("inf")] * (amount + 1)
+    dp[0] = 0
+    for a in range(1, amount + 1):
+        for c in coins:
+            if c <= a:
+                dp[a] = min(dp[a], dp[a - c] + 1)
+    return dp[amount]
+
+print(greedy_coins([1, 3, 4], 6), dp_coins([1, 3, 4], 6))  # 3 2
+```
+
+::: warn 贪心前先找反例
+构造两个小数据：一个让贪心失败，一个让贪心与暴力一致。找不到反例不代表证明成立，但找到反例能立刻省下证明。
+:::
+
+## 常见坑与判断清单
+
+| 问题 | 排序键或数据结构 |
+| --- | --- |
+| 最多不重叠区间 | 结束时间升序 |
+| 最少会议室 | 开始时间升序 + 小根堆 |
+| 合并区间 | 开始时间升序 |
+| 最少箭引爆气球 | 右端点升序 |
+| 根据身高重建队列 | 身高降序、k 升序 |
+| Huffman 合并 | 权重小根堆 |
+
+- **排序键选错**：区间类问题最常见的是把开始时间当成结束时间排序；先写清判断条件再定键。
+- **相等元素的处理**：结束时间相同时顺序任意；重建队列时同身高要按 `k` 升序。
+- **边界区间**：端点能否相接按题意决定（`start >= end` 还是 `start > end`）。
+- **贪心换不来最优**：0/1 背包、面值不规整的硬币找零别硬套，先想 DP 或搜索。
+- **跳跃游戏 II 的计数时机**：在 `i == cur_end` 时加一，不要在每个位置都加。
+
+::: key 判断能不能贪心
+先找反例，再写交换论证；两样都拿不出来就退回动态规划或搜索。
+:::
+
+## 小结
+
+- 贪心需要贪心选择性质和最优子结构，与 DP 的区别是不枚举、不回退。
+- 交换论证是证明贪心的标准方法：找第一个差异，替换，保持最优。
+- 区间类问题多按结束时间或开始时间排序，配合堆或指针。
+- 跳跃游戏用最远下标，加油站判断总油量并把起点后移。
+- 分发糖果左右各扫一遍；摆动序列只数相邻差值符号的变化。
+- Huffman 用堆合并最小权重；任务调度用堆模拟每一轮冷却。
+- 贪心失效的典型是 0/1 背包和面值不规整的硬币找零。
+- 常见坑：排序键、相等元素、区间端点开闭、计数时机。
+""""",
+                    Summary: "贪心的适用条件与反例、交换论证、区间调度与会议室、跳跃游戏、加油站、Huffman 编码、任务调度、以及「什么时候不能贪心」的判断清单。",
+                    Index: 16),
+                new(
+                    Id: "v9.algo.17",
+                    Title: "动态规划",
+                    BodyMd:
+"""""
+## 状态、转移与遍历顺序
+
+动态规划（DP）适用于有**最优子结构**和**重叠子问题**的问题。三要素：**状态定义**（`dp[i]` 的语义，是「至多」还是「恰好」）、**转移方程**、**边界与遍历顺序**。**无后效性**：状态确定后，后续决策只依赖状态，与到达方式无关；若有关，就把历史装进状态，例如 `mask`、`tight`。
+
+::: note
+**状态定义先写成一句中文。**先写下「`dp[i][j]` 表示……时的最大/最小值」再写转移。写不出这句话，说明状态还没想清楚。
+:::
+
+## 四步：从暴力递归到空间优化
+
+按「暴力递归 → 记忆化 → 递推 → 空间优化」推进，前两步保证正确。斐波那契的暴力递归是 `O(2^n)`，记忆化与递推都是 `O(n)`，滚动变量后空间 `O(1)`。记忆化只算可达状态、方向好写；递推没有递归开销，便于滚动数组和后续优化。
+
+::: key
+**先写对，再优化。**递归函数的参数就是天然状态。确认暴力递归正确后加缓存，再改递推，最后压空间；跳过前两步直接写一维转移是 DP 错误的主要来源。
+:::
+
+```python title="fib_four_steps.py"
+from functools import lru_cache
+
+def fib_rec(n):                     # 1. 暴力递归
+    return n if n < 2 else fib_rec(n - 1) + fib_rec(n - 2)
+
+@lru_cache(None)                    # 2. 记忆化
+def fib_memo(n):
+    return n if n < 2 else fib_memo(n - 1) + fib_memo(n - 2)
+
+def fib_dp(n):                      # 3/4. 递推 + 滚动变量
+    a, b = 0, 1
+    for _ in range(n):
+        a, b = b, a + b
+    return a
+```
+
+## 线性 DP：爬楼梯、打家劫舍与最大子数组和
+
+爬楼梯是 `dp[i] = dp[i-1] + dp[i-2]`，边界 `dp[0] = dp[1] = 1`。打家劫舍的 `dp[i]` 是前 i 间房的最大金额，转移取「不偷第 i 间」与「偷第 i 间并跳过第 i-1 间」的较大值；环形版本拆成不含首间和不含尾间两段。最大子数组和用 `cur` 表示以当前元素结尾的最大和。时间 `O(n)`、滚动后空间 `O(1)`；空数组返回 0，全负数数组取最大的那个负数。
+
+```python title="linear_dp.py"
+def rob(houses):
+    dp = [0] * (len(houses) + 1)    # dp[i]：前 i 间房的最大金额
+    for i in range(1, len(houses) + 1):
+        take = houses[i - 1] + (dp[i - 2] if i > 1 else 0)
+        dp[i] = max(dp[i - 1], take)
+    return dp[-1]
+
+def max_subarray(nums):
+    best = cur = nums[0]            # cur：以当前元素结尾的最大和
+    for x in nums[1:]:
+        cur = max(x, cur + x)       # 接上前面，还是从 x 重新开始
+        best = max(best, cur)
+    return best
+```
+
+## 最长递增子序列：O(n²) 到 O(n log n)
+
+`dp[i]` 为以 `nums[i]` 结尾的最长严格递增子序列长度，枚举前驱，时间 `O(n²)`。优化维护 `tails[k]`：长度为 `k+1` 的递增子序列的**最小结尾**。`tails` 单调递增，可二分查找：严格递增用 `bisect_left`，非递减用 `bisect_right`，时间 `O(n log n)`、空间 `O(n)`。空数组返回 0；`tails` 不保证是原序列中的真实子序列，只能求长度；输出方案要另记前驱。
+
+```python title="lis.py"
+from bisect import bisect_left
+
+def lis_n2(nums):
+    dp = [1] * len(nums)            # dp[i]：以 nums[i] 结尾的 LIS
+    for i in range(len(nums)):
+        for j in range(i):
+            if nums[j] < nums[i]:
+                dp[i] = max(dp[i], dp[j] + 1)
+    return max(dp, default=0)
+
+def lis_nlogn(nums):
+    tails = []                      # tails[k]：长度 k+1 的最小结尾
+    for x in nums:
+        p = bisect_left(tails, x)   # 非递减改用 bisect_right
+        if p == len(tails):
+            tails.append(x)
+        else:
+            tails[p] = x
+    return len(tails)
+```
+
+## 背包：01 与完全，只差遍历方向
+
+`dp[i][c]` 是前 i 件物品、容量 c 的最大价值，01 背包转移为 `max(dp[i-1][c], dp[i-1][c-w]+v)`。压成一维后，**倒序**遍历容量保证 `dp[c-w]` 还是上一件物品的状态；**正序**时 `dp[c-w]` 可能已被当前物品更新，同一物品被重复选，恰好变成完全背包。适用前提：重量为正整数、容量为非负整数；时间 `O(n·cap)`、一维空间 `O(cap)`。初始化：「至多容量」全部为 0；「恰好装满」只有 `dp[0] = 0`，其余为负无穷。
+
+::: warn
+**一维背包先看循环方向。**01 背包倒序、完全背包正序、分组背包先固定组再倒序枚举容量。用「同一件物品能否被选两次」自测。
+:::
+
+```python title="knapsack_basic.py"
+def knapsack_01(w, v, cap):
+    dp = [0] * (cap + 1)
+    for wi, vi in zip(w, v):
+        for c in range(cap, wi - 1, -1):   # 倒序：每件只用一次
+            dp[c] = max(dp[c], dp[c - wi] + vi)
+    return dp[cap]
+
+def knapsack_complete(w, v, cap):
+    dp = [0] * (cap + 1)
+    for wi, vi in zip(w, v):
+        for c in range(wi, cap + 1):       # 正序：可以重复选
+            dp[c] = max(dp[c], dp[c - wi] + vi)
+    return dp[cap]
+```
+
+## 多重背包、分组背包与方案计数
+
+多重背包每件物品有有限个：二进制拆分把 `count` 拆成 `1, 2, 4, …` 与余数，每组当作新物品做 01 背包，复杂度 `O(cap·Σlog count)`。分组背包每组至多选一件：组外层、容量倒序、组内枚举。计数题物品外层、容量正序得到组合数（`dp[c] += dp[c-coin]`，`dp[0] = 1`），反过来得到排列数；求具体方案要另存选择或在二维表回溯。
+
+```python title="knapsack_variants.py"
+def knapsack_multi(cnt, w, v, cap):
+    items = []
+    for num, wi, vi in zip(cnt, w, v):
+        k = 1
+        while num:
+            take = min(k, num)             # 二进制拆成 1,2,4...
+            items.append((take * wi, take * vi))
+            num -= take
+            k *= 2
+    dp = [0] * (cap + 1)
+    for a, b in items:                     # 退化成 01 背包
+        for c in range(cap, a - 1, -1):
+            dp[c] = max(dp[c], dp[c - a] + b)
+    return dp[cap]
+
+def group_knapsack(groups, cap):
+    dp = [0] * (cap + 1)
+    for group in groups:
+        for c in range(cap, -1, -1):       # 组外层，容量倒序
+            for wi, vi in group:
+                if c >= wi:
+                    dp[c] = max(dp[c], dp[c - wi] + vi)
+    return dp[cap]
+```
+
+## 二维 DP：LCS、编辑距离与网格
+
+最长公共子序列（LCS）：`dp[i][j]` 是两个前缀的 LCS 长度，字符相同取左上加一，否则取上、左的较大值。编辑距离：`dp[i][j]` 是把 `a` 前缀变成 `b` 前缀的最少操作数，相同不操作，不同取 `min(删除, 插入, 替换) + 1`；第一行 `dp[0][j] = j`、第一列 `dp[i][0] = i`。两者时间空间都是 `O(mn)`，压成一行时要保存左上角旧值。网格：最小路径和 `min(上, 左) + 网格值`，不同路径 `上 + 左`；第一行、第一列单独初始化。
+
+```python title="lcs.py"
+def lcs(a, b):
+    m, n = len(a), len(b)
+    dp = [[0] * (n + 1) for _ in range(m + 1)]
+    for i in range(1, m + 1):
+        for j in range(1, n + 1):
+            if a[i - 1] == b[j - 1]:
+                dp[i][j] = dp[i - 1][j - 1] + 1
+            else:
+                dp[i][j] = max(dp[i - 1][j], dp[i][j - 1])
+    return dp[m][n]
+```
+
+```python title="grid_dp.py"
+def unique_paths(m, n):
+    dp = [1] * n                    # 第一行只能一直向右
+    for _ in range(1, m):
+        for j in range(1, n):
+            dp[j] += dp[j - 1]
+    return dp[n - 1]
+```
+
+## 区间 DP：先短后长
+
+区间 DP 的状态是 `[i, j]`，转移枚举分割点 `k`；**必须先按区间长度从小到大计算**。最长回文子序列两端字符相同取内部加二，否则舍弃一端，时间 `O(n²)`。戳气球 / 矩阵链乘枚举「最后一步」：戳气球设 `k` 为区间内最后被戳破的气球，贡献 `a[i] * a[k] * a[j]`，两端补 1；石子合并为 `dp[i][k] + dp[k+1][j] + 区间和`，前缀和使区间和 `O(1)`，总时间 `O(n³)`。边界：`dp[i][i]` 按题意初始化，长度为 2 时注意内部下标，空区间返回 0。
+
+::: danger
+**区间 DP 的顺序不能反。**先枚举左端点再枚举右端点的写法几乎必错，因为 `dp[i][j]` 依赖的 `dp[i+1][j]` 还没算出来。把长度放在最外层，并检查 `dp[i][i]` 和长度为 2 的边界。
+:::
+
+```python title="interval_dp.py"
+def longest_palindrome_subseq(s):
+    n = len(s)
+    dp = [[0] * n for _ in range(n)]
+    for i in range(n - 1, -1, -1):      # 先保证 i+1 行已算好
+        dp[i][i] = 1
+        for j in range(i + 1, n):
+            if s[i] == s[j]:
+                dp[i][j] = dp[i + 1][j - 1] + 2
+            else:
+                dp[i][j] = max(dp[i + 1][j], dp[i][j - 1])
+    return dp[0][n - 1] if n else 0
+
+def max_coins(nums):
+    a = [1] + nums + [1]
+    n = len(a)
+    dp = [[0] * n for _ in range(n)]
+    for length in range(2, n):
+        for i in range(n - length):
+            j = i + length
+            for k in range(i + 1, j):  # k 是最后被戳破的气球
+                gain = a[i] * a[k] * a[j]
+                dp[i][j] = max(dp[i][j],
+                               dp[i][k] + dp[k][j] + gain)
+    return dp[0][n - 1]
+```
+
+## 树形 DP：子树返回什么
+
+树形 DP 后序合并子树，关键是确定**每个节点向父节点返回什么**。打家劫舍 III 返回 `(不选当前节点的最大值, 选当前节点的最大值)`，选当前节点时儿子必须不选。树的直径返回向下最长路径，并用左右向下长度之和更新全局直径。最大路径和返回以当前节点为端点的向下最大和（负数分支舍去），用 `val + 左 + 右` 更新答案。时间都是 `O(n)`、递归栈 `O(h)`；链状树需调大递归上限或改显式栈。边界：空树按约定返回 0，单节点直径为 0，最大路径和至少包含一个节点。
+
+```python title="tree_dp.py"
+class Node:
+    def __init__(self, v=0, l=None, r=None):
+        self.v, self.l, self.r = v, l, r
+
+def rob_tree(root):
+    def dfs(node):
+        if not node:
+            return 0, 0
+        l0, l1 = dfs(node.l)           # 左孩子：不选 / 选
+        r0, r1 = dfs(node.r)
+        return max(l0, l1) + max(r0, r1), node.v + l0 + r0
+    return max(dfs(root))
+
+def tree_diameter(root):
+    def dfs(node):
+        if not node:
+            return 0, 0                # 向下节点数, 最大直径边数
+        dl, bl = dfs(node.l)
+        dr, br = dfs(node.r)
+        return max(dl, dr) + 1, max(bl, br, dl + dr)
+    return dfs(root)[1]
+```
+
+## 状压 DP：集合用二进制表示
+
+`n ≤ 20` 时用二进制位表示集合。旅行商（TSP）：`dp[mask][i]` 是已访问集合为 `mask`、停在 `i` 的最短路径，枚举下一个未访问的点，时间 `O(2^n·n²)`、空间 `O(2^n·n)`。集合覆盖：每个可选集合是一个掩码，`dp[mask]` 是覆盖到 `mask` 的最少集合数，转移 `mask | cov`。枚举子集 `sub = (sub - 1) & mask`，所有掩码的子集总量是 `O(3^n)`，只适合小数据。Python 整数精度无限，转 C++ 时 `1 << n` 要写 `1LL << n`。边界：TSP 起点 `dp[1][0] = 0`；集合覆盖无解要返回约定的哨兵。
+
+```python title="bitmask_dp.py"
+def tsp(dist):
+    n = len(dist)
+    INF = float("inf")
+    dp = [[INF] * n for _ in range(1 << n)]
+    dp[1][0] = 0                       # 从 0 号点出发
+    for mask in range(1 << n):
+        for i in range(n):
+            if dp[mask][i] == INF:
+                continue
+            for j in range(n):
+                if not mask >> j & 1:      # j 还没访问
+                    nxt = mask | 1 << j
+                    dp[nxt][j] = min(dp[nxt][j],
+                                     dp[mask][i] + dist[i][j])
+    full = (1 << n) - 1
+    return min(dp[full][i] + dist[i][0] for i in range(n))
+
+def set_cover(need, covers):
+    dp = [need + 1] * (1 << need)      # 无解哨兵
+    dp[0] = 0
+    for mask in range(1 << need):
+        for cov in covers:
+            dp[mask | cov] = min(dp[mask | cov], dp[mask] + 1)
+    return dp[(1 << need) - 1]
+```
+
+## 数位 DP：按位枚举
+
+模板参数：`pos` 当前位，`state` 题目相关状态，`tight` 前面的位是否与上界完全相等，`started` 是否已出现非零数字。`tight` 为真时当前位最多枚举到上界对应数字；`started` 用来排除前导零。复杂度 `O(位数 × 状态数 × 进制)`。下面统计 `1..n` 中数字 1 的总出现次数；不含相邻 1 的数用同一模板，把状态换成「上一位是否为 1」，枚举时跳过相邻的两个 1。边界：`n < 0` 返回 0，明确 0 是否计入，进制别枚举错。
+
+```python title="digit_dp.py"
+from functools import lru_cache
+
+def count_ones(n):
+    d = list(map(int, str(n)))         # 1..n 中数字 1 的总次数
+    @lru_cache(None)
+    def dfs(pos, tight, started):
+        if pos == len(d):
+            return (0, 0) if not started else (1, 0)
+        lim = d[pos] if tight else 9
+        cnt = ones = 0
+        for x in range(lim + 1):
+            nt = tight and x == lim
+            c, o = dfs(pos + 1, nt, started or x != 0)
+            if started or x:
+                o += c * (x == 1)
+            cnt += c
+            ones += o
+        return cnt, ones
+    return dfs(0, True, False)[1]
+```
+
+## 记忆化搜索、递推与优化
+
+| 对比项 | 记忆化搜索 | 递推填表 |
+| --- | --- | --- |
+| 方向 | 自顶向下，从目标状态出发 | 自底向上，从边界出发 |
+| 访问范围 | 只算可达状态 | 通常填满整张表 |
+| 递归深度 | 可能很深 | 无 |
+| 空间优化 | 较难滚动 | 容易滚动 |
+| 适合 | 状态稀疏、方向难写 | 顺序明确、需要压空间 |
+
+转移形如 `dp[i] = max(dp[j] + …)` 且候选 `j` 随 `i` 滑动时，单调队列维护候选最值，把 `O(n)` 枚举降为均摊 `O(1)`。下面用前缀和把长度不超过 `k` 的最大子数组和变成「两个前缀和之差最大」，队列存前缀和下标，时间 `O(n)`、空间 `O(n)`。
+
+```python title="dp_optimization.py"
+from collections import deque
+
+def max_sum_k(nums, k):
+    pre = [0] * (len(nums) + 1)
+    for i, x in enumerate(nums):
+        pre[i + 1] = pre[i] + x
+    best = float("-inf")
+    q = deque([0])                     # 下标递增、前缀和递增
+    for i in range(1, len(pre)):
+        while q[0] < i - k:
+            q.popleft()
+        best = max(best, pre[i] - pre[q[0]])
+        while q and pre[q[-1]] >= pre[i]:
+            q.pop()
+        q.append(i)
+    return best
+```
+
+## 常见坑与检查清单
+
+- **初始化**：最小设无穷大、最大设负无穷；计数 `dp[0] = 1`；「恰好装满」用负无穷表示不可达。
+- **遍历顺序**：区间 DP 先长度、树形 DP 后序、01 背包倒序、完全背包正序、分组背包容量倒序。
+- **压缩后读到新值**：依赖「上一行」时要么倒序，要么用临时变量存旧值。
+- **取模**：减法在 C++ 中先加 `MOD`；Python 的 `%` 非负；无穷大不参与取模。
+- **边界**：空数组、空串、单节点、容量 0 都要有定义良好的返回值。
+- **语义与计数**：至多/恰好决定初始化与答案位置；组合数与排列数只差循环顺序。
+- **状态规模**：按数据范围估算，`O(3^n)`、`O(2^n·n)` 与 `O(n²)` 的适用规模不同。
+
+## 小结
+
+- DP 三要素是状态定义、转移方程、边界与遍历顺序，无后效性决定状态携带哪些历史信息。
+- 按暴力递归、记忆化、递推、空间优化四步走，前两步保证正确，后两步优化代价。
+- 线性 DP 常见状态是「前 i 个」或「以 i 结尾」；LIS 用贪心加二分可做到 `O(n log n)`。
+- 01 背包一维倒序、完全背包一维正序，方向反了会重复选物品；恰好装满要单独初始化。
+- 二维 DP 压缩空间时保存被覆盖的旧值；区间 DP 必须先按区间长度从小到大计算。
+- 树形 DP 先想清子树向父亲返回什么；状压 DP 适合 `n ≤ 20`，用位运算维护集合。
+- 数位 DP 用 `pos`、`state`、`tight`、`started` 控制按位枚举，注意前导零和上界。
+- 初始化、遍历顺序、空输入、取模与状态语义是常见坑，数据范围要先估算再动手。
+""""",
+                    Summary: "状态定义与无后效性、线性 DP、01 / 完全 / 多重 / 分组背包、LIS 与 LCS、编辑距离、区间 DP、树形 DP、状压 DP、数位 DP、记忆化搜索与单调队列优化。",
+                    Index: 17),
+                new(
+                    Id: "v9.algo.18",
+                    Title: "字符串算法",
+                    BodyMd:
+"""""
+## 字符串的存储与 Python 不可变性
+
+Python 的 `str` 是 Unicode 码点序列，`len` 和按下标访问都是 `O(1)`。字符串**不可变**：`s[0] = "a"` 会抛 `TypeError`，所有看起来像修改的操作都返回新串。切片 `s[l:r]` 复制 `O(r-l)` 个字符，循环里反复 `s += ch` 最坏为 `O(n²)`；应把片段收进列表，最后用 `"".join(parts)` 一次拼接，`O(n)`。
+
+`in` 和 `find` 由 C 实现，常见场景很快；不要替代需要线性保证的批量匹配。
+
+::: note
+**拼接优先用 join。**需要拼接的片段先 `append` 到列表，再用 `"".join(parts)`。切片和拼接都会复制字符；在长字符串上循环切片，复杂度很容易意外升高。
+:::
+
+```python title="string_basics.py"
+parts = [ch.upper() for ch in "algorithm"]
+joined = "".join(parts)              # 一次拼接，O(n)
+s = "algorithm"
+assert joined == "ALGORITHM" and s[:4] == "algo"   # 切片复制
+# s[0] = "A" 会抛 TypeError：字符串不可变
+```
+
+## 字符串哈希：把子串变成整数
+
+把字符串看作 `BASE` 进制数，定义前缀哈希 `h[i+1] = (h[i] * BASE + s[i]) mod MOD`，并预处理 `p[i] = BASE^i mod MOD`。子串 `s[l:r]` 的哈希为：
+
+`(h[r] - h[l] * p[r-l]) % MOD`
+
+预处理 `O(n)`、查询 `O(1)`。代价是可能冲突：比较大量子串时冲突概率约 `n² / MOD` 量级。**双哈希**用两组 `(BASE, MOD)` 同时比较，降到约 `1 / (MOD1 · MOD2)`，关键场合命中后再比对原文。
+
+`BASE` 要大于字符集且随机，不用 0 或 1；`MOD` 常取大素数。Python 取模非负；C++ 注意乘法溢出与减法取模。
+
+::: warn
+**哈希相等不等于字符串相等。**冲突概率低也会发生，构造数据可能故意碰撞；正式评测优先双哈希或原文校验。
+:::
+
+```python title="rolling_hash.py"
+MOD = 10 ** 9 + 7
+BASE = 911382323                    # 大于字符集、随机选
+
+def build_hash(s):
+    h = [0] * (len(s) + 1)          # h[i]：前缀 s[:i] 的哈希
+    p = [1] * (len(s) + 1)          # p[i] = BASE^i mod MOD
+    for i, ch in enumerate(s):
+        h[i + 1] = (h[i] * BASE + ord(ch)) % MOD
+        p[i + 1] = p[i] * BASE % MOD
+    return h, p
+
+def sub_hash(h, p, l, r):
+    return (h[r] - h[l] * p[r - l]) % MOD
+```
+
+## 最长重复子串：哈希 + 二分
+
+要求同一子串至少出现两次。长度有单调性：长度 `L` 能重复，更短也一定能重复。二分长度，每次把长度为 `L` 的子串哈希放进集合，出现重复就可行。每轮 `O(n)`，总时间 `O(n log n)`、空间 `O(n)`。
+
+边界：无重复返回 0，空串和单字符也返回 0；哈希冲突会误判，可双哈希或命中后比对原文。
+
+```python title="longest_duplicate.py"
+def longest_duplicate(s):
+    n = len(s)
+    B, M = 911382323, 10 ** 9 + 7
+    h, p = [0] * (n + 1), [1] * (n + 1)
+    for i, c in enumerate(s):
+        h[i + 1] = (h[i] * B + ord(c)) % M
+        p[i + 1] = p[i] * B % M
+
+    def ok(L):
+        seen = set()
+        for i in range(n - L + 1):
+            k = (h[i + L] - h[i] * p[L]) % M
+            if k in seen:
+                return True
+            seen.add(k)
+        return False
+
+    lo, hi = 0, n - 1
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        if ok(mid):
+            lo = mid
+        else:
+            hi = mid - 1
+    return lo
+```
+
+## KMP 与前缀函数
+
+前缀函数 `pi[i]` 是 `s[0..i]` 的最长真前缀且同时为后缀的长度，`pi[0] = 0`。从 `j = pi[i-1]` 出发，字符不匹配就沿 `j = pi[j-1]` 回退，直到匹配或 `j = 0`，再 `j += 1`。
+
+匹配文本时维护已匹配长度 `j`：失配沿 `pi[j-1]` 回退；`j` 到达模式长度就记录起点，并令 `j = pi[j-1]` 允许重叠。总时间 `O(n + m)`、空间 `O(m)`；每次回退都抵消之前的增加，均摊线性。
+
+::: key
+**KMP 的下标约定要统一。**这里 `pi` 是 0 起始数组，`pi[i]` 描述 `s[:i+1]`；有些教材的 `next` 从 1 开始且 `next[1] = 0`，两者相差一位，混用时边界会多匹配或少匹配一次。
+:::
+
+```python title="kmp.py"
+def prefix_function(s):
+    # pi[i]：s[:i+1] 的最长真前缀，同时也是后缀的长度
+    pi = [0] * len(s)
+    for i in range(1, len(s)):
+        j = pi[i - 1]
+        while j and s[i] != s[j]:
+            j = pi[j - 1]
+        if s[i] == s[j]:
+            j += 1
+        pi[i] = j
+    return pi
+
+def find_all(text, pattern):
+    # 返回所有匹配的起始下标；空模式返回每个位置
+    if not pattern:
+        return list(range(len(text) + 1))
+    pi = prefix_function(pattern)
+    res = []
+    j = 0
+    for i, ch in enumerate(text):
+        while j and ch != pattern[j]:
+            j = pi[j - 1]
+        if ch == pattern[j]:
+            j += 1
+        if j == len(pattern):
+            res.append(i - j + 1)
+            j = pi[j - 1]             # 允许重叠匹配
+    return res
+```
+
+## KMP 的两个用法：重复子串与最短循环节
+
+设 `p = n - pi[n-1]`，它是 `s` 的最短周期（允许末尾不完整）。若 `n % p == 0` 且 `p < n`，则 `s` 由长度为 `p` 的子串重复 `n / p` 次构成，这是判断重复串的标准方法；否则不完整，如 `"abababa"` 的 `p = 2` 但不能整除。
+
+模式匹配用 `find_all` 找全部出现位置（可重叠）。最长的重复子串用哈希二分或后缀数组，不必枚举所有子串。
+
+```python title="kmp_period.py"
+def prefix_function(s):
+    pi = [0] * len(s)
+    for i in range(1, len(s)):
+        j = pi[i - 1]
+        while j and s[i] != s[j]:
+            j = pi[j - 1]
+        if s[i] == s[j]:
+            j += 1
+        pi[i] = j
+    return pi
+
+def repeated_period(s):
+    # 由某个子串完整重复构成时返回最小循环节，否则 0
+    if not s:
+        return 0
+    p = len(s) - prefix_function(s)[-1]
+    return p if p < len(s) and len(s) % p == 0 else 0
+```
+
+## Z 函数：与 KMP 的取舍
+
+`z[i]` 是 `s` 与 `s[i:]` 的最长公共前缀（LCP）长度，`z[0] = 0`。线性求法维护最靠右的匹配区间 `[l, r)`：`i < r` 时先取 `min(r - i, z[i - l])`，再向后扩展并更新区间；每个位置最多扩展常数次，时间 `O(n)`、空间 `O(n)`。
+
+匹配模式时构造 `pattern + "#" + text`（`#` 不在字符集中），`z` 值等于模式长度处就是一次匹配。Z 函数直接给出每个位置与开头的 LCP、代码更短；KMP 在周期与失配转移上更顺手。
+
+| 对比项 | KMP | Z 函数 |
+| --- | --- | --- |
+| 核心数组 | `pi[i]`：前缀同时是后缀的长度 | `z[i]`：与后缀的 LCP |
+| 典型用途 | 模式匹配、周期、失配转移 | 所有位置 LCP、一次匹配多位置 |
+| 时间复杂度 | `O(n + m)` | `O(n + m)` |
+
+```python title="z_function.py"
+def z_function(s):
+    # z[i] = s 与 s[i:] 的最长公共前缀长度，z[0] = 0
+    n = len(s)
+    z = [0] * n
+    l = r = 0
+    for i in range(1, n):
+        if i < r:
+            z[i] = min(r - i, z[i - l])
+        while i + z[i] < n and s[z[i]] == s[i + z[i]]:
+            z[i] += 1
+        if i + z[i] > r:
+            l, r = i, i + z[i]
+    return z
+```
+
+## Trie：按前缀组织的树
+
+Trie（字典树）每个节点代表一个前缀，边是字符；节点记录 `end`（单词结尾数）和 `through`（经过该前缀的单词数）。插入、查询、前缀计数都是 `O(L)`，空间 `O(总字符数 × 字符集)`，Python 用 `dict` 只存实际边。
+
+适用于前缀查询、自动补全、字典序枚举；空串落在根，重复插入累加计数，无分支返回 0 或 `False`。
+
+```python title="trie.py"
+class Node:
+    def __init__(self):
+        self.child, self.end, self.through = {}, 0, 0
+
+def insert(root, word):
+    node = root
+    node.through += 1
+    for ch in word:
+        node = node.child.setdefault(ch, Node())
+        node.through += 1
+    node.end += 1
+
+def walk(root, text):
+    node = root
+    for ch in text:
+        node = node.child.get(ch)
+        if node is None:
+            return None
+    return node
+
+def contains(root, word):
+    node = walk(root, word)
+    return node is not None and node.end > 0
+
+def count_prefix(root, prefix):
+    node = walk(root, prefix)
+    return node.through if node else 0
+```
+
+## Trie 进阶：字典序第 k 小与最大异或对
+
+**字典序第 k 小**：从根出发，先判断当前节点是否是单词结尾——结束标记排在所有子节点之前（短词比长词小），再按字符从小到大遍历子节点，用 `through` 跳过整棵子树。时间 `O(L · log 字符集)`。
+
+**最大异或对**：把每个数按二进制位从高到低插入二叉 Trie；查询时从高位优先走相反位，走不通才走同位，得到该数的最大异或值，对所有数取最大。时间 `O(n · B)`、空间 `O(n · B)`。重复数和 0 都能处理；负数要按固定位宽转补码，或先转成非负。
+
+```python title="trie_kth.py"
+def build_trie(words):
+    root = {"": 0}                  # "" 存经过该节点的单词数
+    for word in words:
+        node = root
+        node[""] += 1
+        for ch in word:
+            node = node.setdefault(ch, {"": 0})
+            node[""] += 1
+        node["end"] = node.get("end", 0) + 1
+    return root
+
+def kth(root, k):
+    # 按字典序返回第 k 个单词（k 从 1 开始）
+    if not 1 <= k <= root[""]:
+        return None
+    result = []
+    node = root
+    while True:
+        end = node.get("end", 0)    # 当前单词比子节点都短
+        if end:
+            if k <= end:
+                return "".join(result)
+            k -= end
+        for ch in sorted(c for c in node if len(c) == 1):
+            child = node[ch]
+            if k > child[""]:
+                k -= child[""]
+            else:
+                result.append(ch)
+                node = child
+                break
+        else:
+            return None
+```
+
+```python title="max_xor.py"
+def max_xor(nums):
+    if not nums:
+        return 0
+    top = max(nums).bit_length() - 1
+    ch = [[-1, -1]]                 # 每个节点两个孩子的编号
+    for x in nums:
+        node = 0
+        for b in range(top, -1, -1):
+            bit = x >> b & 1
+            if ch[node][bit] < 0:
+                ch[node][bit] = len(ch)
+                ch.append([-1, -1])
+            node = ch[node][bit]
+    best = 0
+    for x in nums:
+        node, cur = 0, 0
+        for b in range(top, -1, -1):
+            bit = x >> b & 1
+            want = bit ^ 1
+            if ch[node][want] >= 0:
+                cur |= 1 << b
+                node = ch[node][want]
+            else:
+                node = ch[node][bit]
+        best = max(best, cur)
+    return best
+```
+
+## Manacher：线性求最长回文子串
+
+在字符之间插入分隔符 `#`（两端放哨兵），奇偶回文统一成奇数长度处理。`p[i]` 是以 `i` 为中心的回文半径，也是原串中对应回文的长度。维护最靠右的回文区间，利用对称位置的 `p` 值先取下界再扩展；每个字符只被扩展常数次，时间 `O(n)`、空间 `O(n)`。
+
+还原答案：中心为 `i` 时，起点 `(i - p[i]) // 2`、长度 `p[i]`。边界：空串返回空串，单字符返回自身；全相同字符也能线性处理。
+
+```python title="manacher.py"
+def longest_palindrome(s):
+    if not s:
+        return ""
+    t = "^#" + "#".join(s) + "#$"   # 分隔符统一奇偶长度
+    n = len(t)
+    p = [0] * n
+    center = right = 0
+    for i in range(1, n - 1):
+        if i < right:
+            p[i] = min(right - i, p[2 * center - i])
+        while t[i - p[i] - 1] == t[i + p[i] + 1]:
+            p[i] += 1
+        if i + p[i] > right:
+            center, right = i, i + p[i]
+    i = max(range(n), key=lambda k: p[k])
+    start = (i - p[i]) // 2
+    return s[start:start + p[i]]
+```
+
+## AC 自动机：多模式匹配的入口
+
+AC 自动机就是「Trie 上的 KMP」：每个节点加失配指针 `fail`，指向「当前前缀的最长真后缀且也是某模式前缀」的节点。按 BFS 求 `fail`：`u` 经字符 `c` 走向 `v` 时，从 `u.fail` 沿失配链找第一个有 `c` 边的节点 `p`，令 `v.fail = p.next[c]`；根孩子的 `fail` 指向根。查询时沿 `next` 走，失配沿 `fail` 跳，收集节点的 `out`（建树时合并 `fail` 的 `out`）。
+
+适用于多模式匹配：模式多、文本长、要一次扫描找出全部出现；模式少或只查一次用 `in`/`find` 更简单。节点数 `O(总模式长度)`；完整转移表建树 `O(总模式长度 × 字符集)`，稀疏 `dict` 版本建树有回溯开销，文本扫描均摊线性。
+
+::: tip
+**什么时候需要 AC 自动机。**模式有几百个、文本有几十万字且要统计出现次数时才值得写；只查单个模式用 KMP 或 `str.find`，短文本多模式逐个匹配即可。
+:::
+
+```text title="ac_automaton_structure.txt"
+Node：next[字符] -> 节点, fail -> 失败指针, out[] -> 末端模式
+建树：把每个模式插入 Trie，经过节点可累计计数
+求 fail：BFS 逐层处理；对 u 的字符 c 边指向 v
+  从 u.fail 沿 fail 链找第一个有 c 边的节点 p
+  v.fail = p.next[c]，并把 v.fail 的 out 合并到 v
+匹配：沿 next 走，失配沿 fail 跳，收集 out
+```
+
+## 最小表示法、字符串排序与后缀数组
+
+**最小表示法**求循环同构串中字典序最小者的起点：双指针 `i`、`j` 与已匹配长度 `k`，比较 `s[(i+k) % n]` 与 `s[(j+k) % n]`；较大一侧可一次跳过 `k+1` 个起点。时间 `O(n)`、空间 `O(1)`。
+
+**排序与后缀数组**：`sorted(words)` 按 Unicode 码点逐字符比较，长串多时比较成本高。后缀数组是所有后缀按字典序排序后的起始下标，配合 LCP 数组可解决重复子串、最长公共子串等问题。`sorted(range(n), key=lambda i: s[i:])` 会复制 `O(n²)` 字符，只适合小数据；倍增法为 `O(n log n)` 到 `O(n log² n)`，工程中直接用成熟实现。
+
+```python title="min_representation.py"
+def min_representation(s):
+    # 返回字典序最小的循环同构串的起点
+    n = len(s)
+    i, j, k = 0, 1, 0
+    while i < n and j < n and k < n:
+        a = s[(i + k) % n]
+        b = s[(j + k) % n]
+        if a == b:
+            k += 1
+            continue
+        if a > b:
+            i = i + k + 1
+            if i == j:
+                i += 1
+        else:
+            j = j + k + 1
+            if i == j:
+                j += 1
+        k = 0
+    return min(i, j)
+```
+
+## 常见坑与检查清单
+
+- **空串与单字符**：每个函数先处理长度 0 和 1；空模式的匹配位置要有明确约定（这里包含末尾位置）。
+- **哈希基数**：`BASE` 不用 0 或 1，应大于字符集且随机；双哈希或命中后校验原文；C++ 注意乘法溢出与减法取模。
+- **KMP 下标**：0 起始的 `pi` 与 1 起始的 `next` 不能混用；完整匹配后要 `j = pi[j-1]` 继续找重叠匹配。
+- **Z 函数**：约定 `z[0] = 0`；区间是 `[l, r)`；分隔符不能出现在原字符集中。
+- **Trie 计数**：`through` 在根和进入子节点时都要累加；空串落在根；最大异或对注意位宽与负数。
+- **Manacher**：哨兵保证扩展不越界；半径换算原串下标要除以 2；先处理空串。
+- **AC 自动机**：把 `fail` 节点的 `out` 合并到当前节点，否则会漏后缀模式。
+
+## 小结
+
+- Python 字符串不可变，切片和拼接都会复制；批量拼接用 `join`，不要依赖循环里的 `+=`。
+- 滚动哈希把子串变成整数，子串公式 `h[r] - h[l] * p[r-l]`；冲突用双哈希或原文校验。
+- 最长重复子串可用「二分长度 + 哈希集合」在 `O(n log n)` 内求解。
+- KMP 的前缀函数同时解决模式匹配、最短周期与重复串判断，整体 `O(n + m)`。
+- Z 函数给出每个后缀与全串的 LCP，和 KMP 同为线性，按「周期/失配」还是「LCP 查询」选型。
+- Trie 适合前缀统计、字典序枚举与最大异或对；计数要沿路径累加。
+- Manacher 用分隔符统一奇偶回文，在线性时间内求最长回文子串。
+- AC 自动机是 Trie 加失配指针，适合一次扫描匹配大量模式；少模式直接用 `find` 更简单。
+""""",
+                    Summary: "字符串哈希与冲突、KMP 与前缀函数、Z 函数、Trie 与 AC 自动机入口、Manacher 回文、最小表示法、Python 字符串的不可变性与工程性能细节。",
+                    Index: 18),
+                new(
+                    Id: "v9.algo.19",
+                    Title: "位运算与数学",
+                    BodyMd:
+"""""
+## 二进制、补码与运算符优先级
+
+非负整数按二进制展开，第 `i` 位的权是 `2^i`。Python 的 `int` 任意精度、没有溢出；负数按无限高位的补码语义，右移是算术右移（向负无穷取整）：`-5 >> 1 == -3`，`~x == -x - 1`。C++ 的 `int` 固定 32 位；负数右移与有符号溢出在旧标准里是实现定义或未定义行为，位运算优先用 `unsigned` 或固定宽度类型。
+
+优先级：`~` 高于 `<<`、`>>`，再是 `&`、`^`、`|`，比较运算最低。C++ 里 `==` 高于 `&`，`x & 1 == 0` 会解析成 `x & (1 == 0)`，参与比较时一律加括号。Python 3.10+ 的 `int.bit_count()` 与 `bit_length()` 直接给出 1 的个数与位数。
+
+::: note
+**位运算结果参与比较时加括号。**`x & 1 == 0` 在 Python 是 `(x & 1) == 0`，在 C++ 却是 `x & (1 == 0)`，跨语言抄代码时最容易踩。
+:::
+
+```python title="binary_basics.py"
+x = 0b1011                          # 十进制 11
+print(x.bit_length(), x.bit_count())    # 4 位、3 个 1
+print(x >> 1, x << 2)               # 5、44
+print(-5 >> 1, ~5)                  # -3、-6
+print(1 << 100)                     # 任意精度，不会溢出
+# 优先级：~ 高于 << >>，再是 &、^、|；C++ 里 == 高于 &
+```
+
+## 位运算常用技巧
+
+`x & 1` 判奇偶；`x & -x`（lowbit）取最低位的 1；`x & (x - 1)` 去掉最低位的 1，循环可枚举所有为 1 的位；`x > 0 and (x & (x - 1)) == 0` 判断 2 的幂（0 不是）。异或满足交换律、结合律且 `a ^ a = 0`：只有一个数出现奇数次时，全部异或即可得到它，其余数必须成对出现。
+
+交换两数可写 `a ^= b; b ^= a; a ^= b`，但 a、b 不能是同一变量或别名，工程里用临时变量更清楚。复杂度：机器字长下 `O(1)`，Python 大整数按位数计。
+
+```python title="bit_tricks.py"
+def is_odd(x): return x & 1 == 1
+def lowbit(x): return x & -x       # 最低位的 1 所代表的数
+def clear_lowest(x): return x & (x - 1)
+def is_power_of_two(x): return x > 0 and (x & (x - 1)) == 0
+
+def single_number(nums):
+    ans = 0
+    for x in nums:
+        ans ^= x
+    return ans
+
+assert is_odd(7) and not is_odd(8)
+assert lowbit(12) == 4 and clear_lowest(12) == 8
+assert is_power_of_two(8) and not is_power_of_two(0)
+assert (0b1011).bit_count() == 3 and single_number([4, 1, 2, 1, 2]) == 4
+```
+
+## 枚举子集与状态压缩
+
+用 n 位二进制表示集合：`mask & (1 << i)` 判断元素 i 是否在集合中，`mask | (1 << i)` 加入，`mask & ~(1 << i)` 删除。枚举全部集合是 `range(1 << n)`，n 通常不超过 20；枚举 `mask` 的所有子集：从 `sub = mask` 开始反复 `sub = (sub - 1) & mask`，直到 0，包含空集。所有掩码的子集总量是 `3^n`，只适合小数据。
+
+前提：每个元素的状态能用独立一位表示；若元素可重复，先明确重复元素是否区分。复杂度：遍历所有集合 `O(2^n)`，所有子集枚举 `O(3^n)`。
+
+```python title="subset_enum.py"
+def subsets(mask):
+    # 枚举 mask 的所有子集（含空集）
+    sub = mask
+    while True:
+        yield sub
+        if sub == 0:
+            break
+        sub = (sub - 1) & mask
+
+assert len(list(subsets(0b101))) == 4   # 000,001,100,101
+```
+
+## 快速幂：迭代与递归
+
+求 `a^b mod m`：把 b 写成二进制，每次 b 右移一位、base 平方；当前位为 1 就把答案乘上 base。迭代版 `O(log b)` 时间、`O(1)` 空间；递归版每次先算 `a^(b/2)`，`O(log b)` 时间和递归深度。
+
+边界：b=0 返回 `1 % m`；m=1 结果恒为 0；指数不能为负（需先求逆元）；C++ 乘法前先转 `long long` 或 `__int128`。快速幂的本质是结合律，矩阵、多项式都适用。
+
+```python title="fast_power.py"
+def pow_mod(a, b, mod):
+    ans = 1 % mod
+    base = a % mod
+    while b:                       # 指数每次右移一位
+        if b & 1:
+            ans = ans * base % mod
+        base = base * base % mod
+        b >>= 1
+    return ans
+
+def pow_mod_rec(a, b, mod):
+    if b == 0:
+        return 1 % mod
+    half = pow_mod_rec(a, b // 2, mod)
+    if b & 1:
+        return half * half % mod * (a % mod) % mod
+    return half * half % mod
+
+assert pow_mod(2, 10, 1000) == 24
+```
+
+## 矩阵快速幂与斐波那契
+
+矩阵乘法满足结合律，快速幂可原样搬过去：结果初始化为单位矩阵，指数右移时矩阵平方。k×k 矩阵单次乘法 `O(k³)`，总时间 `O(k³ log n)`、空间 `O(k²)`。斐波那契对应 `[[1,1],[1,0]]`，`M^n` 的右上角就是 `F(n)`（`F(0)=0`）。
+
+前提：递推线性、系数固定；边界：每一步乘法都要取模，矩阵乘法注意循环顺序与零元素剪枝。
+
+```python title="matrix_power.py"
+def mat_mul(a, b, mod):
+    n = len(a)
+    c = [[0] * n for _ in range(n)]
+    for i in range(n):
+        for k in range(n):
+            if a[i][k]:
+                for j in range(n):
+                    c[i][j] = (c[i][j] + a[i][k] * b[k][j]) % mod
+    return c
+
+def matrix_pow(mat, exp, mod):
+    n = len(mat)
+    res = [[int(i == j) for j in range(n)] for i in range(n)]
+    while exp:
+        if exp & 1:
+            res = mat_mul(res, mat, mod)
+        mat = mat_mul(mat, mat, mod)
+        exp >>= 1
+    return res
+
+def fib(n, mod=10 ** 9 + 7):
+    return matrix_pow([[1, 1], [1, 0]], n, mod)[0][1]
+
+assert fib(10) == 55 and fib(0) == 0
+```
+
+## GCD、LCM 与扩展欧几里得
+
+欧几里得算法 `gcd(a,b) = gcd(b, a % b)` 直到 b=0，时间 `O(log min(a,b))`；Python 的 `math.gcd` 已处理符号与 0，手写时取绝对值。`lcm(a,b) = a // gcd(a,b) * b`，先除后乘避免中间结果变大；0 与任何数的 lcm 为 0。
+
+扩展欧几里得求 `(g,x,y)` 使 `a*x + b*y = g`：由 `b*x1 + (a % b)*y1 = g` 回推 `x = y1`、`y = x1 - (a // b) * y1`；a、b 非负，系数可能为负，返回值检查 `a*x + b*y == g`。它用于求逆元、解线性同余方程。
+
+```python title="gcd_extgcd.py"
+def gcd(a, b):
+    while b:
+        a, b = b, a % b
+    return abs(a)
+
+def lcm(a, b):
+    if a == 0 or b == 0:
+        return 0
+    return abs(a // gcd(a, b) * b)
+
+def extgcd(a, b):
+    # a, b >= 0；返回 (g, x, y) 使 a*x + b*y = g
+    if b == 0:
+        return a, 1, 0
+    g, x1, y1 = extgcd(b, a % b)
+    return g, y1, x1 - (a // b) * y1
+
+assert gcd(12, 18) == 6 and lcm(12, 18) == 36 and lcm(0, 5) == 0
+```
+
+## 同余、逆元与模运算
+
+`a ≡ b (mod m)` 表示差是 m 的倍数。加减乘可随时取模；除法要乘逆元，`a` 的逆元存在当且仅当 `gcd(a,m)=1`。扩展欧几里得对任意互素模数有效，算出 x 后取 `x % m`；费马小定理在 m 为素数且 a 不被 m 整除时给出 `a^(m-2) mod m`。Python 3.8+ 可直接 `pow(a, -1, m)`，不可逆抛 `ValueError`。
+
+负数取模：Python 结果与除数同号，正模数下落在 `[0, m)`；C++ 保留被除数符号，`-7 % 3 == -1`，需 `(x % m + m) % m`。
+
+::: warn
+**逆元的前提是互素。**模数不是素数时不能用费马小定理；`pow(a, -1, m)` 在 `gcd(a, m) > 1` 时也会失败，写库函数先判 gcd。
+:::
+
+```python title="mod_inverse.py"
+def inv_ext(a, m):
+    # 迭代扩展欧几里得，要求 gcd(a, m) == 1
+    old_r, r = a, m
+    old_s, s = 1, 0
+    while r:
+        q = old_r // r
+        old_r, r = r, old_r - q * r
+        old_s, s = s, old_s - q * s
+    if old_r != 1:
+        raise ValueError("no inverse")
+    return old_s % m
+
+def inv_fermat(a, p):
+    # p 为素数且 a % p != 0
+    return pow(a, p - 2, p)
+
+assert inv_ext(3, 7) == 5 and inv_fermat(3, 7) == 5
+```
+
+## 素数筛：埃氏与线性筛
+
+埃氏筛：若 i 是素数，把 `i*i, i*i+i, …` 标记为合数；从 `i*i` 开始因为更小的倍数已被更小的素因子筛过，时间 `O(n log log n)`、空间 `O(n)`。线性筛：对每个 i 遍历已发现的素数 p 标记 `i*p`，p 整除 i 时立即 break；每个合数只被最小素因子标记一次，时间 `O(n)`、空间 `O(n)`。
+
+边界：n<2 返回空列表；0、1 不是素数；C++ 用 `1LL*i*i <= n` 防溢出；注意数组是否包含 n。
+
+```python title="sieve.py"
+def primes_eratosthenes(n):
+    if n < 2:
+        return []
+    is_prime = [True] * (n + 1)
+    is_prime[0] = is_prime[1] = False
+    i = 2
+    while i * i <= n:
+        if is_prime[i]:
+            for j in range(i * i, n + 1, i):
+                is_prime[j] = False
+        i += 1
+    return [i for i in range(2, n + 1) if is_prime[i]]
+
+def primes_linear(n):
+    if n < 2:
+        return []
+    is_prime = [True] * (n + 1)
+    primes = []
+    for i in range(2, n + 1):
+        if is_prime[i]:
+            primes.append(i)
+        for p in primes:
+            if i * p > n:
+                break
+            is_prime[i * p] = False
+            if i % p == 0:
+                break
+    return primes
+
+```
+
+## 分解质因数与约数枚举
+
+试除法从 2 试到 `sqrt(n)`：能整除就统计指数并持续除尽，最后大于 1 的剩余部分是素因子。最坏 `O(sqrt n)`；多次询问同一上限时先用筛法预处理最小素因子，分解降到 `O(log n)`。枚举约数试到 `sqrt(n)`，每找到 i 同时记录 i 与 n//i，`i*i == n` 时不重复。
+
+边界：n=0 不做质因数分解；n=1 的质因数表为空、正约数为 `[1]`；负数先取绝对值。
+
+```python title="factorize.py"
+def factorize(n):
+    # 返回 [(质因子, 指数), ...]，要求 n >= 1
+    n = abs(n)
+    res = []
+    p = 2
+    while p * p <= n:
+        if n % p == 0:
+            e = 0
+            while n % p == 0:
+                n //= p
+                e += 1
+            res.append((p, e))
+        p += 1 if p == 2 else 2   # 跳过除 2 外的偶数
+    if n > 1:
+        res.append((n, 1))
+    return res
+
+```
+
+## 组合数：杨辉三角、阶乘逆元与卢卡斯
+
+杨辉三角：`C(n,k) = C(n-1,k-1) + C(n-1,k)`，边界 `C(n,0)=C(n,n)=1`，时间空间 `O(n²)`，不要求模数为素数，适合 n 几千以内。阶乘加逆元：预处理 `fact` 与 `invfact`（费马小定理求一次逆元再倒推），`C(n,k)=fact[n]*invfact[k]*invfact[n-k] % p`，`O(n)` 预处理、`O(1)` 查询，要求 p 为素数且 n < p；n ≥ p 时阶乘为 0，不能直接相除。
+
+卢卡斯定理处理 n、k 可达 `10^18` 的情况：把 n、k 写成 p 进制，`C(n,k) ≡ ∏ C(n_i,k_i) (mod p)`；某位 `k_i > n_i` 时结果为 0；需把 `fact`/`invfact` 预处理到 p-1。
+
+::: key
+**n 不小于模数时用卢卡斯。**阶乘逆元法在 n ≥ p 时得到 0 和不可逆的阶乘；先检查 `n < p`，不满足就换卢卡斯或杨辉三角。
+:::
+
+```python title="combinations.py"
+def pascal_triangle(n):
+    rows = [[1]]
+    for i in range(1, n + 1):
+        row = [1] * (i + 1)
+        for j in range(1, i):
+            row[j] = rows[-1][j - 1] + rows[-1][j]
+        rows.append(row)
+    return rows
+
+def prepare_fact(n, p):
+    # p 为素数且 n < p
+    fact = [1] * (n + 1)
+    for i in range(1, n + 1):
+        fact[i] = fact[i - 1] * i % p
+    invfact = [1] * (n + 1)
+    invfact[n] = pow(fact[n], p - 2, p)
+    for i in range(n, 0, -1):
+        invfact[i - 1] = invfact[i] * i % p
+    return fact, invfact
+
+def comb_mod_fact(n, k, p, fact, invfact):
+    if k < 0 or k > n:
+        return 0
+    return fact[n] * invfact[k] % p * invfact[n - k] % p
+
+assert pascal_triangle(4)[4] == [1, 4, 6, 4, 1]
+fact, invfact = prepare_fact(10, 13)
+assert comb_mod_fact(10, 3, 13, fact, invfact) == 120 % 13
+```
+
+## 容斥原理与鸽巢原理
+
+容斥原理：`|A∪B| = |A|+|B| - |A∩B|`；对 k 个条件枚举非空子集 S，奇数个集合的交集加、偶数个减。适用于「至少满足一个」的计数，直接分类会重复时用容斥，时间 `O(2^k · k)`。边界：条件为空时答案为 0；交集大小可能为 0；取模注意减法符号。
+
+鸽巢原理：N 个物品放进 k 个盒子，N>k 时至少一个盒子有两个；推广为某个盒子不少于 `ceil(N/k)`。常见应用：`n+1` 个前缀和（含 0）按 n 取模必有重复，故存在非空连续子数组的和能被 n 整除。
+
+```python title="inclusion_exclusion.py"
+from math import gcd
+
+def lcm(a, b):
+    return a // gcd(a, b) * b
+
+def count_divisible(n, primes):
+    # 1..n 中能被 primes 中至少一个整除的个数
+    total = 0
+    k = len(primes)
+    for mask in range(1, 1 << k):
+        mult = 1
+        bits = 0
+        for i in range(k):
+            if mask >> i & 1:
+                mult = lcm(mult, primes[i])
+                bits += 1
+        cnt = n // mult
+        total += cnt if bits % 2 else -cnt
+    return total
+
+assert count_divisible(10, [2, 3]) == 7
+```
+
+## 常见计数模型
+
+把计数对象翻译成熟悉的模型，比直接套公式可靠：
+
+- **加法与乘法原理**：分类用加法，分步用乘法；确认事件互斥、步骤独立。
+- **排列与组合**：`P(n,k) = n!/(n-k)!`，`C(n,k) = n!/(k!(n-k)!)`；允许重复的组合是 `C(n+k-1,k)`（隔板法）；顺序是否算不同先定清楚。
+- **圆排列**：`(n-1)!`；有重复元素的排列是 `n!/(c1!·c2!·…)`。
+- **错排**：`D(n) = (n-1)(D(n-1)+D(n-2))`，`D(1)=0, D(2)=1`；「至少/至多」常用总数减反面。
+- **卡特兰数**：`C(2n,n) - C(2n,n+1) = C(2n,n)/(n+1)`，对应括号匹配、出栈序列等。
+
+计数题两条纪律：先确定对象是否可区分、顺序是否算不同；结果大时全程取模，减法写成加模数再取模。
+
+## 常见坑：溢出、负数取模与浮点
+
+**溢出**：Python 整数任意精度不溢出；C++ 的 `int` 通常 32 位，两个 `10^9` 相乘就超出范围，有符号溢出是未定义行为，无符号按 `2^32` 回绕。乘法前先转 `long long`（`1LL * a * b`），模乘接近 `10^18` 时用 `__int128`；二分中点写 `l + (r - l) / 2`。
+
+**负数取模**：Python 的 `-7 % 3 == 2`，C++ 的 `-7 % 3 == -1`；C++ 需要非负余数时写 `(x % m + m) % m`。
+
+**浮点误差**：`0.1 + 0.2 != 0.3`，比较用 `abs(a - b) < 1e-9`；完全平方数、开方、坐标等整数判定用 `math.isqrt`、整数乘法或有理数；超过 `2^53` 的整数转 `float` 会丢精度。
+
+**筛法边界**：n<2、从 `i*i` 开始标记、`i*i` 溢出、结果是否包含 n。
+
+| 行为 | Python | C++ |
+| --- | --- | --- |
+| 整数溢出 | 任意精度，不溢出 | 固定位宽，有符号溢出未定义 |
+| 负数右移 | 算术右移，向负无穷取整 | C++20 起为算术右移，旧标准实现定义 |
+| 负数取模 | `-7 % 3 == 2` | `-7 % 3 == -1` |
+
+::: danger
+**C++ 的乘法先转型再乘。**`a * b % MOD` 中 a、b 都是 `int` 时乘法先溢出；写成 `(long long)a * b % MOD`。
+:::
+
+```cpp title="overflow.cpp"
+#include <iostream>
+int main() {
+    int a = 1000000000, b = 1000000000;
+    long long safe = 1LL * a * b % 1000000007LL;
+    // 有符号乘法会溢出（未定义行为）；无符号按 2^32 回绕
+    unsigned int wrapped = (unsigned int)a * (unsigned int)b;
+    std::cout << safe << ' ' << wrapped << '\n';
+    return 0;
+}
+```
+
+## 小结
+
+- Python 整数是无限精度的补码语义，右移是算术右移；C++ 注意固定位宽、有符号溢出和优先级差异。
+- `x & -x` 取 lowbit，`x & (x - 1)` 去掉最低位的 1；异或可找唯一奇数次出现的数。
+- 枚举子集用 `sub = (sub - 1) & mask`，所有掩码的子集总量是 `O(3^n)`。
+- 快速幂用二进制拆分指数，`O(log b)`；矩阵快速幂把同一模板用于线性递推。
+- 扩展欧几里得求 `a*x + b*y = gcd(a,b)`；逆元存在的前提是 `gcd(a,m)=1`。
+- 埃氏筛 `O(n log log n)`，线性筛 `O(n)`；分解质因数试除到 `sqrt(n)`。
+- 杨辉三角适合小 n，阶乘逆元适合素数模且 `n < p`，`n ≥ p` 时用卢卡斯定理。
+- 容斥、鸽巢与常见计数模型都先确认「对象是否区分、顺序是否算不同」，并全程注意取模与溢出。
+""""",
+                    Summary: "位运算技巧（lowbit / 枚举子集 / 异或）、快速幂与矩阵快速幂、GCD 与扩展欧几里得、素数筛、组合数与逆元、容斥原理、常见数学建模与溢出处理。",
+                    Index: 19),
+                new(
+                    Id: "v9.algo.20",
+                    Title: "高级数据结构与面试地图",
+                    BodyMd:
+"""""
+## 树状数组
+
+### lowbit 与结构
+
+树状数组（Fenwick Tree）用一个数组维护前缀信息。核心是 `lowbit(x) = x & -x`，它取到 x 的二进制最低位的 1 所代表的值。`tree[i]` 管理区间 `[i - lowbit(i) + 1, i]` 的和。
+
+```python title="fenwick.py"
+class Fenwick:
+    def __init__(self, n):
+        self.n = n
+        self.tree = [0] * (n + 1)
+
+    def add(self, i, delta):
+        while i <= self.n:
+            self.tree[i] += delta
+            i += i & -i
+
+    def prefix(self, i):
+        total = 0
+        while i > 0:
+            total += self.tree[i]
+            i -= i & -i
+        return total
+
+    def range_sum(self, l, r):
+        return self.prefix(r) - self.prefix(l - 1)
+```
+
+下标从 1 开始。修改和查询都是 `O(log n)`，常数比线段树小，代码也短。
+
+### 单点修改与区间查询
+
+上面的实现就是「单点加、前缀和」。求区间和用两个前缀相减。适合：动态前缀和、逆序对计数、动态排名。
+
+### 区间修改与单点查询
+
+把树状数组维护在差分数组上：区间 `[l, r]` 加 v 变成 `add(l, v)` 和 `add(r+1, -v)`，单点查询就是前缀和。这样区间修改、单点查询都是 `O(log n)`。
+
+::: note
+树状数组能做的事线段树都能做，但树状数组常数更小、代码更短。能用树状数组就别上线段树。
+:::
+
+## 线段树
+
+### 结构与建树
+
+线段树把区间二分，每个节点存一个区间的统计值。数组实现时，节点 `i` 的左右孩子是 `2i` 和 `2i+1`：
+
+```python title="segment_tree.py"
+class SegTree:
+    def __init__(self, nums):
+        self.n = len(nums)
+        self.tree = [0] * (4 * self.n)
+        self.build(1, 0, self.n - 1, nums)
+
+    def build(self, node, lo, hi, nums):
+        if lo == hi:
+            self.tree[node] = nums[lo]
+            return
+        mid = (lo + hi) // 2
+        self.build(node * 2, lo, mid, nums)
+        self.build(node * 2 + 1, mid + 1, hi, nums)
+        self.tree[node] = self.tree[node * 2] + self.tree[node * 2 + 1]
+
+    def query(self, node, lo, hi, l, r):
+        if r < lo or hi < l:
+            return 0
+        if l <= lo and hi <= r:
+            return self.tree[node]
+        mid = (lo + hi) // 2
+        return (self.query(node * 2, lo, mid, l, r)
+                + self.query(node * 2 + 1, mid + 1, hi, l, r))
+```
+
+建树 `O(n)`，单次查询 `O(log n)`。
+
+### 懒标记
+
+区间修改如果每次都递归到叶子，复杂度会退化。懒标记（lazy）把「这个区间整体加了 v」记下来，等到需要访问子区间时再下推：
+
+```python title="lazy_seg.py"
+def apply(node, lo, hi, v, tree, lazy):
+    tree[node] += v * (hi - lo + 1)
+    lazy[node] += v
+
+def push(node, lo, hi, tree, lazy):
+    if lazy[node] == 0 or lo == hi:
+        return
+    mid = (lo + hi) // 2
+    apply(node * 2, lo, mid, lazy[node], tree, lazy)
+    apply(node * 2 + 1, mid + 1, hi, lazy[node], tree, lazy)
+    lazy[node] = 0
+```
+
+修改和查询都带着懒标记下推，均摊 `O(log n)`。懒标记的难点在「标记怎么合并」和「下推时机」，写之前先把这两件事定义清楚。
+
+### 离散化与动态开点
+
+值域很大但实际出现的点不多时，先把所有坐标收集起来排序去重（离散化），再建线段树。如果连坐标数量都很大、但操作次数有限，可以用动态开点：只在实际访问到的节点上分配空间。
+
+## ST 表与 RMQ
+
+### 稀疏表
+
+ST 表用于「静态数组、多次区间最值查询」。预处理 `st[k][i]` 表示从 i 开始长度为 `2^k` 的区间最值：
+
+```python title="sparse_table.py"
+import math
+
+def build_st(nums):
+    n = len(nums)
+    k = n.bit_length()
+    st = [[0] * n for _ in range(k)]
+    st[0] = nums[:]
+    for j in range(1, k):
+        step = 1 << (j - 1)
+        for i in range(n - (1 << j) + 1):
+            st[j][i] = min(st[j - 1][i], st[j - 1][i + step])
+    return st
+
+def query(st, l, r):
+    j = (r - l + 1).bit_length() - 1
+    return min(st[j][l], st[j][r - (1 << j) + 1])
+```
+
+预处理 `O(n log n)`，查询 `O(1)`。
+
+### 适用条件
+
+ST 表不支持修改。数组一旦要动态更新，就得换线段树或树状数组。查询可重复贡献（最值、GCD）时才能用「两个重叠区间」拼出答案，区间和不行。
+
+## 扫描线与计算几何入门
+
+### 扫描线求矩形面积
+
+把矩形拆成「左边进入」「右边离开」两条竖边，按 x 排序，用线段树维护当前被覆盖的 y 长度，累加面积：
+
+```text title="sweep-line.txt"
+事件：(x, y1, y2, type)
+type = +1 表示进入，-1 表示离开
+按 x 排序后依次处理：
+  面积 += 当前覆盖长度 * (x - 上一个 x)
+  更新 y 区间覆盖计数
+```
+
+这是「离线 + 数据结构」的典型组合。
+
+### 向量与叉积
+
+二维向量 `(x, y)` 的叉积 `a × b = ax*by - ay*bx`：
+
+- 大于 0：b 在 a 的逆时针方向。
+- 小于 0：b 在 a 的顺时针方向。
+- 等于 0：共线。
+
+叉积可以用来判断三点转向、线段相交、求多边形面积（鞋带公式）。
+
+### 凸包
+
+Andrew 算法：按 x 排序，先求下凸壳再求上凸壳，用叉积保证「左转」：
+
+```python title="convex_hull.py"
+def cross(o, a, b):
+    return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+
+def convex_hull(points):
+    pts = sorted(set(points))
+    if len(pts) <= 1:
+        return pts
+    lower = []
+    for p in pts:
+        while len(lower) >= 2 and cross(lower[-2], lower[-1], p) <= 0:
+            lower.pop()
+        lower.append(p)
+    upper = []
+    for p in reversed(pts):
+        while len(upper) >= 2 and cross(upper[-2], upper[-1], p) <= 0:
+            upper.pop()
+        upper.append(p)
+    return lower[:-1] + upper[:-1]
+```
+
+复杂度 `O(n log n)`，主要花在排序上。
+
+## 分块与莫队
+
+### 分块
+
+把数组切成大小约 `√n` 的块，整块打标记、零散元素暴力处理。单次区间操作 `O(√n)`，代码比线段树简单，适合「线段树写不动」的题。
+
+### 莫队
+
+莫队用于离线区间查询：把查询按左端点所在块排序，块内按右端点排序，通过移动 `[l, r]` 两个指针增量维护答案。总移动次数约 `O(n√n)`，适合「增加/删除一个元素容易、合并两个区间困难」的统计题。
+
+::: warn
+莫队依赖「答案可以增量更新」。如果删掉一个元素后无法快速恢复答案，就不适合莫队。
+:::
+
+## 图论进阶专题
+
+### 强连通分量与缩点
+
+有向图中，任意两点互相可达的极大点集叫强连通分量（SCC）。Tarjan 用一次 DFS，配合 `dfn`（访问时间）和 `low`（能回溯到的最早时间）求 SCC：
+
+```python title="tarjan_scc.py"
+def tarjan(n, graph):
+    dfn = [0] * n
+    low = [0] * n
+    on_stack = [False] * n
+    stack = []
+    timer = 0
+    comp = [-1] * n
+    count = 0
+
+    def dfs(u):
+        nonlocal timer, count
+        timer += 1
+        dfn[u] = low[u] = timer
+        stack.append(u)
+        on_stack[u] = True
+        for v in graph[u]:
+            if dfn[v] == 0:
+                dfs(v)
+                low[u] = min(low[u], low[v])
+            elif on_stack[v]:
+                low[u] = min(low[u], dfn[v])
+        if low[u] == dfn[u]:
+            while True:
+                v = stack.pop()
+                on_stack[v] = False
+                comp[v] = count
+                if v == u:
+                    break
+            count += 1
+
+    for u in range(n):
+        if dfn[u] == 0:
+            dfs(u)
+    return comp, count
+```
+
+求出 SCC 后缩点，有向图就变成 DAG，可以接拓扑排序和 DP。这是「有向图 + 环」类问题的标准套路。
+
+### 割点与桥
+
+无向图中，删掉一个点会让连通分量增加，这个点是割点；删掉一条边会断开，这条边是桥。同样用 `dfn`/`low` 判断：`low[v] >= dfn[u]` 时 u 是割点，`low[v] > dfn[u]` 时边 `(u, v)` 是桥。注意根节点要单独判断（至少两个子树）。
+
+### 二分图匹配
+
+二分图的最大匹配可以用匈牙利算法：对左边每个点尝试找增广路，找到就把匹配数加一：
+
+```python title="hungarian.py"
+def hungarian(n, m, adj):
+    match = [-1] * m
+
+    def dfs(u, seen):
+        for v in adj[u]:
+            if seen[v]:
+                continue
+            seen[v] = True
+            if match[v] == -1 or dfs(match[v], seen):
+                match[v] = u
+                return True
+        return False
+
+    result = 0
+    for u in range(n):
+        if dfs(u, [False] * m):
+            result += 1
+    return result
+```
+
+复杂度 `O(VE)`。二分图匹配能解决「任务分配」「课程安排」「棋盘覆盖」一类问题。
+
+### 网络流与最大流
+
+网络流把边看成有容量的管道，求从源点到汇点的最大流量。Dinic 的思路是「BFS 分层 + DFS 多路增广」：
+
+```text title="dinic-flow.txt"
+while BFS 能从源点到达汇点:
+    在分层图上反复 DFS 找增广路
+    每条增广路减去瓶颈容量，反向边加上
+最大流 = 所有增广流量之和
+```
+
+最大流最小割定理：最大流等于最小割容量。很多「最少删多少」「最多能安排多少」的题可以建模成网络流，但代码量大，面试中出现频率不高。
+
+### 欧拉路径
+
+一笔画问题：每条边恰好走一次。存在欧拉路径的条件是「奇度顶点为 0 或 2 个」（无向图），或「至多一个点出度比入度大 1、一个点入度比出度大 1」（有向图）。求路径用 Hierholzer 算法：DFS 走到不能走，回溯时把点加入结果，最后反转。
+
+## 题型地图
+
+### 按数据范围选
+
+| 数据范围 | 优先考虑 |
+| --- | --- |
+| `n ≤ 20` | 状压 DP、枚举子集、回溯 |
+| `n ≤ 100` | Floyd、区间 DP、三重循环 |
+| `n ≤ 1000` | 二维 DP、双重循环 |
+| `n ≤ 10^5` | 排序、二分、堆、并查集、树状数组 |
+| `n ≤ 10^6` | 线性扫描、前缀和、双指针 |
+| 值域很小 | 计数排序、桶、直接数组 |
+| 多次区间查询、无修改 | 前缀和、ST 表 |
+| 多次区间查询、有修改 | 树状数组、线段树 |
+
+### 按问法选
+
+- 「是否存在」：哈希、二分、双指针。
+- 「有多少种」：DP、组合数学、容斥。
+- 「最短/最少」：BFS、Dijkstra、DP。
+- 「最大/最小」：二分答案、贪心、DP、堆。
+- 「第 k 小」：堆、快速选择、二分。
+- 「最早完成」：拓扑排序、贪心。
+- 「连通/分组」：并查集、DFS。
+- 「区间统计」：前缀和、树状数组、线段树。
+
+## 复杂度速查
+
+### 常见操作
+
+| 操作 | 数组 | 链表 | 哈希 | 堆 | 平衡树 |
+| --- | --- | --- | --- | --- | --- |
+| 随机访问 | `O(1)` | `O(n)` | — | — | — |
+| 头部插入 | `O(n)` | `O(1)` | `O(1)` | — | `O(log n)` |
+| 查找 | `O(n)` | `O(n)` | 平均 `O(1)` | `O(n)` | `O(log n)` |
+| 取最值 | `O(n)` | `O(n)` | — | `O(1)` | `O(log n)` |
+| 有序遍历 | `O(n log n)` | `O(n log n)` | — | — | `O(n)` |
+
+### 常见算法
+
+| 算法 | 时间 | 空间 |
+| --- | --- | --- |
+| 归并排序 | `O(n log n)` | `O(n)` |
+| 快速排序 | 平均 `O(n log n)` | `O(log n)` |
+| 堆排序 | `O(n log n)` | `O(1)` |
+| 二分查找 | `O(log n)` | `O(1)` |
+| BFS / DFS | `O(V + E)` | `O(V)` |
+| Dijkstra（堆） | `O((V+E) log V)` | `O(V)` |
+| Bellman-Ford | `O(VE)` | `O(V)` |
+| Floyd | `O(V³)` | `O(V²)` |
+| 并查集 | 近似 `O(1)` 每次 | `O(n)` |
+| 01 背包 | `O(nW)` | `O(W)` |
+| LCS | `O(nm)` | `O(nm)` |
+
+## 面试与调试清单
+
+### 面试流程
+
+1. **复述题意**：输入、输出、边界、数据范围，确认没理解错。
+2. **说暴力解**：先给出能跑的方案和复杂度，再谈优化。
+3. **选结构**：根据操作和范围选数据结构，说清为什么。
+4. **写代码**：先写主逻辑，再补边界；变量名要能读懂。
+5. **手动跑样例**：用一个小例子走一遍，检查下标和循环边界。
+6. **说复杂度**：时间、空间都要说，最好能指出瓶颈在哪。
+
+### 调试清单
+
+- 空输入、单元素、全相同元素。
+- 下标从 0 还是 1 开始，循环是开区间还是闭区间。
+- 整数溢出（C++ 对照）、Python 的负数取模。
+- 递归深度、是否重复访问、是否恢复现场。
+- 哈希键是否可哈希，是否用了可变对象。
+- 排序是否稳定，比较器是否满足严格弱序。
+- 结果是否需要取模，取模是否在每一步都做。
+
+## 常见误区
+
+- **上来就写高级结构**：数据范围小的时候，暴力更省时间也更不容易错。
+- **忽略离散化**：值域 10^9 但只有 10^5 个点，直接开数组会爆内存。
+- **线段树懒标记下推时机错**：查询和修改前都要下推，漏一处结果就错。
+- **ST 表用于带修改的题**：ST 表是静态结构，改一个点就要重建。
+- **莫队用于无法增量更新的统计**：删除操作不可逆时，莫队不成立。
+
+## 小结
+
+- 树状数组用 lowbit 维护前缀信息，单点修改和前缀查询都是 `O(log n)`，常数小。
+- 线段树能处理区间修改与查询，懒标记把区间操作降到 `O(log n)`，难点在标记合并与下推。
+- ST 表适合静态区间最值，预处理 `O(n log n)`、查询 `O(1)`，不支持修改。
+- 扫描线把二维面积问题转成一维区间覆盖，配合线段树使用。
+- 凸包用叉积判转向，Andrew 算法排序后两遍扫描即可。
+- 分块用 `O(√n)` 的单次代价换取简单实现，莫队适合可增量更新的离线区间查询。
+- 题型地图按数据范围和问法两条线定位算法，比凭感觉试要快。
+- 面试先复述题意、给暴力解、再说优化；调试从空输入和边界开始。
+""""",
+                    Summary: "树状数组、线段树与懒标记、ST 表与 RMQ、扫描线、凸包与计算几何入门、分块与莫队概念、题型地图、复杂度速查，以及面试与调试清单。",
+                    Index: 20),
+            ]),
+        new(
+            Id: "v9.algo-c",
+            Title: "C 语言算法：手写结构与模板",
+            SortOrder: 17,
+            Levels:
+            [
+                new(
+                    Id: "v9.algo-c.01",
+                    Title: "认识算法与 C 实现",
+                    BodyMd:
+"""""
+## 算法到底是什么
+
+### 一个具体的问题
+
+给定一个整数数组和一个目标值，判断数组里是否存在两个数之和等于目标值。最直接的写法是两层循环，把所有数对都试一遍：
+
+```c title="two_sum_brute.c"
+#include <stddef.h>
+
+int two_sum_brute(const int *nums, int n, int target, int *out) {
+    for (int i = 0; i < n; i++) {
+        for (int j = i + 1; j < n; j++) {
+            if (nums[i] + nums[j] == target) {
+                out[0] = i;
+                out[1] = j;
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+```
+
+这段代码没有错，但 10 万个元素时最坏要比较约 50 亿次，实际运行会以分钟计。换一个思路，用哈希表记住「还差多少」：
+
+```c title="two_sum_hash.c"
+#include <stdbool.h>
+#include <stdlib.h>
+
+typedef struct {
+    int key;
+    int val;
+    bool used;
+} Slot;
+
+int two_sum_hash(const int *nums, int n, int target, int *out) {
+    int cap = 1;
+    while (cap < 2 * n) {
+        cap <<= 1;
+    }
+    Slot *tab = calloc((size_t)cap, sizeof(Slot));
+    if (tab == NULL) {
+        return 0;
+    }
+    for (int i = 0; i < n; i++) {
+        int need = target - nums[i];
+        unsigned h = (unsigned)need & (unsigned)(cap - 1);
+        while (tab[h].used && tab[h].key != need) {
+            h = (h + 1) & (unsigned)(cap - 1);
+        }
+        if (tab[h].used) {
+            out[0] = tab[h].val;
+            out[1] = i;
+            free(tab);
+            return 1;
+        }
+        h = (unsigned)nums[i] & (unsigned)(cap - 1);
+        while (tab[h].used) {
+            h = (h + 1) & (unsigned)(cap - 1);
+        }
+        tab[h].key = nums[i];
+        tab[h].val = i;
+        tab[h].used = true;
+    }
+    free(tab);
+    return 0;
+}
+```
+
+两段代码解决同一个问题，输入相同、输出相同，但第二段只扫一遍数组。算法讨论的就是这种差别：**在同样的输入规模下，谁用的步骤更少、谁占的内存更少**。
+
+### 算法 = 明确的步骤 + 有界的资源
+
+一个合格的算法要满足三个条件：
+
+- **输入输出明确**：给定什么、返回什么，边界情况怎么算，都说清楚。
+- **步骤有限**：每一步都能机械执行，不会出现「看情况」这种含糊描述。
+- **资源可估计**：能说出它大约需要多少次操作、多少额外内存。
+
+第三条最容易被忽略。很多人写得出正确代码，却说不清它在最坏情况下会不会超时。工程里「能跑」和「跑得完」是两件事，算法分析就是用来回答后者的。
+
+### 数据结构是算法的底座
+
+算法决定「怎么走」，数据结构决定「走在什么上面」。C 语言没有标准容器，链表的节点、哈希表的桶、堆的数组、邻接表的边，都要自己定义并管理内存。
+
+| 需求 | 常用结构 | 典型操作代价 | C 语言实现方式 |
+| --- | --- | --- | --- |
+| 按下标随机访问 | 数组 | `O(1)` | `int *a = malloc(n * sizeof(int))` |
+| 频繁在头部插入删除 | 链表 | `O(1)` | `struct Node { int v; struct Node *next; }` |
+| 快速判断是否存在 | 哈希表 | 平均 `O(1)` | 开放寻址或链地址，自行扩容 |
+| 维护最值 | 堆 | 取最值 `O(1)`，插入 `O(log n)` | 数组表示完全二叉树 |
+| 有序区间查询 | 树状数组 / 线段树 | `O(log n)` | 静态数组 + 递归或迭代 |
+| 先进先出 | 队列 | `O(1)` | 循环队列或链表 |
+| 先进后出 | 栈 | `O(1)` | `int stack[MAXN]; int top;` |
+
+所以看到一个题目，先问「需要支持哪些操作」，再问「哪种结构把这些操作做得最便宜」，最后才是写转移和循环。
+
+## 时间与空间的直觉
+
+### 为什么只看增长趋势
+
+同一段代码在旧笔记本和新服务器上跑，耗时可能差几倍，但「规模翻倍时耗时怎么变」这件事是稳定的。复杂度描述的就是这个趋势：忽略常数和低阶项，只看最高阶。
+
+一个直观的标尺，假设每秒钟能完成 `10^8` 次简单操作：
+
+| 复杂度 | n = 1000 时 | n = 10^5 时 | n = 10^6 时 | 常见来源 |
+| --- | --- | --- | --- | --- |
+| `O(1)` | 1 | 1 | 1 | 哈希查找、数组下标 |
+| `O(log n)` | 10 | 17 | 20 | 二分、平衡树 |
+| `O(n)` | 10^3 | 10^5 | 10^6 | 一次遍历、前缀和 |
+| `O(n log n)` | 10^4 | 1.7×10^6 | 2×10^7 | 排序、分治 |
+| `O(n²)` | 10^6 | 10^10 | 10^12 | 双重循环、区间枚举 |
+| `O(2^n)` | 天文数字 | 不可行 | 不可行 | 子集枚举、朴素递归 |
+
+这张表最重要的用法是反向查：看到题目里 `n ≤ 10^5`，就要立刻排除 `O(n²)`；看到 `n ≤ 20`，反而要想到状压或枚举子集。
+
+### 三个真实的数量级
+
+- `n = 10^5` 的 `O(n log n)` 在 C 里通常不到 0.2 秒，但常数大的写法（比如每个元素都排序）会超时。
+- `n = 10^4` 的 `O(n²)` 是一亿次内层操作，C 里约 0.3–0.5 秒，Python 往往要好几秒。
+- 递归深度到 `10^5` 级别时，C 的默认栈很可能直接溢出（Linux 常见 8 MB，Windows 约 1 MB），需要改成显式栈或迭代。
+
+### 空间复杂度也算账
+
+空间复杂度统计的是「随输入规模增长而增长」的额外空间，不包括输入本身。常见的几档：
+
+- `O(1)`：几个计数器、几个指针，原地交换。
+- `O(n)`：一个和输入等长的数组、一个哈希表、一个递归深度为 n 的调用栈。
+- `O(n²)`：二维 DP 表、邻接矩阵。
+- `O(2^n)`：状压 DP 的状态数组。
+
+递归的调用栈要单独算。一个深度为 n 的递归，即使函数体里没有数组，空间也是 `O(n)`。在 C 里，局部大数组直接放在栈上很危险，几百 KB 就可能溢出，应该用 `static` 或 `malloc`。
+
+## C 语言实现算法的基本盘
+
+### 数组与指针
+
+C 的数组和指针关系紧密，也容易踩坑。数组作为函数参数时**会退化成指针**，`sizeof` 拿不到数组长度：
+
+```c title="array_decay.c"
+#include <stdio.h>
+
+int sum(const int a[], int n) {
+    int total = 0;
+    for (int i = 0; i < n; i++) {
+        total += a[i];
+    }
+    return total;
+}
+
+int main(void) {
+    int a[5] = {1, 2, 3, 4, 5};
+    printf("main: %zu %zu\n", sizeof(a), sizeof(a[0]));
+    printf("sum = %d\n", sum(a, (int)(sizeof(a) / sizeof(a[0]))));
+    return 0;
+}
+```
+
+`main` 里 `sizeof(a)` 是 20（5 个 `int`），而 `sum` 的参数 `a` 已经是指针，`sizeof(a)` 只是指针大小。所以数组长度必须作为参数传进去，或者用 `size_t` 显式写清楚。
+
+### 结构体与动态内存
+
+链表节点、堆元素、图的边，都是结构体。动态数量用 `malloc` / `calloc`，用完 `free`，分配后立刻检查 `NULL`：
+
+```c title="dynamic_array.c"
+#include <stdio.h>
+#include <stdlib.h>
+
+int main(void) {
+    int n = 5;
+    int *a = malloc((size_t)n * sizeof(int));
+    if (a == NULL) {
+        fprintf(stderr, "allocation failed\n");
+        return 1;
+    }
+    for (int i = 0; i < n; i++) {
+        a[i] = (i + 1) * 10;
+    }
+    for (int i = 0; i < n; i++) {
+        printf("%d ", a[i]);
+    }
+    printf("\n");
+    free(a);
+    a = NULL;
+    return 0;
+}
+```
+
+记住三条：**谁分配谁释放**、释放后把指针置空、不要重复 `free`。链表的每个节点都要单独释放；写删除操作时先保存 `next` 再 `free`。
+
+### 常用标准库函数
+
+- `qsort(arr, n, sizeof(arr[0]), cmp)`：通用排序，比较器返回负数/零/正数。结构体排序要写清楚比较字段。
+- `memset(arr, 0, sizeof(arr))`：按字节填充，只适合清零或填充 0/1 字节；填 `-1` 也可用于 `int`（补码全 1），填其他值不行。
+- `memcpy` / `memmove`：复制内存。源和目标重叠时必须用 `memmove`。
+- `strlen`：计算到 `'\0'` 的长度，`O(n)`。在循环里反复调用会放大复杂度。
+- `bsearch`：标准库的二分查找，需要传入比较器，但返回的是指针，接口不如手写灵活。
+
+```c title="sort_students.c"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct {
+    int score;
+    char name[16];
+} Student;
+
+int by_score_then_name(const void *pa, const void *pb) {
+    const Student *a = pa;
+    const Student *b = pb;
+    if (a->score != b->score) {
+        return (a->score < b->score) - (a->score > b->score);
+    }
+    return strcmp(a->name, b->name);
+}
+
+int main(void) {
+    Student s[] = {{90, "li"}, {75, "wang"}, {90, "an"}};
+    int n = (int)(sizeof(s) / sizeof(s[0]));
+    qsort(s, (size_t)n, sizeof(s[0]), by_score_then_name);
+    for (int i = 0; i < n; i++) {
+        printf("%s %d\n", s[i].name, s[i].score);
+    }
+    return 0;
+}
+```
+
+比较器不要直接写 `return a->score - b->score;`：两个值相差很大时会溢出，应该用先判断再比较的写法。分数升序时 `(a < b) - (a > b)` 是可靠模板。
+
+### 编译与调试
+
+```bash title="gcc 常用编译命令"
+# 开启警告，把 -Wall -Wextra 当默认
+gcc -std=c11 -Wall -Wextra -O2 main.c -o main
+
+# 调试版：带符号、不开优化
+gcc -std=c11 -Wall -Wextra -g -O0 main.c -o main
+
+# 开了 ASan / UBSan 的运行，能抓越界、泄漏和溢出
+gcc -std=c11 -g -fsanitize=address,undefined main.c -o main
+
+# gdb 里跑，或者直接看崩溃位置
+gdb ./main
+```
+
+用 `-fsanitize=address` 编译后，`gcc` 自带的 AddressSanitizer 会在越界、释放后访问、内存泄漏时直接报错。调试时先让程序在 sanitizer 下跑通，再去看性能。
+
+::: tip
+算法代码的「自测」不需要写测试框架：写一个 `main`，造几组小数据，和暴力解对比结果。手边有几个随机小样例，能省掉大量肉眼检查。
+:::
+
+::: warn
+C 里最容易出错的不是算法逻辑，而是内存和边界：`malloc` 没查 `NULL`、数组越界、释放后访问、忘记 `free`、`int` 溢出。写完先过一遍 sanitizer。
+:::
+
+## 刷题和工程不是一回事
+
+### 刷题练的是什么
+
+刷题练的是三样东西：把自然语言翻译成状态和循环、在有限时间里选出合适的结构、把边界写对。它不练大型项目的分层设计，也不练协作和可维护性，所以「题刷得多」不等于「工程能力强」，反过来也一样。
+
+但两者共享一个底层能力：**把问题拆成可执行的小步骤，并估计每一步的代价**。这个能力在性能优化、接口设计、数据处理里都用得上。
+
+### 工程里更在意的三件事
+
+- **可读性**：三个月后还有人能改。哈希表能过，但读不懂的位运算技巧未必值得。
+- **稳定性**：最坏情况能不能接受。线上不会只给你平均数据。
+- **可测试**：边界、空输入、重复元素，有没有对应的用例。
+
+在 C 里还要多一条：**内存安全**。能通过所有用例但存在越界或泄漏的实现，不能上线。
+
+## 算法的七类题型地图
+
+绝大多数题目可以归到下面七类。每一类都有固定的入口信号和模板：
+
+| 题型 | 入口信号 | 核心工具 | 本手册章节 |
+| --- | --- | --- | --- |
+| 查找与判定 | 有序、单调、答案可验证 | 二分、双指针 | 第 5、6 章 |
+| 计数与去重 | 出现次数、是否存在、分组 | 哈希表、前缀和 | 第 7 章 |
+| 线性结构操作 | 头尾插入、反转、区间删除 | 链表、栈、队列 | 第 8、9 章 |
+| 层级与最值 | 第 k 大、合并、调度 | 堆、优先队列 | 第 11 章 |
+| 树形关系 | 父子、祖先、子树统计 | 遍历、树形 DP | 第 10 章 |
+| 网络与路径 | 连通、最短、依赖顺序 | 图遍历、最短路、并查集 | 第 12–14 章 |
+| 最优决策 | 选或不选、最大最小 | 回溯、贪心、动态规划 | 第 15–17 章 |
+
+拿到题先归类，比直接想代码有效得多。归类之后，模板和边界都是现成的，剩下的只是把题目里的具体条件套进去。
+
+## 从零到能解题的四阶段
+
+### 阶段一：把 C 和基本结构用熟
+
+目标不是背语法，而是能不看文档写出：数组遍历、指针参数、结构体、`malloc` / `free`、`qsort`、递归函数。还要会读编译警告和 sanitizer 报错。
+
+### 阶段二：掌握十种模板
+
+二分、双指针、滑动窗口、哈希计数、链表反转、二叉树遍历、堆、BFS、DFS、动态规划入门。每一种都手写三遍，直到能默写。C 的模板比 Python 长，更要多写几遍形成肌肉记忆。
+
+### 阶段三：按专题刷题
+
+不要随机刷。一个专题连续做 8–12 道，从模板题到变形题，做完写三行总结：这题的关键信号是什么、用了哪个模板、边界错在哪。专题之间再回头做混合题，训练识别能力。
+
+### 阶段四：限时模拟与复盘
+
+考前或面试前，按真实时限做套题：45 分钟两道中等题，或 90 分钟四道。复盘时重点看两类题：当时没思路的，和思路对但写错的。前者补知识，后者补边界和调试习惯。
+
+## 一份不焦虑的练习节奏
+
+### 每天怎么安排
+
+- 30 分钟看概念和模板，动手写一遍，不复制。
+- 60–90 分钟做题，2–3 道，难度略高于当前水平。
+- 15 分钟复盘，把错因写成一句话，例如「二分区间写成左闭右闭但更新用了 left = mid」。
+
+### 卡题了怎么办
+
+先给自己 20–25 分钟，把能想到的方向写在纸上；仍然没有进展就看题解，但只看「思路的第一段」，然后合上自己写。写完再对照，标出差异。直接抄完整代码的收益很低，因为抄的过程不产生判断力。
+
+### 什么时候算掌握
+
+能向别人讲清楚三件事：为什么这个算法正确、复杂度是多少、边界为什么这样处理。在 C 里还要能说清每个 `malloc` 在哪里释放、数组会不会越界。
+
+## 常见误区
+
+- **只背模板不理解前提**：二分要求单调性，滑动窗口要求窗口扩张收缩有单调关系，缺了前提模板会给出错误答案。
+- **数组长度靠 sizeof 传递**：函数参数里的数组已经是指针，`sizeof` 拿到的不是长度。
+- **int 溢出**：`int` 通常 32 位，最大约 2.1×10^9。累加、乘法、中点计算都要考虑用 `long long`。
+- **局部大数组放栈上**：几百 KB 就可能栈溢出，改用 `static` 或 `malloc`。
+- **只做简单题**：一直做会做的题，识别能力不会提升；难度应该略高于当前水平。
+
+## 小结
+
+- 算法是「明确的步骤 + 可估计的资源」，正确之外还要能说清代价。
+- 数据结构决定操作的代价，C 没有标准容器，结构要自己写、内存要自己管。
+- 复杂度看增长趋势，用数据范围反推可接受算法是最实用的技巧。
+- 空间要算额外空间和递归栈；C 里大数组放堆上，递归太深改迭代。
+- C 语言实现算法的基本盘：数组与指针、结构体、`malloc` / `free`、`qsort`、编译警告与 sanitizer。
+- 题目先归类再动手，七类题型覆盖了绝大多数场景。
+- 学习分四阶段：C 与结构、十种模板、专题刷题、限时复盘。
+- 卡题 20 分钟再看题解，只看思路开头，合上自己写。
+""""",
+                    Summary: "算法与数据结构的关系、时间与空间的直觉、刷题和工程的差别，以及用 C 语言实现算法必须掌握的数组退化、指针、结构体、malloc/free、qsort、整数溢出与调试手段，附四阶段学习路线。",
+                    Index: 1),
+                new(
+                    Id: "v9.algo-c.02",
+                    Title: "复杂度分析",
+                    BodyMd:
+"""""
+## 为什么需要复杂度
+
+### 一台机器上的两次运行
+
+同一份数据，两种写法，耗时可能差几百倍。比如判断数组里有没有重复元素：
+
+```c title="has_dup_slow.c"
+#include <stdbool.h>
+
+bool has_dup_slow(const int *a, int n) {
+    for (int i = 0; i < n; i++) {
+        for (int j = i + 1; j < n; j++) {
+            if (a[i] == a[j]) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+```
+
+第一段在 10 万个元素时最坏比较约 50 亿次。换成先排序再相邻比较：
+
+```c title="has_dup_sort.c"
+#include <stdbool.h>
+#include <stdlib.h>
+
+int cmp_int(const void *pa, const void *pb) {
+    const int *a = pa;
+    const int *b = pb;
+    return (*a > *b) - (*a < *b);
+}
+
+bool has_dup_sort(int *a, int n) {
+    if (n < 2) {
+        return false;
+    }
+    qsort(a, (size_t)n, sizeof(int), cmp_int);
+    for (int i = 1; i < n; i++) {
+        if (a[i] == a[i - 1]) {
+            return true;
+        }
+    }
+    return false;
+}
+```
+
+排序写法是 `O(n log n)`，代价是修改了输入数组、额外空间来自 `qsort` 的递归栈。复杂度就是描述这种增长：它不管常数，只看输入变大时工作量怎么涨。
+
+### 增长趋势比绝对耗时可靠
+
+同一段代码在不同的机器、不同的编译器、不同的优化选项下，绝对耗时能差十倍以上，但「输入翻倍，工作量翻几倍」这件事基本稳定。所以分析算法时，只关心最高阶项，忽略常数系数和低阶项。
+
+`3n² + 5n + 100` 记为 `O(n²)`，因为 n 很大时 `n²` 占绝对主导。这个简化不是偷懒，而是为了抓住主要矛盾：当 n 从 1000 涨到 10000，`n²` 部分涨了 100 倍，常数再小也救不回来。
+
+## 大 O、Ω 与 Θ
+
+### 三种记号
+
+- `O(f(n))`：上界，表示「最坏不超过这个量级」。平时说得最多的是它。
+- `Ω(f(n))`：下界，表示「至少需要这么多」。
+- `Θ(f(n))`：紧确界，上下界同阶，表示「就是这一档」。
+
+工程和面试里说「复杂度是 O(n log n)」，通常指的是最坏情况的上界；如果算法有最好、最坏、平均三种情况，要分开说。快速排序最坏 `O(n²)`、平均 `O(n log n)`，就是一个典型例子。
+
+### 常见量级与增长曲线
+
+按增长速度从慢到快排列：
+
+| 量级 | 名称 | n = 10 | n = 100 | n = 1000 | 典型来源 |
+| --- | --- | --- | --- | --- | --- |
+| `O(1)` | 常数 | 1 | 1 | 1 | 数组下标、哈希查找 |
+| `O(log n)` | 对数 | 3 | 7 | 10 | 二分、平衡树 |
+| `O(n)` | 线性 | 10 | 100 | 1000 | 一次遍历 |
+| `O(n log n)` | 线性对数 | 33 | 664 | 9966 | 排序、分治 |
+| `O(n²)` | 平方 | 100 | 10^4 | 10^6 | 双重循环 |
+| `O(n³)` | 立方 | 1000 | 10^6 | 10^9 | 三重循环、Floyd |
+| `O(2^n)` | 指数 | 1024 | 1.3×10^30 | 不可行 | 子集枚举 |
+| `O(n!)` | 阶乘 | 3.6×10^6 | 不可行 | 不可行 | 全排列 |
+
+### 忽略常数与低阶项
+
+下面三种写法都是 `O(n)`，但实际耗时可能差几倍：
+
+```c title="same_order.c"
+int sum_a(const int *a, int n) {
+    int total = 0;
+    for (int i = 0; i < n; i++) {
+        total += a[i];
+    }
+    return total;
+}
+
+int sum_b(const int *a, int n) {
+    int total = 0;
+    for (int i = 0; i < n; i++) {
+        total += a[i] * 2 - a[i];
+    }
+    return total;
+}
+```
+
+复杂度相同不代表速度相同，常数在 n 不大时同样重要。编译器优化、缓存命中、分支预测都会影响常数，不要用 `O` 的相同去推断实际耗时相同。
+
+## 怎么数循环
+
+### 单层循环
+
+循环次数直接决定量级。下面两段都是 `O(n)`：
+
+```c title="single_loop.c"
+int count_even(const int *a, int n) {
+    int count = 0;
+    for (int i = 0; i < n; i++) {
+        if (a[i] % 2 == 0) {
+            count++;
+        }
+    }
+    return count;
+}
+
+int count_step(const int *a, int n) {
+    int count = 0;
+    (void)a;   /* 这个演示只用下标，不读取元素 */
+    for (int i = 0; i < n; i += 2) {
+        count++;
+    }
+    return count;
+}
+```
+
+第二段步长为 2，循环 `n/2` 次，仍然是 `O(n)`，常数减半。
+
+### 嵌套循环
+
+两层独立循环是 `O(n²)`；如果内层依赖外层，要具体算：
+
+```c title="nested_loop.c"
+long long pairs(const int *a, int n) {
+    long long total = 0;
+    for (int i = 0; i < n; i++) {
+        for (int j = i + 1; j < n; j++) {
+            total += (long long)a[i] * a[j];
+        }
+    }
+    return total;
+}
+```
+
+内层执行次数是 `(n-1) + (n-2) + ... + 1 = n(n-1)/2`，仍是 `O(n²)`。结果用 `long long`，因为 10 万个元素的乘积和会超过 `int` 范围。
+
+```c title="dependent_loop.c"
+long long halves(int n) {
+    long long total = 0;
+    for (int i = 0; i < n; i++) {
+        int j = 1;
+        while (j < n) {
+            total++;
+            j *= 2;
+        }
+    }
+    return total;
+}
+```
+
+外层 n 次，内层从 1 倍增到 n 共 `log₂n` 次，总共 `O(n log n)`。看到「每次翻倍」或「每次减半」，就要想到对数。
+
+### 循环边界不是 n 的情况
+
+```c title="sqrt_loop.c"
+int count_primes(int n) {
+    int count = 0;
+    for (int x = 2; x < n; x++) {
+        int is_prime = 1;
+        for (int d = 2; d * d <= x; d++) {
+            if (x % d == 0) {
+                is_prime = 0;
+                break;
+            }
+        }
+        if (is_prime) {
+            count++;
+        }
+    }
+    return count;
+}
+```
+
+内层只试到 `√x`，单次判断是 `O(√x)`，总体约 `O(n√n)`。边界里的 `d * d <= x` 直接影响复杂度，读代码时要特别留意；`d * d` 不要写成 `d <= sqrt(x)`，浮点误差可能让循环多跑或少跑一次。
+
+## 递归的复杂度
+
+### 递归树
+
+递归的复杂度等于「递归树上所有节点的总工作量」。以归并排序为例，每一层合并的总代价是 `O(n)`，树高 `O(log n)`，所以总复杂度 `O(n log n)`：
+
+```c title="merge_sort.c"
+#include <stdlib.h>
+#include <string.h>
+
+static void merge(int *a, int lo, int mid, int hi, int *tmp) {
+    int i = lo;
+    int j = mid + 1;
+    int k = lo;
+    while (i <= mid && j <= hi) {
+        if (a[i] <= a[j]) {
+            tmp[k++] = a[i++];
+        } else {
+            tmp[k++] = a[j++];
+        }
+    }
+    while (i <= mid) {
+        tmp[k++] = a[i++];
+    }
+    while (j <= hi) {
+        tmp[k++] = a[j++];
+    }
+    for (int t = lo; t <= hi; t++) {
+        a[t] = tmp[t];
+    }
+}
+
+void merge_sort(int *a, int lo, int hi, int *tmp) {
+    if (lo >= hi) {
+        return;
+    }
+    int mid = lo + (hi - lo) / 2;
+    merge_sort(a, lo, mid, tmp);
+    merge_sort(a, mid + 1, hi, tmp);
+    merge(a, lo, mid, hi, tmp);
+}
+```
+
+调用方准备一个和原数组等长的 `tmp`，`merge_sort(a, 0, n - 1, tmp)`。临时数组要 `malloc`，用完 `free`。
+
+### 主定理
+
+对形如 `T(n) = a·T(n/b) + f(n)` 的递归，比较 `f(n)` 和 `n^(log_b a)`：
+
+- `f(n)` 更小：`T(n) = Θ(n^(log_b a))`
+- 两者同阶：`T(n) = Θ(n^(log_b a) · log n)`
+- `f(n)` 更大且满足正则条件：`T(n) = Θ(f(n))`
+
+归并排序是 `T(n) = 2T(n/2) + O(n)`，`log₂2 = 1`，与 `f(n)=O(n)` 同阶，得 `O(n log n)`。
+
+### 记忆化之后
+
+同一个递归，加缓存前后的复杂度可能差一个量级：
+
+```c title="fib_naive.c"
+long long fib(int n) {
+    if (n < 2) {
+        return n;
+    }
+    return fib(n - 1) + fib(n - 2);
+}
+```
+
+未记忆化时递归树有 `2^n` 个节点，`O(2^n)`。加缓存后每个状态只算一次：
+
+```c title="fib_memo.c"
+#include <stdlib.h>
+#include <string.h>
+
+long long fib(int n, long long *memo) {
+    if (n < 2) {
+        return n;
+    }
+    if (memo[n] != -1) {
+        return memo[n];
+    }
+    memo[n] = fib(n - 1, memo) + fib(n - 2, memo);
+    return memo[n];
+}
+
+long long fib_start(int n) {
+    long long *memo = malloc((size_t)(n + 1) * sizeof(long long));
+    long long ans;
+    if (memo == NULL) {
+        return -1;
+    }
+    memset(memo, -1, (size_t)(n + 1) * sizeof(long long));
+    ans = fib(n, memo);
+    free(memo);
+    return ans;
+}
+```
+
+需要 `#include <stdlib.h>`。复杂度变成 `O(n)`，代价是 `O(n)` 的空间。记忆化的本质是用空间换掉重复计算。
+
+## 均摊分析
+
+### 动态数组扩容
+
+C 没有 `list.append`，动态数组要自己维护 `len` 与 `cap`。容量不够时按倍数增长，并把旧元素复制过去：
+
+```c title="realloc_growth.c"
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct {
+    int *data;
+    int len;
+    int cap;
+} Vec;
+
+int vec_push(Vec *v, int x) {
+    if (v->len == v->cap) {
+        int new_cap = v->cap == 0 ? 4 : v->cap * 2;
+        int *p = realloc(v->data, (size_t)new_cap * sizeof(int));
+        if (p == NULL) {
+            return 0;
+        }
+        v->data = p;
+        v->cap = new_cap;
+    }
+    v->data[v->len++] = x;
+    return 1;
+}
+```
+
+单次扩容要把旧元素全部搬走，是 `O(n)`，但扩容不是每次都发生：n 次追加的总搬运量小于 `2n`，均摊到每次追加是 `O(1)`。说复杂度时要区分「单次最坏」和「均摊」。
+
+### 单调栈的均摊
+
+单调栈看起来有嵌套的 while，但每个元素最多进栈一次、出栈一次，总操作数是 `O(n)`：
+
+```c title="mono_stack.c"
+#include <stdlib.h>
+
+int next_greater(const int *a, int n, int *res) {
+    int *stk = malloc((size_t)n * sizeof(int));
+    int top = 0;
+    if (stk == NULL) {
+        return 0;
+    }
+    for (int i = 0; i < n; i++) {
+        res[i] = -1;
+    }
+    for (int i = 0; i < n; i++) {
+        while (top > 0 && a[stk[top - 1]] < a[i]) {
+            res[stk[--top]] = a[i];
+        }
+        stk[top++] = i;
+    }
+    free(stk);
+    return 1;
+}
+```
+
+判断这类代码不能只数循环层数，要看每个元素被处理的次数。
+
+## 空间复杂度
+
+### 额外空间与递归栈
+
+空间复杂度只算「随输入规模增长的额外空间」，不计输入本身。递归的调用栈要单独算：深度为 n 的递归，哪怕函数体里没有数组，空间也是 `O(n)`。
+
+```c title="space_examples.c"
+#include <stdlib.h>
+
+void reverse_in_place(int *a, int n) {
+    int i = 0;
+    int j = n - 1;
+    while (i < j) {
+        int t = a[i];
+        a[i] = a[j];
+        a[j] = t;
+        i++;
+        j--;
+    }
+}
+
+int *reverse_copy(const int *a, int n) {
+    int *out = malloc((size_t)n * sizeof(int));
+    if (out == NULL) {
+        return NULL;
+    }
+    for (int i = 0; i < n; i++) {
+        out[i] = a[n - 1 - i];
+    }
+    return out;
+}
+```
+
+### 常见空间量级
+
+| 量级 | C 语言里的例子 |
+| --- | --- |
+| `O(1)` | 原地交换、几个计数器、指针 |
+| `O(log n)` | 二分递归栈、平衡树高度 |
+| `O(n)` | 哈希表、等长数组、深度为 n 的递归栈 |
+| `O(n²)` | 二维 DP 表、邻接矩阵 |
+| `O(2^n)` | 状压 DP 的状态数组 |
+
+### C 语言的内存估算
+
+- `int` 通常 4 字节，`long long` 通常 8 字节，`double` 8 字节，指针 8 字节（64 位）。
+- 256 MB 大约能放 6400 万个 `int`，或者 3200 万个 `long long`。
+- 二维数组 `int dp[1000][1000]` 约 4 MB；`dp[5000][5000]` 约 100 MB，放栈上会崩，必须用 `static` 或 `malloc`。
+- 用 `malloc` 分配二维数组时，可以开连续的一维数组再手动算下标，避免指针数组的碎片和释放麻烦。
+
+## 用数据范围反推算法
+
+### 一秒能做什么
+
+经验值：C 每秒约 `10^8` 次简单操作，Python 约 `10^7` 次。这个数字受实现方式影响很大，只用来做数量级判断。
+
+### 常见 n 与可接受复杂度对照
+
+| n 的范围 | 可接受复杂度 | 常见算法 |
+| --- | --- | --- |
+| `n ≤ 10` | `O(n!)`、`O(2^n)` | 全排列、暴力枚举 |
+| `n ≤ 20` | `O(2^n)`、`O(n·2^n)` | 状压 DP、子集枚举 |
+| `n ≤ 100` | `O(n³)` | Floyd、区间 DP |
+| `n ≤ 1000` | `O(n²)` | 双重循环、LCS |
+| `n ≤ 10^5` | `O(n log n)` | 排序、二分、堆 |
+| `n ≤ 10^6` | `O(n)` | 一次遍历、前缀和 |
+| `n > 10^7` | `O(log n)`、`O(1)` | 数学公式、哈希 |
+
+这张表反过来用最有效：拿到题目先看数据范围，直接排除掉不可能过的复杂度，再在剩下的算法里选。
+
+## 常数与剪枝的现实影响
+
+### 常数从哪来
+
+- 编译器与优化级别：`-O2` 与 `-O0` 差距巨大。
+- 数据结构：哈希表的常数比数组大，但比链表小。
+- 函数调用与递归：C 的函数调用开销比 Python 小，但递归仍然有压栈开销。
+- 内存访问：缓存不友好的访问模式（链表、随机跳转）会显著变慢。
+
+### 复杂度对但过不了
+
+`O(n log n)` 的实现，在 `n = 10^6` 时可能只要 0.1 秒，但常数大的写法（比如每次比较都调用函数、重复 `strlen`）可能慢好几倍。工程里遇到这种情况，优先考虑：
+
+1. 减少不必要的内存分配与拷贝。
+2. 把热点函数内联或改成迭代。
+3. 检查缓存友好性：按行遍历二维数组，不要按列跳着走。
+4. 重新审视算法本身，看看能不能降一个量级。
+
+::: warn
+不要用「复杂度一样」安慰自己。常数、缓存、编译器优化都会影响实际耗时，能过和不能过之间往往就差这些细节。
+:::
+
+## 常见误区
+
+- **只看循环层数**：两层循环不一定是 `O(n²)`，内层边界依赖外层时要具体算。
+- **把均摊当最坏**：动态数组扩容均摊 `O(1)`，但单次可能 `O(n)`；实时系统里要按最坏算。
+- **忽略递归栈空间**：深度递归的 `O(n)` 空间常被漏算，导致内存超限。
+- **忘记 int 溢出**：`mid = (lo + hi) / 2` 在 `lo`、`hi` 接近 `INT_MAX` 时会溢出，应写 `lo + (hi - lo) / 2`。
+- **栈上开大数组**：`int dp[5000][5000]` 直接栈溢出，要改用 `static` 或 `malloc`。
+
+## 小结
+
+- 复杂度描述增长趋势，只保留最高阶项，忽略常数与低阶项。
+- `O` 是上界，`Ω` 是下界，`Θ` 是紧确界；有最好/最坏/平均之分时要分开说。
+- 数循环看次数与边界；看到「翻倍」「减半」就想到对数。
+- 递归复杂度看递归树的总工作量，主定理用来处理 `T(n)=aT(n/b)+f(n)`。
+- 记忆化把指数级递归降到状态数级别，代价是额外空间；C 里用数组加初始化标记。
+- 均摊分析看总代价平摊到每次操作，动态数组扩容是典型例子。
+- 空间要算额外空间和递归栈；C 里大数组放 `static` 或堆上。
+- 用数据范围反推可接受复杂度，是最实用的估算技巧；别忘了 `int` 溢出与内存上限。
+""""",
+                    Summary: "大 O 与 Ω / Θ、常见量级的增长曲线、循环与递归的复杂度计算、均摊分析、空间复杂度与递归栈、用数据范围反推可接受算法，以及 C 语言里的 int 溢出与内存估算。",
+                    Index: 2),
+                new(
+                    Id: "v9.algo-c.03",
+                    Title: "递归、分治与递推",
+                    BodyMd:
+"""""
+## 递归是什么
+
+### 从阶乘开始
+
+阶乘的数学定义天然是递归的：`n! = n × (n - 1)!`，边界是 `0! = 1`。翻译成 C 函数：
+
+```c title="factorial.c"
+#include <stdio.h>
+
+long long factorial(int n)
+{
+    if (n <= 1) {
+        return 1;
+    }
+    return (long long)n * factorial(n - 1);
+}
+
+int main(void)
+{
+    printf("%lld\n", factorial(5)); /* 120 */
+    return 0;
+}
+```
+
+`factorial(5)` 返回 120。函数执行到 `factorial(n - 1)` 时暂停，等子问题返回后，再乘上 `n` 继续。每层调用在栈上压一帧，边界返回后逐层弹出，像一叠盘子。`long long` 只够算到 20!，21! 起就会溢出——C 的有符号整数溢出是未定义行为。
+
+### 递归三要素
+
+写递归只需要回答三个问题：
+
+1. **终止条件**：什么时候不用再往下调用，直接返回。
+2. **本层做什么**：这一层负责计算什么、把什么传给下一层。
+3. **返回值怎么用**：下一层的结果回来后，本层如何组合出答案。
+
+以「计算数组和」为例：
+
+```c title="sum_recursive.c"
+#include <stdio.h>
+
+long long total(const int *a, int n, int i)
+{
+    if (i == n) {                    /* 终止条件 */
+        return 0;
+    }
+    return a[i] + total(a, n, i + 1); /* 本层 + 下一层 */
+}
+
+int main(void)
+{
+    int a[] = {1, 2, 3, 4};
+    int n = (int)(sizeof a / sizeof a[0]);
+    printf("%lld\n", total(a, n, 0));
+    return 0;
+}
+```
+
+三要素缺一个就会写错：缺终止条件会无限递归，缺本层逻辑结果不对，返回值没接住则白算。注意 `sizeof a / sizeof a[0]` 只在 `a` 还是数组的当前位置有效；一旦传进函数，`a` 退化成指针，`sizeof a` 只是指针的大小。
+
+::: note
+递归不是「函数自己调用自己」这么简单，而是一种把大问题拆成同构小问题的建模方式。拆得对，代码只有几行；拆得不对，递归会变得比循环更难懂。
+:::
+
+## 调用栈与栈溢出
+
+### 栈帧与回溯
+
+每次函数调用都会在调用栈上压入一个栈帧，保存参数、局部变量和返回地址。递的过程是压栈，归的过程是弹栈。把打印放在递归调用之后，就能看到「归」的顺序：
+
+```c title="trace.c"
+#include <stdio.h>
+
+void walk(int n)
+{
+    if (n == 0) {
+        printf("到达边界\n");
+        return;
+    }
+    printf("进入 %d\n", n);
+    walk(n - 1);
+    printf("离开 %d\n", n);
+}
+
+int main(void)
+{
+    walk(3);
+    return 0;
+}
+```
+
+输出顺序是 `进入 3 → 进入 2 → 进入 1 → 到达边界 → 离开 1 → 离开 2 → 离开 3`。写在递归调用之后的语句按「归」的顺序执行，回溯算法正是利用这一点：进入时做选择，回来时撤销选择。
+
+### 递归深度与栈溢出
+
+C 的调用栈大小有限，而且没有 Python 那样的 `RecursionError` 保护：常见 Linux 进程栈默认 8 MB，Windows 可执行文件默认 1 MB。递归过深会把栈写穿，表现为段错误或栈溢出崩溃，这是未定义行为，不能用条件判断捕获。
+
+处理办法有三种：
+
+- 改写成迭代，用显式栈模拟。
+- 调大栈：Linux 用 `ulimit -s`，Windows 链接器有 `/STACK` 选项，线程用 `pthread_attr_setstacksize`。调大前先估算每帧字节数与递归深度。
+- 减少每帧的局部变量：递归函数里的大数组、大结构体会让栈瞬间耗尽，改用 `malloc` 并检查 `NULL`。
+
+::: danger
+不要用无限递归或超大深度去「测试栈有多大」。C 的栈溢出是未定义行为，可能崩溃，也可能悄悄覆盖相邻数据；发布版与调试版的栈帧大小不同，本地不崩不代表线上安全。深递归优先改迭代或显式栈。
+:::
+
+### 递归转迭代：显式栈
+
+递归转迭代的通用做法，是用一个栈保存「还没处理完的状态」。以二叉树前序遍历为例，先压右孩子再压左孩子，弹出时才是「根 → 左 → 右」：
+
+```c title="preorder_iter.c"
+#include <stdio.h>
+
+typedef struct Node {
+    int value;
+    struct Node *left;
+    struct Node *right;
+} Node;
+
+void preorder(const Node *root)
+{
+    const Node *stack[64];
+    int top = 0;
+    if (root) {
+        stack[top++] = root;
+    }
+    while (top > 0) {
+        const Node *node = stack[--top];
+        printf("%d ", node->value);
+        if (node->right) stack[top++] = node->right;
+        if (node->left) stack[top++] = node->left;
+    }
+}
+
+int main(void)
+{
+    Node n4 = {4, NULL, NULL}, n5 = {5, NULL, NULL};
+    Node n2 = {2, &n4, NULL}, n3 = {3, NULL, &n5};
+    Node n1 = {1, &n2, &n3};
+    preorder(&n1);                    /* 1 2 4 3 5 */
+    putchar('\n');
+    return 0;
+}
+```
+
+固定数组 `stack[64]` 只适合深度有限的演示；工程里按节点数 `malloc` 并检查 `NULL`，用完 `free`。需要后序遍历或有状态的递归，可把帧定义成结构体，保存节点指针与阶段编号，循环按阶段推进。C 没有生成器，用回调函数加 `void *` 上下文也能逐项产出。
+
+## 递归树与重叠子问题
+
+### 递归树
+
+把递归调用画成树，每个节点是一次调用，子节点是它发起的调用：
+
+```text title="fib-tree.txt"
+fib(5)
+├── fib(4)
+│   ├── fib(3)
+│   │   ├── fib(2)
+│   │   └── fib(1)
+│   └── fib(2)
+└── fib(3)
+    ├── fib(2)
+    └── fib(1)
+```
+
+`fib(3)` 被算了两次，`fib(2)` 被算了三次。节点数随 n 指数增长，这就是朴素递归是 `O(2^n)` 的原因。
+
+### 记忆化
+
+把算过的结果存进数组，下次直接取。`memo[]` 用 -1 表示「还没算」，进入函数前先把整个数组填成 -1：
+
+```c title="fib_memo.c"
+#include <stdio.h>
+
+long long memo[100];
+
+long long fib(int n)
+{
+    if (n < 2) {
+        return n;
+    }
+    if (memo[n] != -1) {              /* 已经算过，直接取 */
+        return memo[n];
+    }
+    memo[n] = fib(n - 1) + fib(n - 2);
+    return memo[n];
+}
+
+int main(void)
+{
+    for (int i = 0; i < 100; i++) {
+        memo[i] = -1;                 /* -1 表示未计算 */
+    }
+    printf("%lld\n", fib(50));        /* 12586269025 */
+    return 0;
+}
+```
+
+`memo` 放在文件作用域（静态存储区），默认初值是 0，所以必须显式填成 -1。另一种约定是把「未计算」记成 0，但只有合法答案永远不会是 0 时才能这么用。数组大小 100 只够到 `fib(99)` 以下。
+
+::: tip
+记忆化的键要能唯一确定一个子问题。只缓存 `n` 不够时，就缓存 `(i, j)` 或 `(i, mask)` 这样的组合状态，数组维度要和状态参数对齐。合法答案可能等于哨兵值时，另开一个 `seen[]` 标记数组。
+:::
+
+状态由行、列两个参数确定时，就要开二维的 `memo[r][c]`：
+
+```c title="grid_paths.c"
+#include <stdio.h>
+
+long long memo[51][51];
+
+long long paths(int r, int c)
+{
+    if (r == 0 || c == 0) {
+        return 1;
+    }
+    if (memo[r][c] != -1) {
+        return memo[r][c];
+    }
+    memo[r][c] = paths(r - 1, c) + paths(r, c - 1);
+    return memo[r][c];
+}
+
+int main(void)
+{
+    for (int i = 0; i <= 50; i++) {
+        for (int j = 0; j <= 50; j++) {
+            memo[i][j] = -1;
+        }
+    }
+    printf("%lld\n", paths(20, 20)); /* 137846528820 */
+    return 0;
+}
+```
+
+## 分治
+
+### 分治三步
+
+分治是递归的一种结构化用法：
+
+1. **分解**：把问题拆成若干规模更小的同类子问题。
+2. **解决**：递归求解子问题，规模足够小时直接返回。
+3. **合并**：把子问题的解组合成原问题的解。
+
+归并排序、快速排序、快速选择、二分查找、最近点对，都是分治。
+
+### 归并排序
+
+```c title="merge_sort.c"
+#include <stdio.h>
+#include <stdlib.h>
+
+static void merge(int *a, int *tmp, int lo, int mid, int hi)
+{
+    int i = lo, j = mid + 1, k = lo;
+    while (i <= mid && j <= hi) {
+        if (a[i] <= a[j]) {           /* 取等号保证稳定 */
+            tmp[k++] = a[i++];
+        } else {
+            tmp[k++] = a[j++];
+        }
+    }
+    while (i <= mid) tmp[k++] = a[i++];
+    while (j <= hi) tmp[k++] = a[j++];
+    for (i = lo; i <= hi; i++) {
+        a[i] = tmp[i];
+    }
+}
+
+static void sort_range(int *a, int *tmp, int lo, int hi)
+{
+    if (lo >= hi) {
+        return;
+    }
+    int mid = lo + (hi - lo) / 2;
+    sort_range(a, tmp, lo, mid);
+    sort_range(a, tmp, mid + 1, hi);
+    merge(a, tmp, lo, mid, hi);
+}
+
+int merge_sort(int *a, int n)
+{
+    if (n <= 1) {
+        return 1;
+    }
+    int *tmp = malloc((size_t)n * sizeof *tmp);
+    if (!tmp) {
+        return 0;                     /* 分配失败，原数组不动 */
+    }
+    sort_range(a, tmp, 0, n - 1);
+    free(tmp);
+    return 1;
+}
+
+int main(void)
+{
+    int a[] = {5, 2, 9, 1, 5, 6};
+    int n = (int)(sizeof a / sizeof a[0]);
+    merge_sort(a, n);
+    for (int i = 0; i < n; i++) printf("%d ", a[i]);
+    putchar('\n');
+    return 0;
+}
+```
+
+分解是「从中间切开」，合并是「两个有序数组合并」。每层合并的总代价是 `O(n)`，树高 `O(log n)`，总复杂度 `O(n log n)`，额外空间 `O(n)`。临时数组只在最外层 `malloc` 一次、逐层复用，比每层都分配更省；`malloc` 返回 `NULL` 时返回失败，原数组保持不变。
+
+### 快速选择
+
+```c title="quickselect.c"
+#include <stdio.h>
+#include <stdlib.h>
+
+static void swap(int *a, int *b)
+{
+    int t = *a;
+    *a = *b;
+    *b = t;
+}
+
+/* 三路分区：把 [lo, hi] 分成 < pivot、== pivot、> pivot，
+   返回等于 pivot 的区间 [*eq_lo, *eq_hi]。 */
+static void partition3(int *a, int lo, int hi, int pivot,
+                       int *eq_lo, int *eq_hi)
+{
+    int lt = lo, i = lo, gt = hi;
+    while (i <= gt) {
+        if (a[i] < pivot) {
+            swap(&a[lt++], &a[i++]);
+        } else if (a[i] > pivot) {
+            swap(&a[i], &a[gt--]);
+        } else {
+            i++;
+        }
+    }
+    *eq_lo = lt;
+    *eq_hi = gt;
+}
+
+int quickselect(int *a, int lo, int hi, int k)
+{
+    while (lo <= hi) {
+        int pivot = a[lo + rand() % (hi - lo + 1)];
+        int eq_lo, eq_hi;
+        partition3(a, lo, hi, pivot, &eq_lo, &eq_hi);
+        if (k < eq_lo) {
+            hi = eq_lo - 1;
+        } else if (k > eq_hi) {
+            lo = eq_hi + 1;
+        } else {
+            return a[k];
+        }
+    }
+    return -1;
+}
+
+int main(void)
+{
+    int a[] = {7, 3, 9, 1, 5};
+    printf("%d\n", quickselect(a, 0, 4, 2)); /* 5，第 3 小 */
+    return 0;
+}
+```
+
+在无序数组里找第 `k` 小的元素，不需要完整排序。借用快排的分区，每次只递归进入包含目标的那一半，平均复杂度 `O(n)`，最坏 `O(n²)`。随机选基准能显著降低最坏情况出现的概率。
+
+### 二分查找也是分治
+
+二分每次把搜索区间缩小一半，只在其中一半继续，没有「合并」步骤，是分治的退化形式，但同样依赖「子问题与原问题同构」这个性质：
+
+```c title="binary_search.c"
+#include <stdio.h>
+
+int binary_search(const int *a, int n, int target)
+{
+    int lo = 0, hi = n - 1;
+    while (lo <= hi) {
+        int mid = lo + (hi - lo) / 2; /* 防 lo + hi 溢出 */
+        if (a[mid] == target) {
+            return mid;
+        }
+        if (a[mid] < target) {
+            lo = mid + 1;
+        } else {
+            hi = mid - 1;
+        }
+    }
+    return -1;
+}
+
+int main(void)
+{
+    int a[] = {1, 3, 5, 7, 9};
+    printf("%d %d\n", binary_search(a, 5, 7), binary_search(a, 5, 4));
+    return 0;
+}
+```
+
+## 递推与自底向上
+
+### 从递归到递推
+
+递归是自顶向下：从 `f(n)` 出发，一路问到 `f(0)`。递推是自底向上：从 `f(0)` 开始，一步步算到 `f(n)`：
+
+```c title="fib_iter.c"
+#include <stdio.h>
+
+long long fib(int n)
+{
+    if (n < 2) {
+        return n;
+    }
+    long long a = 0, b = 1;
+    for (int i = 2; i <= n; i++) {
+        long long t = a + b;
+        a = b;
+        b = t;
+    }
+    return b;
+}
+
+int main(void)
+{
+    printf("%lld\n", fib(50));        /* 12586269025 */
+    return 0;
+}
+```
+
+没有递归栈，空间 `O(1)`，也不会栈溢出。
+
+### 斐波那契的四种写法
+
+```c title="fib_four.c"
+#include <stdio.h>
+
+long long fib_rec(int n)
+{
+    if (n < 2) return n;
+    return fib_rec(n - 1) + fib_rec(n - 2);
+}
+
+long long memo[100];
+long long fib_memo(int n)
+{
+    if (n < 2) return n;
+    if (memo[n] != -1) return memo[n];
+    return memo[n] = fib_memo(n - 1) + fib_memo(n - 2);
+}
+
+long long fib_iter(int n)
+{
+    long long a = 0, b = 1;
+    for (int i = 2; i <= n; i++) {
+        long long t = a + b;
+        a = b;
+        b = t;
+    }
+    return n < 2 ? n : b;
+}
+
+typedef struct { long long m[2][2]; } Mat;
+
+static Mat mul(Mat x, Mat y)
+{
+    Mat z = {{{0, 0}, {0, 0}}};
+    for (int i = 0; i < 2; i++)
+        for (int j = 0; j < 2; j++)
+            for (int k = 0; k < 2; k++)
+                z.m[i][j] += x.m[i][k] * y.m[k][j];
+    return z;
+}
+
+long long fib_mat(int n)
+{
+    Mat r = {{{1, 0}, {0, 1}}}, b = {{{1, 1}, {1, 0}}};
+    while (n > 0) {
+        if (n & 1) r = mul(r, b);
+        b = mul(b, b);
+        n >>= 1;
+    }
+    return r.m[0][1];
+}
+
+int main(void)
+{
+    for (int i = 0; i < 100; i++) memo[i] = -1;
+    int n = 30;
+    printf("%lld %lld %lld %lld\n", fib_rec(n), fib_memo(n),
+           fib_iter(n), fib_mat(n));
+    return 0;
+}
+```
+
+| 写法 | 时间 | 空间 | 特点 |
+| --- | --- | --- | --- |
+| 朴素递归 | `O(2^n)` | `O(n)` 栈 | 直观但重复计算 |
+| 记忆化递归 | `O(n)` | `O(n)` | 自顶向下，状态直观 |
+| 递推 | `O(n)` | `O(1)` | 自底向上，无栈溢出 |
+| 矩阵快速幂 | `O(log n)` | `O(1)` | 数学优化，适合超大 n |
+
+### 遍历顺序
+
+递推必须保证「用到的状态已经算过」。一维 DP 通常从小到大；二维 DP 可能按行、按列或按对角线；01 背包要倒序枚举容量，完全背包要正序。顺序错了，结果就错了。
+
+::: warn
+递归改递推时先确认依赖方向：`dp[i]` 依赖 `dp[i - 1]` 就正序，依赖 `dp[i + 1]` 就倒序；二维依赖左上角一般按行优先。拿不准时先在纸上画依赖箭头，再决定循环方向。
+:::
+
+## 主定理与复杂度
+
+### 三种情况
+
+对 `T(n) = a·T(n/b) + f(n)`，令 `c = log_b a`，比较 `f(n)` 与 `n^c` 的量级：
+
+- `f(n) = O(n^(c-ε))`：`T(n) = Θ(n^c)`
+- `f(n) = Θ(n^c)`：`T(n) = Θ(n^c log n)`
+- `f(n) = Ω(n^(c+ε))` 且满足正则条件：`T(n) = Θ(f(n))`
+
+### 常见分治复杂度
+
+| 算法 | 递归式 | 复杂度 |
+| --- | --- | --- |
+| 二分查找 | `T(n) = T(n/2) + O(1)` | `O(log n)` |
+| 归并排序 | `T(n) = 2T(n/2) + O(n)` | `O(n log n)` |
+| 快速排序（平均） | `T(n) = 2T(n/2) + O(n)` | `O(n log n)` |
+| 快速选择（平均） | `T(n) = T(n/2) + O(n)` | `O(n)` |
+| 二叉树遍历 | `T(n) = 2T(n/2) + O(1)` | `O(n)` |
+| Karatsuba 乘法 | `T(n) = 3T(n/2) + O(n)` | `O(n^1.585)` |
+
+## 递归的工程细节
+
+### 尾递归
+
+尾递归指递归调用是函数的最后一个动作，理论上可以复用栈帧。C 标准不要求编译器做尾调用优化，`gcc -O2` 有时会做，换成 `-O0` 又变回普通递归。不要依赖尾递归省栈，需要确定不溢出时写成循环：
+
+```c title="tail_fact.c"
+#include <stdio.h>
+
+long long fact_tail(int n, long long acc)
+{
+    if (n <= 1) {
+        return acc;
+    }
+    return fact_tail(n - 1, acc * n);
+}
+
+int main(void)
+{
+    printf("%lld\n", fact_tail(20, 1)); /* 2432902008176640000 */
+    return 0;
+}
+```
+
+### 显式帧栈
+
+复杂的递归转迭代要用帧结构体保存「节点 + 阶段」：阶段 0 刚进入、1 左子树已处理、2 右子树已处理。每次弹出帧按阶段压回后续帧，效果完全等价于递归的调用栈。这也是编译器生成栈帧的思路。
+
+### 内存所有权
+
+递归函数返回指针时，要说清楚指针指向传给它的数组、静态缓冲区，还是 `malloc` 出来的新内存。C 最常见的错误是返回局部数组的地址：函数返回后那片栈空间立即失效。递归里 `malloc` 的临时缓冲区，在失败分支和正常分支都要 `free`，否则越往深处越容易泄漏。
+
+## 常见误区
+
+- **忘了终止条件**：无限递归，最终栈溢出，C 没有异常可以兜底。
+- **递归里修改共享状态**：多个分支互相污染，回溯时没恢复现场。
+- **重复计算**：该记忆化没记忆化，指数级复杂度。
+- **递归深度过大**：深链表、深 DFS、逐元素递归都会撞上栈限制。
+- **数组退化与 `sizeof` 误用**：函数参数里的 `int a[]` 是指针，`sizeof a / sizeof a[0]` 不再等于元素个数。
+- **整数溢出**：阶乘、斐波那契、累加都要估算上界，`long long` 也有边界。
+- **返回局部变量的地址**：调用方拿到的是悬垂指针。
+
+## 小结
+
+- 递归三要素：终止条件、本层逻辑、返回值组合，缺一不可。
+- 递是压栈、归是弹栈；写在递归调用之后的代码按「归」的顺序执行。
+- C 没有递归深度保护，栈溢出是未定义行为；深递归要改迭代或显式栈。
+- 递归树能看出重复计算，记忆化把指数级降到状态数量级，`memo` 用 -1 或 0 初始化、状态键覆盖全部参数。
+- 分治三步是分解、解决、合并；归并排序 `O(n log n)` 且稳定，快速选择平均 `O(n)`。
+- 递推是自底向上的递归，循环方向由依赖关系决定；斐波那契有四种写法。
+- 主定理比较 `f(n)` 与 `n^(log_b a)`，可估算常见分治的复杂度。
+- 尾递归在 C 不保证优化；递归转迭代用显式栈保存未完成的状态与阶段。
+""""",
+                    Summary: "递归三要素、调用栈与栈溢出、递归树、记忆化搜索、分治的拆分与合并、归并排序与快速选择、递推与自底向上、C 语言的递归深度限制与调试。",
+                    Index: 3),
+                new(
+                    Id: "v9.algo-c.04",
+                    Title: "排序算法",
+                    BodyMd:
+"""""
+## 排序在解决什么问题
+
+### 为什么排序这么重要
+
+排序是很多算法的前置步骤：二分查找要有序，双指针去重要有序，区间调度按结束时间排序才能贪心，Kruskal 要先按边权排序。
+
+### 比较排序的下界
+
+只通过「比较两个元素」来排序的算法，最坏情况至少需要 `Ω(n log n)` 次比较。`n` 个元素有 `n!` 种排列，决策树高度至少 `log2(n!) ≈ n log n`。归并、快排、堆排已经到顶，想更快只能利用元素本身的性质，比如整数范围有限时用计数排序。
+
+## 平方级排序
+
+### 冒泡排序
+
+相邻两个元素比较，逆序就交换。每一轮把当前最大值「冒」到末尾：
+
+```c title="bubble_sort.c"
+#include <stdbool.h>
+
+void bubble_sort(int *a, int n)
+{
+    for (int i = 0; i < n - 1; i++) {
+        bool swapped = false;
+        for (int j = 0; j < n - 1 - i; j++) {
+            if (a[j] > a[j + 1]) {
+                int t = a[j];
+                a[j] = a[j + 1];
+                a[j + 1] = t;
+                swapped = true;
+            }
+        }
+        if (!swapped) {               /* 已经有序，提前结束 */
+            break;
+        }
+    }
+}
+```
+
+最好情况（已有序）`O(n)`，最坏和平均 `O(n²)`，空间 `O(1)`，稳定。`swapped` 标记是唯一值得保留的优化。
+
+### 选择排序
+
+每一轮从未排序区间里选出最小值，放到已排序区间的末尾：
+
+```c title="selection_sort.c"
+void selection_sort(int *a, int n)
+{
+    for (int i = 0; i < n - 1; i++) {
+        int k = i;
+        for (int j = i + 1; j < n; j++) {
+            if (a[j] < a[k]) {
+                k = j;
+            }
+        }
+        int t = a[i];
+        a[i] = a[k];
+        a[k] = t;
+    }
+}
+```
+
+无论输入如何都是 `O(n²)` 次比较，交换次数最多 `n - 1` 次。不稳定：交换会把相同元素的相对顺序打乱。
+
+### 插入排序
+
+把当前元素插入到前面已排序部分的正确位置，像整理扑克牌：
+
+```c title="insertion_sort.c"
+void insertion_sort(int *a, int n)
+{
+    for (int i = 1; i < n; i++) {
+        int cur = a[i];
+        int j = i - 1;
+        while (j >= 0 && a[j] > cur) {
+            a[j + 1] = a[j];
+            j--;
+        }
+        a[j + 1] = cur;
+    }
+}
+```
+
+最好 `O(n)`，最坏 `O(n²)`，稳定，常数小。小数组上插入排序往往比快排更快，标准库常在子数组长度小于阈值时切换成插入排序。
+
+### 希尔排序
+
+插入排序的改进版：先按较大间隔分组做插入排序，再逐步缩小间隔，最后做一次普通插入排序：
+
+```c title="shell_sort.c"
+void shell_sort(int *a, int n)
+{
+    for (int gap = n / 2; gap > 0; gap /= 2) {
+        for (int i = gap; i < n; i++) {
+            int cur = a[i];
+            int j = i;
+            while (j >= gap && a[j - gap] > cur) {
+                a[j] = a[j - gap];
+                j -= gap;
+            }
+            a[j] = cur;
+        }
+    }
+}
+```
+
+间隔折半最坏 `O(n²)`，Knuth 序列 `1, 4, 13, 40, ...` 约 `O(n^1.5)`。希尔排序不稳定，实际性能介于插入排序和快速排序之间。
+
+## 归并排序
+
+### 分治与合并
+
+归并排序把数组从中间切开，分别排序，再合并两个有序数组。C 实现要在递归外准备一块长度为 `n` 的临时数组：
+
+```c title="merge_sort.c"
+#include <stdio.h>
+#include <stdlib.h>
+
+static void merge(int *a, int *tmp, int lo, int mid, int hi)
+{
+    int i = lo, j = mid + 1, k = lo;
+    while (i <= mid && j <= hi) {
+        if (a[i] <= a[j]) {           /* 取等号保证稳定 */
+            tmp[k++] = a[i++];
+        } else {
+            tmp[k++] = a[j++];
+        }
+    }
+    while (i <= mid) tmp[k++] = a[i++];
+    while (j <= hi) tmp[k++] = a[j++];
+    for (i = lo; i <= hi; i++) {
+        a[i] = tmp[i];
+    }
+}
+
+static void sort_range(int *a, int *tmp, int lo, int hi)
+{
+    if (lo >= hi) {
+        return;
+    }
+    int mid = lo + (hi - lo) / 2;
+    sort_range(a, tmp, lo, mid);
+    sort_range(a, tmp, mid + 1, hi);
+    merge(a, tmp, lo, mid, hi);
+}
+
+int merge_sort(int *a, int n)
+{
+    if (n <= 1) {
+        return 1;
+    }
+    int *tmp = malloc((size_t)n * sizeof *tmp);
+    if (!tmp) {
+        return 0;
+    }
+    sort_range(a, tmp, 0, n - 1);
+    free(tmp);
+    return 1;
+}
+```
+
+时间稳定 `O(n log n)`，额外空间 `O(n)`。合并时用 `<=`，相等时左边先出，因此稳定。`tmp` 由 `merge_sort` 申请并在返回前 `free`；`malloc` 失败时返回 0，原数组保持不变。
+
+### 稳定性与多关键字
+
+归并排序稳定，这是它相对快排、堆排最大的优势。多关键字排序常利用这一点：先按次要关键字排序，再按主要关键字稳定排序，最终就是「主要关键字优先、次要关键字其次」。也可以直接写一个多关键字比较器交给 `qsort`，见后文。
+
+### 链表归并排序
+
+链表不能随机访问，但归并排序只需顺序遍历。用快慢指针找中点，切断后递归排序，再合并两个有序链表：
+
+```c title="list_merge_sort.c"
+#include <stddef.h>
+
+typedef struct ListNode {
+    int val;
+    struct ListNode *next;
+} ListNode;
+
+ListNode *merge_list(ListNode *a, ListNode *b)
+{
+    ListNode dummy = {0, NULL};
+    ListNode *tail = &dummy;
+    while (a && b) {
+        if (a->val <= b->val) {
+            tail->next = a;
+            a = a->next;
+        } else {
+            tail->next = b;
+            b = b->next;
+        }
+        tail = tail->next;
+    }
+    tail->next = a ? a : b;
+    return dummy.next;
+}
+
+ListNode *sort_list(ListNode *head)
+{
+    if (!head || !head->next) {
+        return head;
+    }
+    ListNode *slow = head, *fast = head->next;
+    while (fast && fast->next) {
+        slow = slow->next;
+        fast = fast->next->next;
+    }
+    ListNode *mid = slow->next;
+    slow->next = NULL;
+    return merge_list(sort_list(head), sort_list(mid));
+}
+```
+
+递归深度 `O(log n)`，不需要额外数组。节点由调用者持有，排序只改链接关系，不分配也不释放节点。
+
+## 快速排序
+
+### 分区、随机基准与三路分区
+
+快排选一个基准，把数组分成「小于基准」「等于基准」「大于基准」三部分，再递归处理两边。Lomuto 分区实现简单，但相等元素多时会退化；三路分区把等于基准的元素聚在中间，遇到大量重复值也快。随机选基准能避免有序输入导致分区极不均衡：
+
+```c title="quick_sort.c"
+#include <stdio.h>
+#include <stdlib.h>
+
+static void swap(int *a, int *b)
+{
+    int t = *a;
+    *a = *b;
+    *b = t;
+}
+
+static void sort_range(int *a, int lo, int hi)
+{
+    while (lo < hi) {
+        int r = lo + rand() % (hi - lo + 1);
+        swap(&a[r], &a[hi]);
+        int pivot = a[hi];
+        int lt = lo, i = lo, gt = hi;
+        while (i <= gt) {
+            if (a[i] < pivot) {
+                swap(&a[lt++], &a[i++]);
+            } else if (a[i] > pivot) {
+                swap(&a[i], &a[gt--]);
+            } else {
+                i++;
+            }
+        }
+        if (lt - lo < hi - gt) {      /* 先递归较短的一侧 */
+            sort_range(a, lo, lt - 1);
+            lo = gt + 1;
+        } else {
+            sort_range(a, gt + 1, hi);
+            hi = lt - 1;
+        }
+    }
+}
+
+void quick_sort(int *a, int n)
+{
+    if (n > 1) {
+        sort_range(a, 0, n - 1);
+    }
+}
+
+int main(void)
+{
+    int a[] = {4, 2, 4, 1, 7, 2, 9};
+    int n = (int)(sizeof a / sizeof a[0]);
+    quick_sort(a, n);
+    for (int i = 0; i < n; i++) printf("%d ", a[i]);
+    putchar('\n');
+    return 0;
+}
+```
+
+### 最坏情况
+
+每次基准都是最大或最小值时，分区后一边为空，递归深度 `n`，复杂度退化为 `O(n²)`。三数取中、小区间改插入排序也是常见优化。只递归较短的一侧，可把递归栈深度压到 `O(log n)`。
+
+::: warn
+快排的最坏复杂度是 `O(n²)`，不要在任何场合都声称快排是 `O(n log n)`。对实时系统或对抗性输入，优先用归并或堆排。
+:::
+
+## 堆排序
+
+### 建堆与下沉
+
+把数组看成一棵完全二叉树，从最后一个非叶子节点开始下沉，线性时间建堆：
+
+```c title="heap_sort.c"
+static void sift_down(int *a, int i, int size)
+{
+    while (1) {
+        int largest = i;
+        int left = 2 * i + 1;
+        int right = 2 * i + 2;
+        if (left < size && a[left] > a[largest]) {
+            largest = left;
+        }
+        if (right < size && a[right] > a[largest]) {
+            largest = right;
+        }
+        if (largest == i) {
+            return;
+        }
+        int t = a[i];
+        a[i] = a[largest];
+        a[largest] = t;
+        i = largest;
+    }
+}
+
+void heap_sort(int *a, int n)
+{
+    for (int i = n / 2 - 1; i >= 0; i--) {
+        sift_down(a, i, n);
+    }
+    for (int end = n - 1; end > 0; end--) {
+        int t = a[0];
+        a[0] = a[end];
+        a[end] = t;
+        sift_down(a, 0, end);
+    }
+}
+```
+
+建堆 `O(n)`，每次取堆顶后下沉 `O(log n)`，共 `n` 次，总 `O(n log n)`，原地 `O(1)` 额外空间，不稳定。最坏也 `O(n log n)` 且空间小，适合内存受限的场景；缺点是常数大、缓存不友好。
+
+## 非比较排序
+
+### 计数排序
+
+元素是范围不大的非负整数时，统计每个值出现次数，再按值顺序输出：
+
+```c title="counting_sort.c"
+#include <stddef.h>
+#include <stdlib.h>
+
+/* a 的元素都在 [0, max_val]；成功返回 1，分配失败返回 0。 */
+int counting_sort(const int *a, int n, int max_val, int *out)
+{
+    int *count = calloc((size_t)max_val + 1, sizeof *count);
+    if (!count) {
+        return 0;
+    }
+    for (int i = 0; i < n; i++) {
+        count[a[i]]++;
+    }
+    int k = 0;
+    for (int v = 0; v <= max_val; v++) {
+        for (int c = 0; c < count[v]; c++) {
+            out[k++] = v;
+        }
+    }
+    free(count);
+    return 1;
+}
+```
+
+时间 `O(n + k)`，空间 `O(k)`。`k` 远大于 `n` 时浪费空间。`calloc` 的计数数组用 `size_t` 算大小，`max_val + 1` 先转 `size_t` 防溢出。
+
+### 桶排序
+
+把元素按区间分到若干个桶里，桶内再排序，最后按桶顺序拼接。适合数据均匀分布、浮点数排序。复杂度取决于桶内排序，平均 `O(n)`。
+
+### 基数排序
+
+从最低位到最高位，依次对每一位做稳定排序，通常用计数排序完成每一位：
+
+```c title="radix_sort.c"
+#include <stdlib.h>
+
+/* 非负整数基数排序：a 原地排序，成功返回 1。 */
+int radix_sort(int *a, int n)
+{
+    if (n <= 1) {
+        return 1;
+    }
+    int *tmp = malloc((size_t)n * sizeof *tmp);
+    if (!tmp) {
+        return 0;
+    }
+    int max = a[0];
+    for (int i = 1; i < n; i++) {
+        if (a[i] > max) {
+            max = a[i];
+        }
+    }
+    for (int exp = 1; max / exp > 0; exp *= 10) {
+        int bucket[10] = {0};
+        for (int i = 0; i < n; i++) {
+            bucket[(a[i] / exp) % 10]++;
+        }
+        for (int d = 1; d < 10; d++) {
+            bucket[d] += bucket[d - 1];
+        }
+        for (int i = n - 1; i >= 0; i--) {
+            int d = (a[i] / exp) % 10;
+            tmp[--bucket[d]] = a[i];  /* 从后往前走，保证稳定 */
+        }
+        for (int i = 0; i < n; i++) {
+            a[i] = tmp[i];
+        }
+        if (exp > max / 10) {
+            break;                    /* 防 exp *= 10 溢出 */
+        }
+    }
+    free(tmp);
+    return 1;
+}
+```
+
+时间 `O(d·(n + 10))`，`d` 是最大位数，稳定。只适合非负整数；有负数要先整体平移或分正负两趟。
+
+## 稳定性与比较次数
+
+### 稳定性对照表
+
+| 算法 | 平均时间 | 最坏时间 | 额外空间 | 稳定 |
+| --- | --- | --- | --- | --- |
+| 冒泡 | `O(n²)` | `O(n²)` | `O(1)` | 是 |
+| 选择 | `O(n²)` | `O(n²)` | `O(1)` | 否 |
+| 插入 | `O(n²)` | `O(n²)` | `O(1)` | 是 |
+| 希尔 | `O(n^1.3~2)` | `O(n²)` | `O(1)` | 否 |
+| 归并 | `O(n log n)` | `O(n log n)` | `O(n)` | 是 |
+| 快速 | `O(n log n)` | `O(n²)` | `O(log n)` 栈 | 否 |
+| 堆 | `O(n log n)` | `O(n log n)` | `O(1)` | 否 |
+| 计数 | `O(n + k)` | `O(n + k)` | `O(k)` | 是 |
+| 基数 | `O(d(n + 10))` | 同左 | `O(n + 10)` | 是 |
+
+比较次数：冒泡最坏 `n(n-1)/2`；选择固定 `n(n-1)/2`；插入最好 `n-1`、最坏 `n(n-1)/2`；归并每层约 `n` 次、总 `O(n log n)`；堆排建堆 `O(n)`、排序 `O(n log n)`。
+
+### 什么时候需要稳定
+
+- 多关键字排序：先排次要关键字，再稳定排主要关键字。
+- 保持原始顺序有意义：按时间排序的日志、按插入顺序展示的记录。
+- 分页与去重：顺序变化会影响用户看到的结果。
+
+## 用 qsort 排序
+
+`<stdlib.h>` 的 `qsort` 是标准库的通用排序：`void qsort(void *base, size_t n, size_t size, int (*cmp)(const void *, const void *));`。它不保证稳定，也不规定最坏复杂度。
+
+### 升序与降序
+
+```c title="qsort_basic.c"
+#include <stdlib.h>
+
+int cmp_asc(const void *p, const void *q)
+{
+    int x = *(const int *)p;
+    int y = *(const int *)q;
+    return (x > y) - (x < y);
+}
+
+int cmp_desc(const void *p, const void *q)
+{
+    int x = *(const int *)p;
+    int y = *(const int *)q;
+    return (x < y) - (x > y);
+}
+```
+
+### 结构体与多关键字
+
+```c title="qsort_struct.c"
+#include <string.h>
+
+typedef struct {
+    char name[20];
+    int score;
+    int age;
+} Student;
+
+/* 先按成绩降序，再按年龄升序，最后按姓名升序。 */
+int cmp_student(const void *p, const void *q)
+{
+    const Student *a = p;
+    const Student *b = q;
+    if (a->score != b->score) {
+        return (b->score > a->score) - (b->score < a->score);
+    }
+    if (a->age != b->age) {
+        return (a->age > b->age) - (a->age < b->age);
+    }
+    return strcmp(a->name, b->name);
+}
+```
+
+::: danger
+`qsort` 的比较器必须返回 `int`：负数表示 a 在前，0 相等，正数表示 a 在后。不要写 `return x - y;`——`x = 2e9`、`y = -2e9` 时减法会溢出，这是未定义行为；用 `(x > y) - (x < y)` 这类关系运算。也不要用 `return a > b;` 的布尔写法，还要满足严格弱序。
+:::
+
+## 工程中怎么选
+
+### 语言内置排序与 C 的选择
+
+Python 的 `sorted` 用 Timsort（归并 + 插入，最好 `O(n)`、最坏 `O(n log n)`，稳定）；C++ 的 `std::sort` 是内省排序（最坏 `O(n log n)`，不稳定），`std::stable_sort` 稳定。C 只有 `qsort`，通用但比较有函数指针开销。业务数据优先 `qsort`；要稳定用归并，要最坏保证用堆排。
+
+### 外部排序
+
+数据大到内存放不下时，先分块读入、块内排序写回临时文件，再做多路归并。归并时用最小堆维护每个文件当前的元素，每次取最小的写出：
+
+```text title="external_sort.txt"
+读入数据，切成能放进内存的块
+for 每个块:
+    在内存中排序，写回临时文件
+用最小堆维护每个临时文件的当前元素
+while 还有文件没读完:
+    弹出最小元素，写入输出文件
+    从该文件补入下一个元素
+```
+
+数据库排序、MapReduce 的 shuffle 都是这个套路。C 实现时注意文件缓冲区大小、临时文件的所有权与清理、同时打开的 `FILE *` 数量上限。
+
+::: key
+没有特殊要求时先想标准库：`qsort` 够用就不要再手写。要稳定的 `O(n log n)` 选归并（准备 `O(n)` 临时数组），要对最坏情况有保证选堆排，数据放不下就用外部排序。
+:::
+
+## 常见误区
+
+- **以为快排总是 O(n log n)**：最坏是 `O(n²)`，随机化和三路分区只降低概率。
+- **忽略稳定性的代价**：稳定排序通常需要额外空间（归并的 `O(n)`），原地排序很难同时稳定。
+- **业务代码自己写排序**：标准库经过大量优化，除非有特殊需求，否则直接用 `qsort`。
+- **比较器不满足严格弱序**：`>=`、`return a - b` 都可能出问题，溢出时更是未定义行为。
+- **对大量重复元素用二路快排**：退化成 `O(n²)`，应该用三路分区。
+- **参数里的数组求长度**：`void sort(int a[])` 里 `sizeof a` 是指针大小，长度必须单独传。
+- **无符号下标倒序**：`for (size_t i = n - 1; i >= 0; i--)` 永远下溢，改成有符号下标或 `for (size_t i = n; i-- > 0; )`。
+
+## 小结
+
+- 比较排序的下界是 `Ω(n log n)`，想更快只能利用元素性质做非比较排序。
+- 冒泡、选择、插入都是 `O(n²)`；插入排序在小数组上常数小，常被用作优化。
+- 归并排序稳定、最坏 `O(n log n)`，代价是 `O(n)` 额外空间，适合链表和多关键字排序。
+- 快速排序平均最快，但最坏 `O(n²)`；随机基准、三路分区、小区间插排是标准优化。
+- 堆排序最坏也能保证 `O(n log n)` 且原地，代价是常数大、不稳定。
+- 计数、桶、基数排序在特定数据上能到线性，但受值域和数据类型限制。
+- 稳定性在多关键字排序和保持原始顺序时有意义；`qsort` 不保证稳定。
+- `qsort` 比较器返回 `int`、防溢出、满足严格弱序；工程优先标准库，数据过大用外部排序。
+""""",
+                    Summary: "冒泡、选择、插入与希尔排序，归并排序，快速排序的分区与随机化，堆排序，计数 / 桶 / 基数排序，稳定性与比较次数，qsort 的比较器与结构体排序。",
+                    Index: 4),
+                new(
+                    Id: "v9.algo-c.05",
+                    Title: "二分查找与二分答案",
+                    BodyMd:
+"""""
+## 二分的前提：单调性与可判定性
+
+在 100 万条有序记录里找一个值，顺序扫描最坏要 100 万次，二分只要约 20 次。
+
+设候选区间为 `[lo, hi]`，取 `mid`，用谓词 `P(mid)` 判断答案在 mid 哪侧。只要 `P` 单调（形如「假、假、真、真」或「真、真、假、假」），每轮就能排除一半。**整体有序只是单调最常见的来源，并非必要条件。** 旋转数组 `[4, 5, 6, 7, 0, 1, 2]` 找最小值，比较 `a[mid]` 与 `a[hi]` 即可确定在哪半边；峰值数组比较 `a[mid]` 与 `a[mid + 1]`，上坡则峰值在右侧。
+
+| 场景 | 单调判据 | 每轮排除 |
+| --- | --- | --- |
+| 有序数组查目标 | `a[mid] < target` | 左半或右半 |
+| 旋转数组最小值 | `a[mid] > a[hi]` | 左半或右半 |
+| 二分答案（min 型） | `check(mid)` 为真 | 大于 mid 的右半段 |
+| 二分答案（max 型） | `check(mid)` 为真 | 小于 mid 的左半段 |
+
+::: key
+二分的前提只有两条：区间能按 mid 折半，判定随 mid 单调。判定最好 O(1)；若判定要 O(n)，总复杂度 O(n log n)，未必比直接扫一遍快。
+:::
+
+## 三种区间写法与死循环
+
+三种写法都正确，错误几乎都来自区间语义与更新语句不配套：
+
+| 写法 | 初始区间 | 循环条件 | 收缩方式 | 用途 |
+| --- | --- | --- | --- | --- |
+| 左闭右闭 | `lo = 0, hi = n - 1` | `lo <= hi` | `lo = mid + 1` 或 `hi = mid - 1` | 查目标值 |
+| 左闭右开 | `lo = 0, hi = n` | `lo < hi` | `lo = mid + 1` 或 `hi = mid` | lower_bound |
+| 开区间 | `lo = -1, hi = n` | `lo + 1 < hi` | `lo = mid` 或 `hi = mid` | 找边界 |
+
+闭区间写法最直观，mid 命中直接返回：
+
+```c title="binary_search_closed.c"
+#include <stdio.h>
+
+int binary_search_closed(const int *a, int n, int target)
+{
+    int lo = 0, hi = n - 1;
+    while (lo <= hi) {                 /* 区间 [lo, hi] 非空 */
+        int mid = lo + (hi - lo) / 2;
+        if (a[mid] == target) {
+            return mid;
+        }
+        if (a[mid] < target) {
+            lo = mid + 1;              /* mid 已排除 */
+        } else {
+            hi = mid - 1;              /* mid 已排除 */
+        }
+    }
+    return -1;
+}
+```
+
+开区间把 `lo`、`hi` 都当作取不到的哨兵，循环结束时 `hi` 是候选答案：
+
+```c title="binary_search_open.c"
+#include <stdio.h>
+
+int binary_search_open(const int *a, int n, int target)
+{
+    int lo = -1, hi = n;               /* 答案只可能在 (lo, hi] */
+    while (lo + 1 < hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (a[mid] == target) {
+            return mid;
+        }
+        if (a[mid] < target) {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    return -1;
+}
+```
+
+死循环与漏解有四个根源：
+
+- **mid 不前进**：闭区间里写 `lo = mid`，当 `hi = lo + 1` 时 `mid = lo`，区间不缩小；应写 `lo = mid + 1` 或用上取整。
+- **循环条件不匹配**：`while (lo < hi)` 配闭区间会漏最后一个元素；`while (lo <= hi)` 配半开区间可能访问 `a[n]`。
+- **多收缩一步**：半开区间找 lower_bound 时写 `hi = mid - 1`，会丢掉候选 mid。
+- **整数溢出**：`(lo + hi) / 2` 在 lo、hi 很大时会溢出；写成 `lo + (hi - lo) / 2`。
+
+::: warn
+拿 `lo = 0, hi = 1` 和空数组各手跑一遍，确认每轮至少一个端点改变、mid 要么被排除要么留在缩小的区间里。开区间语义更绕，初学优先用闭区间或半开区间。
+:::
+
+## lower_bound 与 upper_bound
+
+定义（下标从 0 开始，数组升序）：
+
+- `lower_bound(x)`：第一个满足 `a[i] >= x` 的下标；全部小于 x 时返回 n。
+- `upper_bound(x)`：第一个满足 `a[i] > x` 的下标；全部小于等于 x 时返回 n。
+
+以 `[1, 2, 2, 2, 5, 7]` 为例，`lower_bound(2) = 1`，`upper_bound(2) = 4`，相减得到 2 的个数 3；x 不存在时两者相等，正好是插入位置。
+
+两个手写模板只差一个等号，都采用左闭右开区间：
+
+```c title="lower_upper.c"
+#include <stdio.h>
+
+int lower_bound(const int *a, int n, int x)
+{
+    int lo = 0, hi = n;                /* 搜索区间 [lo, hi) */
+    while (lo < hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (a[mid] < x) {
+            lo = mid + 1;
+        } else {
+            hi = mid;                  /* mid 可能是答案 */
+        }
+    }
+    return lo;
+}
+
+int upper_bound(const int *a, int n, int x)
+{
+    int lo = 0, hi = n;
+    while (lo < hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (a[mid] <= x) {
+            lo = mid + 1;
+        } else {
+            hi = mid;
+        }
+    }
+    return lo;
+}
+
+int main(void)
+{
+    int a[] = {1, 2, 2, 2, 5, 7};
+    int l = lower_bound(a, 6, 2);
+    int u = upper_bound(a, 6, 2);
+    printf("%d %d %d\n", l, u, u - l);  /* 1 4 3 */
+    return 0;
+}
+```
+
+C 标准库的 `bsearch` 声明在 `<stdlib.h>`，返回指向匹配元素的 `void *`，找不到返回 `NULL`。它只保证「找到某一个相等元素」，不保证第一个，也不能给出插入位置；需要 lower_bound / upper_bound 语义时手写模板更合适。用 `bsearch` 时比较器同 `qsort`，返回值要转成 `const int *`。
+
+搜索插入位置就是 lower_bound；查找第一个和最后一个位置分别用 lower_bound 与 upper_bound 减一，不存在时返回 `[-1, -1]`。
+
+## 经典变体：旋转数组与峰值
+
+### 旋转数组的最小值
+
+升序数组旋转一次后不再整体有序，但比较 `mid` 与右端点，总能确定最小值在哪一半：
+
+```c title="find_min_rotated.c"
+#include <stdio.h>
+
+int find_min_rotated(const int *a, int n)
+{
+    int lo = 0, hi = n - 1;
+    while (lo < hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (a[mid] > a[hi]) {
+            lo = mid + 1;              /* 最小值在右半边，mid 排除 */
+        } else {
+            hi = mid;                  /* 最小值在 [lo, mid] 内 */
+        }
+    }
+    return a[lo];
+}
+```
+
+复杂度 O(log n)。若数组含重复元素，`a[mid] == a[hi]` 时无法判断，只能 `hi--`，最坏 O(n)。
+
+### 峰值元素
+
+峰值元素严格大于左右邻居，边界视为负无穷，题目通常保证相邻元素不相等。比较 `mid` 与 `mid + 1`：上坡则峰值一定在右侧，下坡则在 `mid` 或其左侧：
+
+```c title="find_peak.c"
+#include <stdio.h>
+
+int find_peak(const int *a, int n)
+{
+    int lo = 0, hi = n - 1;
+    while (lo < hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (a[mid] < a[mid + 1]) {
+            lo = mid + 1;              /* 上坡，峰值在右侧 */
+        } else {
+            hi = mid;                  /* 下坡，峰值在 mid 或左侧 */
+        }
+    }
+    return lo;
+}
+```
+
+`mid + 1` 不越界依赖 `lo < hi`；若写成 `lo <= hi`，`mid` 可能取到末尾，访问 `a[mid + 1]` 越界。
+
+## 二分答案：把最优化变成判定
+
+有些题求「最大值最小」「最小值最大」，构造最优解很难，但给定候选值 x，判断「能否做到」容易。二分答案就是确定答案区间、二分候选值，再用 `check(x)` 判断是否可行。前提是单调：min 型里 `check(x)` 为真则更大的 x 也为真；max 型里 `check(x)` 为真则更小的 x 也为真。`check` 不单调时，二分答案会给出错误结果。模板如下：
+
+```text title="binary_answer_template.txt"
+# min 型：求最小可行值，check 从假变真
+lo, hi = 下界, 上界
+while lo < hi:
+    mid = (lo + hi) // 2
+    if check(mid): hi = mid        # mid 可行，答案不大于 mid
+    else: lo = mid + 1             # mid 不可行，答案更大
+return lo
+
+# max 型：求最大可行值，check 从真变假
+lo, hi = 下界, 上界
+while lo < hi:
+    mid = (lo + hi + 1) // 2       # 上取整，防止原地打转
+    if check(mid): lo = mid        # mid 可行，答案不小于 mid
+    else: hi = mid - 1
+return lo
+```
+
+### 最小化最大值
+
+分割数组：把数组分成 k 段连续子数组，使各段和的最大值最小。给定上限 `limit`，判断能否分成不超过 k 段且每段和不超过 `limit`：贪心累加，超过就新开一段。答案范围 `[max(a), sum(a)]`，判定 O(n)，复杂度 O(n log(sum - max))。
+
+```c title="split_array.c"
+#include <stdio.h>
+
+int can_split(const int *a, int n, int k, long long limit)
+{
+    int count = 1;
+    long long sum = 0;
+    for (int i = 0; i < n; i++) {
+        if (a[i] > limit) {
+            return 0;                  /* 单个元素都放不下 */
+        }
+        if (sum + a[i] > limit) {
+            count++;                   /* 当前段装不下，新开一段 */
+            sum = a[i];
+        } else {
+            sum += a[i];
+        }
+    }
+    return count <= k;
+}
+
+long long split_array(const int *a, int n, int k)
+{
+    long long lo = a[0], hi = 0;
+    for (int i = 0; i < n; i++) {
+        if (a[i] > lo) lo = a[i];
+        hi += a[i];
+    }
+    while (lo < hi) {
+        long long mid = lo + (hi - lo) / 2;
+        if (can_split(a, n, k, mid)) {
+            hi = mid;
+        } else {
+            lo = mid + 1;
+        }
+    }
+    return lo;
+}
+
+int main(void)
+{
+    int a[] = {7, 2, 5, 10, 8};
+    printf("%lld\n", split_array(a, 5, 2)); /* 18 */
+    return 0;
+}
+```
+
+运输能力同理：每船载重上限为 `capacity`，贪心每天尽量多装，装不下就新开一天；`check` 判断所需天数是否不超过 `days`，边界 `[max(w), sum(w)]`：
+
+```c title="ship_capacity.c"
+#include <stdio.h>
+
+static int days_needed(const int *w, int n, long long cap)
+{
+    int days = 1;
+    long long load = 0;
+    for (int i = 0; i < n; i++) {
+        if (load + w[i] > cap) {
+            days++;
+            load = w[i];
+        } else {
+            load += w[i];
+        }
+    }
+    return days;
+}
+
+long long ship_capacity(const int *w, int n, int days)
+{
+    long long lo = 0, hi = 0;
+    for (int i = 0; i < n; i++) {
+        if (w[i] > lo) lo = w[i];
+        hi += w[i];
+    }
+    while (lo < hi) {
+        long long mid = lo + (hi - lo) / 2;
+        if (days_needed(w, n, mid) <= days) {
+            hi = mid;
+        } else {
+            lo = mid + 1;
+        }
+    }
+    return lo;
+}
+
+int main(void)
+{
+    int w[] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10};
+    printf("%lld\n", ship_capacity(w, 10, 5)); /* 15 */
+    return 0;
+}
+```
+
+### 最大化最小值
+
+最小距离：在数轴上选 m 个点，使任意两点的最小距离尽量大。给定 `gap`，贪心从左到右选点，能放就放；能放下的点数至少 m 即可行。这是 max 型，mid 要上取整：
+
+```c title="max_min_distance.c"
+#include <stdio.h>
+#include <stdlib.h>
+
+static int cmp_int(const void *p, const void *q)
+{
+    int x = *(const int *)p;
+    int y = *(const int *)q;
+    return (x > y) - (x < y);
+}
+
+static int can_place(const int *pos, int n, int m, int gap)
+{
+    int count = 1;
+    int last = pos[0];
+    for (int i = 1; i < n; i++) {
+        if (pos[i] - last >= gap) {
+            count++;
+            last = pos[i];
+        }
+    }
+    return count >= m;
+}
+
+int max_min_distance(int *pos, int n, int m)
+{
+    qsort(pos, (size_t)n, sizeof pos[0], cmp_int);
+    int lo = 1, hi = pos[n - 1] - pos[0];
+    while (lo < hi) {
+        int mid = lo + (hi - lo + 1) / 2; /* 上取整 */
+        if (can_place(pos, n, m, mid)) {
+            lo = mid;
+        } else {
+            hi = mid - 1;
+        }
+    }
+    return lo;
+}
+
+int main(void)
+{
+    int pos[] = {1, 2, 3, 4, 7};
+    printf("%d\n", max_min_distance(pos, 5, 3)); /* 3 */
+    return 0;
+}
+```
+
+安排任务同理：把任务分成连续 k 段，使各段和的最小值尽量大。`check(limit)` 贪心累加，每段和达到 `limit` 就切段，返回段数是否至少为 k；边界 `[0, sum(tasks) / k]`，用 max 型模板和上取整。
+
+边界坑：上下界取错会丢失最优解；贪心依赖「选得越早，剩余越多」，发现反例要换判定方法；`check` 不要修改共享变量。
+
+::: tip
+看到「最大值最小」「最小值最大」「至少需要」「最多能选」，又能在 O(n) 内判断候选值行不行，优先考虑二分答案。写 `check` 前先用小例子确认：x 增大时，结果是否只从一个方向翻转。
+:::
+
+## 浮点二分与精度控制
+
+实数轴上的二分同样维护包含答案的区间并不断折半，区别在停止条件：浮点数不能靠 `lo <= hi` 结束，否则可能因舍入永远差一点。两种策略：
+
+- **固定迭代次数**：循环 100 次左右。区间每轮减半，100 轮后缩小到初始的 `2^-100`，远超 double 精度，不会死循环。
+- **误差阈值 eps**：`while (hi - lo > eps)`，适合要求误差上限的场景；eps 不要小于 `1e-15`，否则接近浮点分辨率，循环可能空转。
+
+```c title="sqrt_binary.c"
+#include <stdio.h>
+
+double sqrt_binary(double x, double eps)
+{
+    if (x <= 0.0) {
+        return 0.0;
+    }
+    double lo = (x < 1.0) ? 0.0 : 1.0;
+    double hi = (x < 1.0) ? 1.0 : x;
+    while (hi - lo > eps) {
+        double mid = (lo + hi) / 2.0;
+        if (mid * mid < x) {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    return (lo + hi) / 2.0;
+}
+
+int main(void)
+{
+    printf("%.9f\n", sqrt_binary(2.0, 1e-9)); /* 1.414213562 */
+    return 0;
+}
+```
+
+边界情况：x 为 0 或 1 时区间要正确；`mid * mid` 在大数上可能溢出成 inf，可收紧上界或改除法；浮点比较要留余量，如 `mid * mid <= x + 1e-12`。
+
+## C 语言实现细节：mid 与下标
+
+`mid = lo + (hi - lo) / 2` 是 C 数组二分的标准写法。`(lo + hi) / 2` 在 lo、hi 都接近 `INT_MAX` 时是有符号溢出，属于未定义行为。数组下标非负且 `n <= INT_MAX` 时，`hi - lo` 不会超过 `n - 1`，先减后加是安全的。
+
+```c title="mid_safe.c"
+#include <stdio.h>
+
+int main(void)
+{
+    int lo = 2000000000, hi = 2100000000;
+    int mid = lo + (hi - lo) / 2;   /* 先减后加，不溢出 */
+    printf("%d\n", mid);            /* 2050000000 */
+    return 0;
+}
+```
+
+`size_t` 是无符号的：`size_t hi = n - 1` 在 `n == 0` 时下溢成 `SIZE_MAX`，循环永远停不下来。二分下标要么统一用 `int`，要么像下面这样用左闭右开并守卫：
+
+```c title="index_safe.c"
+#include <stddef.h>
+
+long find_first_ge(const int *a, size_t n, int x)
+{
+    size_t lo = 0, hi = n;           /* 左闭右开，n == 0 也成立 */
+    while (lo < hi) {
+        size_t mid = lo + (hi - lo) / 2;
+        if (a[mid] < x) {
+            lo = mid + 1;
+        } else {
+            hi = mid;
+        }
+    }
+    return (long)lo;                  /* 等于 n 表示没有 */
+}
+```
+
+另外，数组作为参数传入函数会退化成指针：`int a[]` 与 `int *a` 等价，`sizeof a / sizeof a[0]` 在函数里算出的不是元素个数，长度必须另外传。`lower_bound` 返回 `n` 时不能再读 `a[n]`，先判 `pos < n`。
+
+## 排序成本与不该二分的场景
+
+二分通常需要有序。输入无序时，先排序是 O(n log n)，之后每次查询 O(log n)：
+
+- **查询次数**：只查一次时，排序加二分的 O(n log n) 不如线性扫描 O(n)；查询 k 次时总代价 O(n log n + k log n)，k 大才值得排序。
+- **输入已经有序**：直接用；C 的 `qsort` 会原地修改数组，重复调用前要想清楚。
+- **需要动态插入删除**：静态数组插入是 O(n)，二分省下的时间会被挪动元素抵消，改用平衡树、堆或哈希表。
+
+| 场景 | 更合适的做法 | 原因 |
+| --- | --- | --- |
+| 已排序数组，多次查值 | 二分 | 每次 O(log n) |
+| 无序数组，只查一次 | 线性扫描 | 排序的 O(n log n) 不划算 |
+| 无单调判定 | 枚举、动态规划或哈希 | 二分前提不成立 |
+
+## 常见误区
+
+- **把「有序」当作二分的全部**：真正的条件是单调判定，旋转数组、峰值数组都能二分。
+- **区间语义与更新不配套**：闭区间写 `lo = mid` 会死循环，半开区间写 `hi = mid - 1` 会漏解。
+- **max 型不取上取整**：`mid = (lo + hi) / 2` 会原地打转，要写 `(lo + hi + 1) / 2`。
+- **`lo + hi` 溢出**：用 `lo + (hi - lo) / 2`，或者用 `long long` 算中点。
+- **返回 n 还去解引用**：lower_bound 找不到时返回 `n`，必须判 `pos < n`。
+- **`check` 有副作用**：改输入数组或全局变量，后面的判定就不可信。
+- **浮点 eps 太小**：低于 `1e-15` 会在浮点分辨率附近空转。
+
+## 小结
+
+- 二分的核心是单调判定，不是「数组必须有序」；旋转数组和峰值数组也能用。
+- 三种区间写法各有语义，更新语句必须与循环条件配套，否则死循环或漏解。
+- lower_bound 找第一个大于等于 x 的位置，upper_bound 找第一个大于 x 的位置，相减得到频次。
+- 二分答案把最优化转成判定：min 型用 `lo = mid + 1 / hi = mid`，max 型用上取整 mid。
+- 浮点二分用固定迭代次数或 eps 停止，eps 不能小于浮点精度，且要先确认函数单调。
+- 排序成本要算进去：只查一次不必排序，动态结构不要用静态数组硬撑。
+- C 里用 `lo + (hi - lo) / 2` 防溢出，`size_t` 的 `n - 1` 在 n 为 0 时会下溢。
+""""",
+                    Summary: "二分的单调性前提、三种区间写法与死循环、手写 lower_bound 与 upper_bound、旋转数组、二分答案（最小化最大值）、浮点二分与精度、C 语言里的 mid 防溢出与下标细节。",
+                    Index: 5),
+                new(
+                    Id: "v9.algo-c.06",
+                    Title: "双指针与滑动窗口",
+                    BodyMd:
+"""""
+## 双指针的三种形态
+
+双指针用两个下标在数组或字符串上移动，把两层循环的枚举压成一层。常见形态有四类：
+
+| 形态 | 指针移动方式 | 一句话理解 | 典型题 |
+| --- | --- | --- | --- |
+| 对撞指针 | 一左一右，向中间靠拢 | 从两端排除候选 | 有序两数之和、三数之和、盛水、回文 |
+| 快慢指针 | 同向，速度不同 | 快指针探路，慢指针写答案 | 原地删除、移动零、判环 |
+| 同向双指针 | 同向，各按条件前进 | 归并、去重 | 合并有序数组、有序数组去重 |
+| 滑动窗口 | 同向，右端扩张左端收缩 | 维护一段满足条件的区间 | 最长无重复、最小覆盖、定长子串 |
+
+每个指针最多走 n 步，总时间 O(n)；没有额外计数结构时空间 O(1)。
+
+::: key
+能不能用双指针，先看「移动一个指针能否排除一批候选」。若每步只能排除一个、下一步又要重新计算，双指针就不成立，应换别的结构。
+:::
+
+## 对撞指针：从两端向中间收缩
+
+适用前提：有序，或两端信息足以决定移动哪边。每步排除一个下标。
+
+### 有序数组的两数之和
+
+升序数组中，若 `a[left] + a[right] < target`，则当前 left 配任何更小的 right 都不行，丢弃 left；和过大则丢弃 right。时间 O(n)。
+
+```c title="two_sum_sorted.c"
+int two_sum_sorted(const int *a, int n, int target, int *out)
+{
+    int left = 0, right = n - 1;
+    while (left < right) {
+        long long total = (long long)a[left] + a[right];
+        if (total == target) {
+            out[0] = left;
+            out[1] = right;
+            return 0;
+        }
+        if (total < target) {
+            left++;                    /* 和太小，换更大的左端 */
+        } else {
+            right--;                   /* 和太大，换更小的右端 */
+        }
+    }
+    return -1;
+}
+```
+
+`out` 由调用者提供、至少两个 `int`；返回 0 表示找到，-1 表示无解。求和用 `long long`。循环条件用 `left < right`，写成 `<=` 会重复使用同一元素。
+
+### 三数之和
+
+排序后固定 `a[i]`，后缀用对撞指针求和。i 与上一个数相同时跳过，找到解后左右指针也跳过重复值。时间 O(n²)，额外空间 O(log n)。
+
+```c title="three_sum.c"
+#include <stdlib.h>
+
+static int cmp_int(const void *p, const void *q)
+{
+    int x = *(const int *)p;
+    int y = *(const int *)q;
+    return (x > y) - (x < y);
+}
+
+int three_sum(int *a, int n, int out[][3], int capacity)
+{
+    qsort(a, (size_t)n, sizeof a[0], cmp_int);
+    int count = 0;
+    for (int i = 0; i < n - 2; i++) {
+        if (i > 0 && a[i] == a[i - 1]) {
+            continue;                  /* 第一个数去重 */
+        }
+        int left = i + 1, right = n - 1;
+        while (left < right) {
+            long long total = (long long)a[i] + a[left] + a[right];
+            if (total == 0) {
+                if (count < capacity) {
+                    out[count][0] = a[i];
+                    out[count][1] = a[left];
+                    out[count][2] = a[right];
+                    count++;
+                }
+                int lv = a[left], rv = a[right];
+                while (left < right && a[left] == lv) left++;
+                while (left < right && a[right] == rv) right--;
+            } else if (total < 0) {
+                left++;
+            } else {
+                right--;
+            }
+        }
+    }
+    return count;
+}
+```
+
+::: warn
+三处去重缺一不可，且找到一组解后必须同时移动两个指针。`qsort` 会原地改数组，传入前确认调用者不介意顺序被改。
+:::
+
+### 盛最多水的容器
+
+面积是宽度乘以两侧中较矮的高度。移动较高一侧时面积不会增大，所以每步只移动较矮一侧。时间 O(n)、空间 O(1)。
+
+```c title="max_area.c"
+long long max_area(const int *height, int n)
+{
+    int left = 0, right = n - 1;
+    long long best = 0;
+    while (left < right) {
+        int h = height[left] < height[right] ? height[left] : height[right];
+        long long area = (long long)(right - left) * h;
+        if (area > best) {
+            best = area;
+        }
+        if (height[left] < height[right]) {
+            left++;                    /* 移动较矮的一侧才可能变大 */
+        } else {
+            right--;
+        }
+    }
+    return best;
+}
+```
+
+### 验证回文
+
+跳过非字母数字字符，忽略大小写比较。跳过循环里也要带 `left < right`；空串和单字符都是回文。时间 O(n)、空间 O(1)。
+
+```c title="is_palindrome.c"
+#include <ctype.h>
+#include <string.h>
+
+int is_palindrome(const char *s)
+{
+    size_t left = 0;
+    size_t right = strlen(s);
+    while (left < right) {
+        right--;
+        while (left < right && !isalnum((unsigned char)s[left])) {
+            left++;
+        }
+        while (left < right && !isalnum((unsigned char)s[right])) {
+            right--;
+        }
+        if (tolower((unsigned char)s[left]) !=
+            tolower((unsigned char)s[right])) {
+            return 0;
+        }
+        left++;
+    }
+    return 1;
+}
+```
+
+`isalnum`、`tolower` 的实参要先转 `(unsigned char)`：`char` 可能带符号，负数传入是未定义行为。
+
+## 快慢指针：原地修改与判环
+
+适用前提：原地压缩数组，或判断链式结构是否成环。慢指针写，快指针读。
+
+### 原地删除重复与移动零
+
+升序去重时 slow 指向唯一前缀末尾，判断 `a[fast] != a[slow]`。移动零时 slow 指向下一个非零元素应放的位置，fast 遇到非零就交换。两题时间 O(n)、空间 O(1)。
+
+```c title="inplace_fast_slow.c"
+int remove_duplicates(int *a, int n)
+{
+    if (n == 0) {
+        return 0;
+    }
+    int slow = 0;                      /* slow 指向唯一前缀的末尾 */
+    for (int fast = 1; fast < n; fast++) {
+        if (a[fast] != a[slow]) {
+            slow++;
+            a[slow] = a[fast];
+        }
+    }
+    return slow + 1;
+}
+
+void move_zeroes(int *a, int n)
+{
+    int slow = 0;                      /* 下一个非零元素应放的位置 */
+    for (int fast = 0; fast < n; fast++) {
+        if (a[fast] != 0) {
+            int t = a[slow];
+            a[slow] = a[fast];
+            a[fast] = t;
+            slow++;
+        }
+    }
+}
+```
+
+返回的是新长度，尾部残留不用管；空数组去重提前返回 0；移动零若只赋值不交换，最后要补零。
+
+### 判断环（Floyd）
+
+慢指针一步、快指针两步。有环时快指针每轮多走一步，必在环内追上；无环时先到 NULL。循环条件 `while (fast && fast->next)` 同时防了空表和尾节点越界。时间 O(n)、空间 O(1)。
+
+```c title="has_cycle.c"
+#include <stddef.h>
+
+typedef struct ListNode {
+    int val;
+    struct ListNode *next;
+} ListNode;
+
+int has_cycle(const ListNode *head)
+{
+    const ListNode *slow = head;
+    const ListNode *fast = head;
+    while (fast && fast->next) {
+        slow = slow->next;
+        fast = fast->next->next;
+        if (slow == fast) {
+            return 1;
+        }
+    }
+    return 0;
+}
+```
+
+单节点自环第一轮就相遇；空链表不进入循环。找环入口见第 8 章。
+
+## 同向双指针：去重与合并
+
+有序数组去重就是上文的 `remove_duplicates`，换视角即同向双指针。若每个值最多保留 k 次，把比较对象换成 `a[slow - k]`，slow 从 k 起步。
+
+### 合并两个有序数组
+
+`a` 前 m 个有效、总长 m + n。从前往后写会覆盖未处理元素，从后往前写不会；`b` 用完时 `a` 剩余部分本来就在正确位置。时间 O(m + n)、空间 O(1)。
+
+```c title="merge_sorted.c"
+void merge_sorted(int *a, int m, const int *b, int n)
+{
+    int i = m - 1, j = n - 1, k = m + n - 1;
+    while (j >= 0) {
+        if (i >= 0 && a[i] > b[j]) {
+            a[k] = a[i];
+            i--;
+        } else {
+            a[k] = b[j];
+            j--;
+        }
+        k--;
+    }
+}
+```
+
+调用者必须保证 `a` 有 `m + n` 个 `int` 的空间；相等时取 `b[j]` 写入尾部，`a` 的元素留在前面，顺序稳定。
+
+## 定长滑动窗口
+
+窗口固定为 k，每轮加入右端、移除离开窗口的旧元素，每个元素进出各一次，总时间 O(n)。
+
+### 窗口内最大值：单调队列预告
+
+维护存下标的双端队列，对应值从大到小。新值进来时从队尾弹出所有不大于它的下标；队首滑出窗口就弹出；队首即窗口最大值。每个下标进出各一次，时间 O(n)、空间 O(k)。
+
+```c title="window_max.c"
+#include <stdlib.h>
+
+int window_max(const int *a, int n, int k, int *out)
+{
+    if (k <= 0 || k > n) {
+        return 0;
+    }
+    int *dq = malloc((size_t)n * sizeof *dq);   /* 存下标 */
+    if (!dq) {
+        return -1;
+    }
+    int head = 0, tail = 0, count = 0;
+    for (int i = 0; i < n; i++) {
+        while (head < tail && a[dq[tail - 1]] <= a[i]) {
+            tail--;                    /* 新值更大，旧下标不再需要 */
+        }
+        dq[tail++] = i;
+        if (dq[head] <= i - k) {
+            head++;                    /* 队首滑出窗口 */
+        }
+        if (i >= k - 1) {
+            out[count++] = a[dq[head]];
+        }
+    }
+    free(dq);
+    return count;
+}
+```
+
+队首出窗条件是 `dq[head] <= i - k`，到 `i >= k - 1` 才开始记答案；k 大于 n 时返回 0。
+
+### 字符串的异位词
+
+窗口固定为 `strlen(p)`，用 26 个字母计数数组维护并比较，时间 O(26n) 即 O(n)、空间 O(1)。
+
+```c title="find_anagrams.c"
+#include <string.h>
+
+int find_anagrams(const char *s, const char *p, int *out, int cap)
+{
+    int n = (int)strlen(s);
+    int m = (int)strlen(p);
+    if (m == 0 || m > n) {
+        return 0;
+    }
+    int need[26] = {0}, window[26] = {0};
+    for (int i = 0; i < m; i++) {
+        need[p[i] - 'a']++;
+    }
+    int count = 0;
+    for (int i = 0; i < n; i++) {
+        window[s[i] - 'a']++;
+        if (i >= m) {
+            window[s[i - m] - 'a']--;
+        }
+        if (i >= m - 1 && memcmp(need, window, sizeof need) == 0) {
+            if (count < cap) {
+                out[count] = i - m + 1;
+            }
+            count++;
+        }
+    }
+    return count;
+}
+```
+
+默认只含小写字母，字符集更大时改用 `need[256]` 加差异计数；`p` 比 `s` 长时返回空列表；移除的是 `i - m` 处的字符。
+
+## 变长滑动窗口：扩张与收缩
+
+变长窗口的模板只有骨架，收缩条件因题而异：
+
+```text title="variable_window.txt"
+left = 0
+统计 = 空
+for right 从 0 到 n - 1:
+    把 a[right] 加入统计
+    while 窗口需要收缩:
+        收缩前用当前窗口更新答案（最短类）
+        把 a[left] 移出统计
+        left += 1
+    收缩后用当前窗口更新答案（最长类）
+```
+
+最短类（最小覆盖、长度最小子数组）在满足条件时先记录再收缩；最长类（最长无重复）在合法时记录，等下一轮扩张。
+
+### 最长无重复子串
+
+用 `last[256]` 记录字符上次出现的位置，比窗口内计数更快。加入新字符后，若它上次出现在窗口内，直接把 left 跳到该位置之后。时间 O(n)、空间 O(k)。
+
+```c title="longest_unique.c"
+#include <string.h>
+
+int longest_unique(const char *s)
+{
+    int last[256];
+    for (int i = 0; i < 256; i++) {
+        last[i] = -1;                  /* 记录字符上次出现的位置 */
+    }
+    int n = (int)strlen(s);
+    int left = 0, best = 0;
+    for (int right = 0; right < n; right++) {
+        unsigned char c = (unsigned char)s[right];
+        if (last[c] >= left) {
+            left = last[c] + 1;        /* 跳过重复字符上次的位置 */
+        }
+        last[c] = right;
+        if (right - left + 1 > best) {
+            best = right - left + 1;
+        }
+    }
+    return best;
+}
+```
+
+### 最小覆盖子串
+
+`need[256]` 记录每个字符还差几个，`missing` 记录总缺口（重复按次数计）。`need[ch]` 可变成负数，表示窗口里多出的字符。`missing == 0` 时先更新最短答案，再移左端并加回其需求。
+
+```c title="min_window.c"
+#include <string.h>
+
+int min_window(const char *s, const char *t, char *out, size_t cap)
+{
+    if (s[0] == '\0' || t[0] == '\0') {
+        return 0;
+    }
+    int need[256] = {0};
+    int missing = 0;
+    for (const char *p = t; *p; p++) {
+        need[(unsigned char)*p]++;
+        missing++;
+    }
+    int n = (int)strlen(s);
+    int left = 0, best_len = n + 1, best_start = 0;
+    for (int right = 0; right < n; right++) {
+        unsigned char c = (unsigned char)s[right];
+        if (need[c] > 0) {
+            missing--;
+        }
+        need[c]--;
+        while (missing == 0) {
+            if (right - left + 1 < best_len) {
+                best_len = right - left + 1;
+                best_start = left;
+            }
+            unsigned char lc = (unsigned char)s[left];
+            need[lc]++;
+            if (need[lc] > 0) {
+                missing++;
+            }
+            left++;
+        }
+    }
+    if (best_len > n) {
+        return 0;
+    }
+    if ((size_t)best_len + 1 > cap) {
+        return -1;
+    }
+    memcpy(out, s + best_start, (size_t)best_len);
+    out[best_len] = '\0';
+    return best_len;
+}
+```
+
+`missing` 初值是 `strlen(t)` 而非字符种类数；`t` 为空或找不到时返回 0。`out` 由调用者提供、容量至少 `best_len + 1`，函数只写不分配。
+
+### 长度最小的子数组
+
+元素均为正数时，窗口和随扩张增大、随收缩减小。和达到 target 时先更新长度，再把左端移出。时间 O(n)、空间 O(1)。
+
+```c title="min_subarray.c"
+int min_subarray(const int *a, int n, long long target)
+{
+    if (target <= 0) {
+        return 0;
+    }
+    int left = 0, best = n + 1;
+    long long total = 0;
+    for (int right = 0; right < n; right++) {
+        total += a[right];
+        while (total >= target) {
+            if (right - left + 1 < best) {
+                best = right - left + 1;
+            }
+            total -= a[left];
+            left++;
+        }
+    }
+    return best == n + 1 ? 0 : best;
+}
+```
+
+含负数时单调性失效，改用前缀和加哈希或二分；无解返回 0。
+
+## 为什么收缩不会漏掉最优解
+
+正确性来自单调性。对固定的 right：
+
+- **最短类**：窗口满足条件时收缩，每次收缩前记录答案，所有候选都被检查；直到不再满足才停止，不会漏掉以 right 结尾的最优解。
+- **最长类**：窗口不合法时才收缩，冲突元素把 left 推到合法位置；任何更长窗口都包含这个冲突，当前窗口已是该 right 下的最长合法窗口。
+
+含负数时单调性被破坏：收缩反而可能让和上升，此时必须改前缀和加哈希。
+
+::: key
+窗口能滑动，靠的是扩张与收缩对约束的单调影响。写之前先确认：加入或移出元素时，判定条件是否只朝一个方向变化？
+:::
+
+## C 语言字符串与边界细节
+
+`strlen` 的代价是 O(n)，写在循环条件里会把总复杂度变成 O(n²)：每轮都重新扫描。先存 `int n = (int)strlen(s)` 再循环，或同时接收指针与长度。
+
+空串和单字符要能自然通过：回文返回 1，窗口循环不执行；`int right = n - 1` 在 `n == 0` 时是 -1，不会下溢，而 `size_t` 的 `n - 1` 会变成 `SIZE_MAX`。`last[256]`、`need[256]` 的下标要用 `unsigned char`。
+
+::: danger
+`char` 可能是有符号的：`char c = s[i]; last[c]` 在 c 为负时越界，`isalnum(c)` 是未定义行为。字符数组下标和 ctype 调用都先写 `(unsigned char)`。返回指向局部数组的指针是悬垂指针；写进调用者缓冲区，或 `malloc` 后由调用者 `free`。
+:::
+
+## 常见误区
+
+- **空数组与空串**：两数之和返回 -1，回文返回 1，去重返回 0；窗口循环自然不执行。
+- **单元素与全相同元素**：三数之和要处理 `[0, 0, 0]`；最长无重复遇到 `"aaaa"` 每轮收缩。
+- **指针不前进**：对撞用 `left < right`；收缩循环里必须有 `left += 1`。
+- **更新时机**：最短类在收缩前更新，最长类在收缩后更新；写反会漏掉最优窗口。
+- **修改输入**：三数之和会先 `qsort` 原数组；`merge_sorted` 要求 `a` 有足够空间；原地题返回长度而非新数组。
+- **`strlen` 写在循环条件里**：每次都重扫一遍，复杂度变 O(n²)。
+
+## 小结
+
+- 双指针把 O(n²) 枚举压成 O(n)，前提是每步移动都能排除候选或维持单调判定。
+- 对撞指针适用于有序或两端可判定的问题，每步丢掉一个下标。
+- 三数之和排序后固定一个数再对撞，三处跳过重复值。
+- 快慢指针可原地完成去重、移动零和判环，空间 O(1)。
+- 同向双指针的合并必须从后往前写，避免覆盖未处理元素。
+- 滑动窗口最短类在收缩前更新答案，最长类在收缩后更新。
+- 窗口正确性依赖单调性，含负数或条件不单调时改用前缀和加哈希。
+- C 的字符串要先取 `strlen`；字符判类与下标都要 `(unsigned char)`。
+""""",
+                    Summary: "对撞指针、快慢指针、同向双指针、定长与变长滑动窗口、窗口内计数与最值、最长无重复子串、最小覆盖子串，以及 C 语言字符串和数组下的双指针写法。",
+                    Index: 6),
+                new(
+                    Id: "v9.algo-c.07",
+                    Title: "哈希表与集合",
+                    BodyMd:
+"""""
+## 哈希表如何做到平均 O(1)
+
+哈希表把键交给散列函数得到整数，对桶数取模定位桶，再用 `strcmp` 或 `==` 找键。平均 O(1) 靠散列均匀和负载因子受控；最坏时所有键撞进同一个桶，查找退化成 O(n)。
+
+| 操作 | 平均 | 最坏 |
+| --- | --- | --- |
+| 查找、插入、删除 | O(1) | O(n) |
+| 扩容 rehash | 均摊 O(1) | 单次 O(n) |
+
+桶数翻倍时旧键全部重散列，单次 O(n)；容量按倍数增长，连续 n 次插入的扩容总代价为 O(n)，摊到每次 O(1)。C 没有内置字典，哈希表要手写。
+
+## 散列函数与冲突处理
+
+| 策略 | 做法 | 优点 | 缺点 |
+| --- | --- | --- | --- |
+| 链地址法 | 每个桶挂一条链表 | 删除简单，负载因子可大于 1 | 指针开销，缓存不友好 |
+| 开放寻址 | 按探测序列找空位 | 连续内存，缓存友好 | 负载因子必须小于 1，删除要留墓碑 |
+
+字符串键常用 FNV-1a：逐字节异或后乘一个奇数。散列值只决定桶号，相等判断靠 `strcmp`。
+
+```c title="hash_fnv1a.c"
+#include <stddef.h>
+#include <stdint.h>
+
+uint64_t hash_str(const char *s)
+{
+    uint64_t h = 1469598103934665603ULL;
+    while (*s) {
+        h ^= (unsigned char)*s++;
+        h *= 1099511628211ULL;
+    }
+    return h;
+}
+```
+
+## 手写链地址哈希表（字符串键）
+
+表自己拷贝 key：`strcmp` 比内容而不是比指针；插入时复制调用者的字符串，销毁时先释放 key 再释放节点。C11 没有 `strdup`，用 `malloc` 加 `memcpy` 写；`StrMap m = {0};` 即可使用。删除时沿桶链找到节点，用二级指针摘链，再释放 key 与节点。
+
+```c title="strmap.c：字符串键链地址哈希表"
+#include <stddef.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define NB 64
+
+typedef struct Entry {
+    char *key;                       /* 表拷贝的键，由表释放 */
+    int value;
+    struct Entry *next;
+} Entry;
+
+typedef struct {
+    Entry *bucket[NB];
+} StrMap;
+
+static uint64_t hash_str(const char *s)
+{
+    uint64_t h = 1469598103934665603ULL;
+    while (*s) {
+        h ^= (unsigned char)*s++;
+        h *= 1099511628211ULL;
+    }
+    return h;
+}
+
+static char *dup_str(const char *s)   /* C11 没有 strdup */
+{
+    size_t n = strlen(s) + 1;
+    char *p = malloc(n);
+    if (p) memcpy(p, s, n);
+    return p;
+}
+
+int map_put(StrMap *m, const char *key, int value)
+{
+    size_t i = (size_t)(hash_str(key) % NB);
+    Entry *e = m->bucket[i];
+    while (e && strcmp(e->key, key) != 0) e = e->next;
+    if (e) { e->value = value; return 1; }
+    e = malloc(sizeof *e);
+    if (!e) return 0;
+    e->key = dup_str(key);
+    if (!e->key) { free(e); return 0; }
+    e->value = value;
+    e->next = m->bucket[i];
+    m->bucket[i] = e;
+    return 1;
+}
+
+int map_get(const StrMap *m, const char *key, int *out)
+{
+    size_t i = (size_t)(hash_str(key) % NB);
+    for (const Entry *e = m->bucket[i]; e; e = e->next) {
+        if (strcmp(e->key, key) == 0) { *out = e->value; return 1; }
+    }
+    return 0;
+}
+
+void map_free(StrMap *m)
+{
+    for (size_t i = 0; i < NB; i++) {
+        Entry *e = m->bucket[i];
+        while (e) {
+            Entry *next = e->next;
+            free(e->key);
+            free(e);
+            e = next;
+        }
+        m->bucket[i] = NULL;
+    }
+}
+```
+
+::: warn
+表里存的是 `char *`。若直接保存调用者栈上的指针，函数返回后键就失效；比较时用 `==` 只比地址，永远找不到内容相同的键。所有键都由表拷贝一份，释放也归表。
+:::
+
+## 手写开放寻址哈希表（整数键）
+
+开放寻址把槽位放在连续数组里，冲突就看下一格（线性探测）。删除不能直接清空，否则会截断后续键的探测路径，必须写墓碑 `DELETED`，查找遇到 `EMPTY` 才停。`used` 统计已用槽加墓碑，超过容量 70% 就扩容，扩容顺手丢掉墓碑。
+
+```c title="intmap.c：开放寻址与线性探测"
+#include <stddef.h>
+#include <stdlib.h>
+
+enum { EMPTY, USED, DELETED };
+
+typedef struct {
+    int key, value;
+    unsigned char state;
+} Slot;
+
+typedef struct {
+    Slot *slot;
+    size_t cap, used;                /* used 含墓碑 */
+} IntMap;
+
+static size_t slot_at(int key, size_t cap)
+{
+    return ((size_t)(unsigned int)key * 2654435761u) % cap;
+}
+
+static size_t locate(const IntMap *m, int key)
+{
+    size_t i = slot_at(key, m->cap);
+    while (m->slot[i].state != EMPTY) {
+        if (m->slot[i].state == USED && m->slot[i].key == key)
+            return i;
+        i = (i + 1) % m->cap;
+    }
+    return m->cap;                   /* 未找到 */
+}
+
+int imap_get(const IntMap *m, int key, int *out)
+{
+    if (m->cap == 0) return 0;
+    size_t i = locate(m, key);
+    if (i == m->cap) return 0;
+    *out = m->slot[i].value;
+    return 1;
+}
+
+static int imap_grow(IntMap *m)
+{
+    size_t n = m->cap ? m->cap * 2 : 16;
+    IntMap t = {0};
+    t.slot = calloc(n, sizeof *t.slot);
+    if (!t.slot) return 0;
+    t.cap = n;
+    for (size_t i = 0; i < m->cap; i++) {
+        if (m->slot[i].state != USED) continue;
+        size_t j = slot_at(m->slot[i].key, n);
+        while (t.slot[j].state == USED) j = (j + 1) % n;
+        t.slot[j] = m->slot[i];
+        t.used++;
+    }
+    free(m->slot);
+    *m = t;
+    return 1;
+}
+
+int imap_put(IntMap *m, int key, int value)
+{
+    if (m->cap == 0 || (m->used + 1) * 10 >= m->cap * 7) {
+        if (!imap_grow(m)) return 0;
+    }
+    size_t i = slot_at(key, m->cap);
+    while (m->slot[i].state != EMPTY) {
+        if (m->slot[i].state == USED && m->slot[i].key == key) {
+            m->slot[i].value = value;
+            return 1;
+        }
+        i = (i + 1) % m->cap;
+    }
+    m->slot[i].key = key;
+    m->slot[i].value = value;
+    m->slot[i].state = USED;
+    m->used++;
+    return 1;
+}
+
+int imap_remove(IntMap *m, int key)
+{
+    if (m->cap == 0) return 0;
+    size_t i = locate(m, key);
+    if (i == m->cap) return 0;
+    m->slot[i].state = DELETED;
+    return 1;
+}
+```
+
+## 集合与映射的接口设计
+
+集合是值为空的映射。接口要区分「查询失败」与「值就是 0」：`map_get` 用出参写值，返回值表示是否命中；容器拷贝键并负责释放。桶数、元素数、下标用 `size_t`，键和值按业务类型决定。
+
+| 接口 | 语义 | 失败约定 |
+| --- | --- | --- |
+| `init` / `free` | 建立与销毁 | `free` 释放所有键副本和节点 |
+| `put` | 插入或覆盖已有键 | 返回 0/1，重复键只更新值 |
+| `get` | 按键查询 | 出参写值，返回是否命中 |
+| `remove` | 删除一个键 | 链地址摘链，开放寻址写墓碑 |
+
+```c title="strset.h：集合的对外接口"
+#ifndef STRSET_H
+#define STRSET_H
+#include <stdbool.h>
+#include <stddef.h>
+typedef struct StrSet StrSet;
+StrSet *strset_new(size_t n_buckets);
+void strset_free(StrSet *set);
+bool strset_add(StrSet *set, const char *key);
+bool strset_contains(const StrSet *set, const char *key);
+bool strset_remove(StrSet *set, const char *key);
+size_t strset_size(const StrSet *set);
+#endif
+```
+
+## 计数类题目
+
+字符频次用 `int cnt[256]`；`char` 可能带符号，下标先转 `(unsigned char)`。异位词用计数比较或排序键；多数元素可用哈希以元素为键计数，再找次数超过 n/2 的键，期望 O(n) 但多占空间；也可用 Boyer-Moore 投票：相同加一、不同减一，计数归零换候选，O(n) 时间、O(1) 额外空间；不保证时要再验次数。
+
+```c title="count.c：频次、异位词与多数元素"
+#include <stdbool.h>
+#include <stddef.h>
+#include <string.h>
+
+int first_unique_char(const char *s)
+{
+    int cnt[256] = {0};
+    for (const char *p = s; *p; p++) cnt[(unsigned char)*p]++;
+    for (int i = 0; s[i]; i++)
+        if (cnt[(unsigned char)s[i]] == 1) return i;
+    return -1;
+}
+
+bool is_anagram(const char *a, const char *b)
+{
+    if (strlen(a) != strlen(b)) return false;
+    int cnt[256] = {0};
+    for (const char *p = a; *p; p++) cnt[(unsigned char)*p]++;
+    for (const char *p = b; *p; p++)
+        if (--cnt[(unsigned char)*p] < 0) return false;
+    return true;
+}
+
+int majority_element(const int *nums, size_t n)
+{
+    int cand = nums[0];
+    size_t count = 0;
+    for (size_t i = 0; i < n; i++) {
+        if (count == 0) { cand = nums[i]; count = 1; }
+        else if (nums[i] == cand) count++;
+        else count--;
+    }
+    return cand;
+}
+```
+
+## 同构字符串与异位词分组
+
+同构要求一一对应，必须同时维护 `s -> t` 与 `t -> s` 两个映射，只查一个方向会把 `"ab"` 与 `"aa"` 误判。异位词分组把每个单词映射为排序串或 26 个计数，相同键归为一组；排序键每个单词 O(L log L)，计数键 O(L)，C 里用 `qsort` 给副本排序后作哈希键（比较器返回 `int`，字符按 `(unsigned char)` 比较，结构体可直接返回 `strcmp` 结果）。
+
+```c title="is_isomorphic.c"
+#include <stdbool.h>
+#include <string.h>
+
+bool is_isomorphic(const char *s, const char *t)
+{
+    if (strlen(s) != strlen(t)) return false;
+    int st[256], ts[256];
+    for (int i = 0; i < 256; i++) st[i] = ts[i] = -1;
+    for (size_t i = 0; s[i]; i++) {
+        unsigned char a = (unsigned char)s[i], b = (unsigned char)t[i];
+        if ((st[a] != -1 && st[a] != b) || (ts[b] != -1 && ts[b] != a))
+            return false;
+        st[a] = b;
+        ts[b] = a;
+    }
+    return true;
+}
+```
+
+## 前缀和加哈希
+
+连续子数组和是两个前缀和之差：`P[j] - P[i] = sum(nums[i:j])`。扫到前缀和 P 时只查之前出现过多少次 `P - k`；哈希把配对降到 O(1)，整体 O(n)。C 里用开放寻址表存「前缀和到出现次数」，容量取不小于 2(n+1) 的 2 的幂，负载不超过 0.5 不必扩容，`count == 0` 表示空槽；前缀和与答案用 `long long`。键存前缀和，值存次数还是最早下标，初始值填 `{0: 1}` 还是 `{0: -1}`，写反会差一整个数组。
+
+```c title="subarray_sum.c"
+#include <stddef.h>
+#include <stdint.h>
+#include <stdlib.h>
+
+typedef struct { int64_t sum; int cnt; } Pair;
+
+static size_t h64(int64_t x)
+{
+    uint64_t u = (uint64_t)x;
+    u ^= u >> 33;
+    u *= 0xff51afd7ed558ccdULL;
+    u ^= u >> 33;
+    return (size_t)u;
+}
+
+static int pair_count(Pair *t, size_t cap, int64_t sum, int add)
+{
+    size_t i = h64(sum) & (cap - 1);
+    while (t[i].cnt && t[i].sum != sum) i = (i + 1) & (cap - 1);
+    int old = t[i].cnt;
+    if (old == 0) t[i].sum = sum;
+    t[i].cnt += add;
+    return old;
+}
+
+long long subarray_sum(const int *nums, size_t n, int k)
+{
+    size_t cap = 1;
+    while (cap < 2 * (n + 1)) cap <<= 1;
+    Pair *t = calloc(cap, sizeof *t);
+    if (!t) return -1;
+    pair_count(t, cap, 0, 1);
+    int64_t pre = 0;
+    long long ans = 0;
+    for (size_t i = 0; i < n; i++) {
+        pre += nums[i];
+        ans += pair_count(t, cap, pre - k, 0);
+        pair_count(t, cap, pre, 1);
+    }
+    free(t);
+    return ans;
+}
+```
+
+### 连续数组：0 和 1 数量相等
+
+把 0 看成 -1、1 看成 1，问题变成「和为 0 的最长连续子数组」：记录每个前缀和最早出现的下标，再次遇到时更新长度。前缀和落在 [-n, n] 内，直接用长度 2n+1 的数组，比哈希更快；-2 表示没出现过。
+
+```c title="find_max_length.c"
+#include <stddef.h>
+#include <stdlib.h>
+
+int find_max_length(const int *nums, size_t n)
+{
+    size_t len = 2 * n + 1;
+    int *first = malloc(len * sizeof *first);
+    if (!first) return 0;
+    for (size_t i = 0; i < len; i++) first[i] = -2;
+    first[n] = -1;                       /* 前缀和 0 在下标 -1 */
+    int sum = 0, best = 0;
+    for (size_t i = 0; i < n; i++) {
+        sum += nums[i] == 1 ? 1 : -1;
+        int *pos = &first[sum + (int)n];
+        if (*pos != -2) {
+            int cur = (int)i - *pos;
+            if (cur > best) best = cur;
+        } else {
+            *pos = (int)i;
+        }
+    }
+    free(first);
+    return best;
+}
+```
+
+### 最长连续序列
+
+把所有数放进集合，只从「前一个数不在集合里」的位置向后数，每个数最多被访问常数次，平均 O(n)。C 里用开放寻址的整数集合，`INT_MIN` 作空槽标记，容量取不小于 2n 的 2 的幂。
+
+```c title="longest_consecutive.c"
+#include <limits.h>
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdlib.h>
+
+static bool set_op(int *t, size_t cap, int x, bool ins)
+{
+    size_t i = (size_t)((uint32_t)x * 2654435761u) & (cap - 1);
+    while (t[i] != INT_MIN && t[i] != x) i = (i + 1) & (cap - 1);
+    if (t[i] == x) return true;
+    if (ins) t[i] = x;
+    return ins;
+}
+
+int longest_consecutive(const int *a, size_t n)
+{
+    size_t cap = 16;
+    while (cap < 2 * n + 1) cap <<= 1;
+    int *t = malloc(cap * sizeof *t);
+    if (!t) return 0;
+    for (size_t i = 0; i < cap; i++) t[i] = INT_MIN;
+    for (size_t i = 0; i < n; i++) set_op(t, cap, a[i], true);
+    int best = 0;
+    for (size_t i = 0; i < n; i++) {
+        if (set_op(t, cap, a[i] - 1, false)) continue;
+        int len = 1;
+        while (set_op(t, cap, a[i] + len, false)) len++;
+        if (len > best) best = len;
+    }
+    free(t);
+    return best;
+}
+```
+
+## 设计题：LRU 缓存
+
+LRU 的 `get` 与 `put` 都要 O(1)：哈希表存「键到节点指针」负责定位，双向链表维护顺序，头部最新、尾部最旧；容量满时淘汰尾部节点并同步删哈希键。哈希部分只暴露查找、插入、删除，节点自带 `hnext` 串起桶内冲突；双向链表的操作见第 8 章。
+
+```c title="lru_hash.h：LRU 的哈希接口"
+#ifndef LRU_HASH_H
+#define LRU_HASH_H
+#include <stdbool.h>
+#include <stddef.h>
+typedef struct LruNode LruNode;
+typedef struct { LruNode **bucket; size_t n; size_t size; } LruHash;
+LruNode *lru_hash_find(const LruHash *h, int key);
+bool lru_hash_put(LruHash *h, int key, LruNode *node);
+bool lru_hash_remove(LruHash *h, int key);
+#endif
+```
+
+## 哈希的安全边界
+
+- **碰撞攻击**：攻击者构造大量散列值相同的键，让查找退化成 O(n)。手写 FNV-1a 没有随机种子，键来自不可信输入时要用随机化或加盐的散列。
+- **哈希质量**：只用 ASCII 码相加会让异位词散列相同（`"ab"` 与 `"ba"`）；逐字节混合能缓解，但 FNV 不是密码学哈希。
+- **键类型**：浮点数别直接作键（`0.1 + 0.2 != 0.3`），金额用整数分；整数键先转 `unsigned` 再乘散列常数，`INT_MIN` 避开哨兵。
+
+::: danger
+哈希表的最坏 O(n) 不只是理论：碰撞攻击能把一次查询放大成线性扫描。键来自外部输入时，别用弱散列函数，也别把超大对象整体当键。
+:::
+
+## C 语言坑清单
+
+- `strcmp` 比内容，返回 0 才相等；`==` 比的是地址。
+- 键必须拷贝；先在哈希里摘掉，再 `free(key)` 和节点，`free` 后再查就是悬垂指针。
+- `map_get` 用出参和返回值区分「值就是 0」与「键不存在」。
+- `char` 可能带符号，作下标前转 `(unsigned char)`；桶数、长度用 `size_t`，键值用 `int`。
+- 扩容后旧桶数组立刻 `free`；删除前保存后继；`malloc` / `calloc` 失败要检查。
+
+## 小结
+
+- 哈希表平均 O(1) 依赖均匀散列与受控负载因子，最坏退化为 O(n)。
+- 链地址法删除简单但缓存不友好；开放寻址缓存友好但负载因子必须小于 1，删除要留墓碑。
+- 桶数翻倍让插入均摊 O(1)，预知规模可以提前给足桶数，减少 rehash。
+- C 没有内置字典：字符串键要自己拷贝、比较内容并释放副本，`strdup` 要自己写。
+- 计数、同构、异位词分组都能用一次遍历加哈希完成；同构需要双向映射。
+- 前缀和加哈希用差值找历史前缀；初始值与存下标或存次数要配套。
+- LRU 用哈希定位节点、双向链表维护顺序；自定义哈希要防碰撞攻击。
+""""",
+                    Summary: "散列函数与冲突处理、负载因子与扩容、C 语言手写开放寻址与链地址哈希表、前缀和加哈希、两数之和与分组、LRU 的哈希部分，以及键类型与内存释放的注意事项。",
+                    Index: 7),
+                new(
+                    Id: "v9.algo-c.08",
+                    Title: "链表",
+                    BodyMd:
+"""""
+## 单链表的节点与哑节点
+
+单链表节点只有值和后继指针，`NULL` 表示空指针。C 里节点用 `malloc` 分配、用 `free` 释放；建节点和销毁整条链写成辅助函数，后文都复用同一套定义。
+
+```c title="list_node.c"
+#include <stddef.h>
+#include <stdlib.h>
+
+typedef struct Node {
+    int val;
+    struct Node *next;
+} Node;
+
+Node *new_node(int val)
+{
+    Node *n = malloc(sizeof *n);
+    if (!n) return NULL;
+    n->val = val;
+    n->next = NULL;
+    return n;
+}
+
+void free_list(Node *head)
+{
+    while (head) {
+        Node *next = head->next;
+        free(head);
+        head = next;
+    }
+}
+```
+
+**哑节点**是放在真实头节点前的占位节点，值没有意义，`next` 指向真实头。有了它，头节点和其他节点一样有前驱：删除、插入、合并、反转不用特判头节点，函数统一返回 `dummy.next`。
+
+| 操作 | 不用哑节点 | 用哑节点 |
+| --- | --- | --- |
+| 删除头节点 | 单独更新 head | 交给前驱统一处理 |
+| 合并、反转的入口 | 额外记录新头 | 直接返回 `dummy.next` |
+| 空链表 | 先判空 | 自然得到 `NULL` |
+
+::: key
+哑节点让「头节点可能被删或被换」的问题消失，代价只是一个临时节点。写完链表函数先检查：返回的是不是 `dummy.next`。
+:::
+
+## 反转链表：迭代与递归
+
+迭代反转用 `prev` 和 `cur`：每轮先保存 `nxt = cur->next`，再改 `cur->next = prev`，最后两个指针一起前进。时间 O(n)、空间 O(1)。递归反转假设后缀已反转，返回新头 `rest`；让 `head->next->next = head`，再把 `head->next` 置空。时间 O(n)，递归栈空间 O(n)。
+
+```c title="reverse_list.c"
+#include <stddef.h>
+
+typedef struct Node {
+    int val;
+    struct Node *next;
+} Node;
+
+Node *reverse_list(Node *head)
+{
+    Node *prev = NULL;
+    while (head) {
+        Node *next = head->next;
+        head->next = prev;
+        prev = head;
+        head = next;
+    }
+    return prev;
+}
+
+Node *reverse_rec(Node *head)
+{
+    if (!head || !head->next) return head;
+    Node *rest = reverse_rec(head->next);
+    head->next->next = head;
+    head->next = NULL;
+    return rest;
+}
+```
+
+::: warn
+改指针前先保存 `next` 是链表题的铁律。忘记保存，后继节点就丢了；忘记把新尾节点的 `next` 置空，链表会成环并死循环。递归深度受线程栈限制，长链表优先用迭代版。
+:::
+
+## 区间反转与 K 个一组反转
+
+区间反转用栈上的哑节点，`pre` 走到第 `left - 1` 个节点，`start = pre->next` 是区间原来的第一个节点；反转区间内 `right - left + 1` 个节点后，`pre->next` 接反转后的头，`start->next` 接后面的 `cur`。`left = 1`、`right = n`、`left == right` 都不用特判。
+
+```c title="reverse_between.c"
+#include <stddef.h>
+
+typedef struct Node {
+    int val;
+    struct Node *next;
+} Node;
+
+Node *reverse_between(Node *head, int left, int right)
+{
+    Node dummy = {0, head};
+    Node *pre = &dummy;
+    for (int i = 0; i < left - 1; i++) pre = pre->next;
+    Node *start = pre->next;
+    Node *prev = NULL, *cur = start;
+    for (int i = 0; i < right - left + 1; i++) {
+        Node *next = cur->next;
+        cur->next = prev;
+        prev = cur;
+        cur = next;
+    }
+    pre->next = prev;
+    start->next = cur;
+    return dummy.next;
+}
+```
+
+K 个一组的关键是「先数够 k 个再动手」：从 `group_prev` 往后走 k 步，遇到 `NULL` 说明最后一组不足 k 个，直接返回；否则记下 `group_next`，反转这一组，把 `group_prev->next` 指向新组头，原来的组头变成组尾并作为下一组的 `group_prev`。每个节点只被反转一次，时间 O(n)、空间 O(1)；`k <= 1` 时无需改动。
+
+```c title="reverse_k_group.c"
+#include <stddef.h>
+
+typedef struct Node {
+    int val;
+    struct Node *next;
+} Node;
+
+Node *reverse_k_group(Node *head, int k)
+{
+    if (k <= 1) return head;
+    Node dummy = {0, head};
+    Node *group_prev = &dummy;
+    for (;;) {
+        Node *kth = group_prev;
+        for (int i = 0; i < k && kth; i++) kth = kth->next;
+        if (!kth) return dummy.next;
+        Node *group_next = kth->next;
+        Node *prev = group_next, *cur = group_prev->next;
+        while (cur != group_next) {
+            Node *next = cur->next;
+            cur->next = prev;
+            prev = cur;
+            cur = next;
+        }
+        Node *old_head = group_prev->next;
+        group_prev->next = kth;
+        group_prev = old_head;
+    }
+}
+```
+
+## 合并有序链表
+
+两两合并用哑节点加 `tail`，比较两个头，较小者接到 `tail` 后面，最后 `tail->next = a ? a : b;` 把剩余段整体挂上。时间 O(m + n)、空间 O(1)；递归版本更短，但栈空间 O(m + n)。
+
+```c title="merge_two_lists.c"
+#include <stddef.h>
+
+typedef struct Node {
+    int val;
+    struct Node *next;
+} Node;
+
+Node *merge_two(Node *a, Node *b)
+{
+    Node dummy = {0, NULL}, *tail = &dummy;
+    while (a && b) {
+        if (a->val <= b->val) {
+            tail->next = a;
+            a = a->next;
+        } else {
+            tail->next = b;
+            b = b->next;
+        }
+        tail = tail->next;
+    }
+    tail->next = a ? a : b;
+    return dummy.next;
+}
+```
+
+合并 K 个链表不要一条一条地接：逐个合并的代价是 O(N·k)。两两合并每轮让链表数量减半，每个节点参与约 log k 轮合并，总时间 O(N log k)。用数组保存当前所有链表，每轮两两合并后放回；最小堆同样 O(N log k)，留到第 11 章。
+
+```c title="merge_k_lists.c"
+#include <stddef.h>
+
+typedef struct Node {
+    int val;
+    struct Node *next;
+} Node;
+
+static Node *merge_two(Node *a, Node *b)
+{
+    Node dummy = {0, NULL}, *tail = &dummy;
+    while (a && b) {
+        if (a->val <= b->val) { tail->next = a; a = a->next; }
+        else { tail->next = b; b = b->next; }
+        tail = tail->next;
+    }
+    tail->next = a ? a : b;
+    return dummy.next;
+}
+
+Node *merge_k(Node **lists, size_t k)
+{
+    if (k == 0) return NULL;
+    while (k > 1) {
+        size_t n = 0;
+        for (size_t i = 0; i < k; i += 2) {
+            lists[n++] = i + 1 < k ? merge_two(lists[i], lists[i + 1])
+                                   : lists[i];
+        }
+        k = n;
+    }
+    return lists[0];
+}
+```
+
+| 方法 | 时间复杂度 | 额外空间 | 说明 |
+| --- | --- | --- | --- |
+| 逐个合并 | O(N·k) | O(1) | k 大时退化为平方级 |
+| 两两 / 分治合并 | O(N log k) | O(k) | 本章采用 |
+| 最小堆 | O(N log k) | O(k) | 第 11 章展开 |
+| 收集后排序 | O(N log N) | O(N) | 没利用每条链表有序性 |
+
+## 快慢指针：中点、判环与环入口
+
+找中点：慢指针一步、快指针两步。`while (fast && fast->next)` 让偶数个节点时返回后一个中点；想返回前一个，把条件换成 `while (fast->next && fast->next->next)`。Floyd 判环：第一次相遇后把慢指针放回头节点，两个指针都每次走一步，再次相遇的位置就是入口。设头到入口为 a、入口到相遇点为 b、环长为 c，由 2(a + b) - (a + b) 是 c 的倍数得 a 与 c - b 同余。时间 O(n)、空间 O(1)，返回 `NULL` 表示无环。
+
+```c title="middle_cycle.c"
+#include <stddef.h>
+
+typedef struct Node {
+    int val;
+    struct Node *next;
+} Node;
+
+Node *middle_node(Node *head)
+{
+    Node *slow = head, *fast = head;
+    while (fast && fast->next) {
+        slow = slow->next;
+        fast = fast->next->next;
+    }
+    return slow;
+}
+
+Node *detect_cycle(Node *head)
+{
+    Node *slow = head, *fast = head;
+    while (fast && fast->next) {
+        slow = slow->next;
+        fast = fast->next->next;
+        if (slow == fast) {
+            slow = head;
+            while (slow != fast) {
+                slow = slow->next;
+                fast = fast->next;
+            }
+            return slow;
+        }
+    }
+    return NULL;
+}
+```
+
+## 删除节点与重排链表
+
+删除倒数第 n 个用哑节点和两个指针：快指针先走 n 步，然后快慢一起走，快指针到末尾时慢指针正好停在待删节点的前一个。时间 O(n)、空间 O(1)；`n` 等于链表长度时删的是真头节点，哑节点免去特判。删除节点要 `free`，先保存后继。删除指定值时命中只改 `cur->next`、不前进，连续多个目标值一次处理完；删除升序重复元素时比较 `cur->val` 与 `cur->next->val`。
+
+```c title="delete_nodes.c：倒数第 n 个与指定值"
+#include <stddef.h>
+#include <stdlib.h>
+
+typedef struct Node {
+    int val;
+    struct Node *next;
+} Node;
+
+Node *remove_nth_from_end(Node *head, int n)
+{
+    Node dummy = {0, head};
+    Node *fast = &dummy, *slow = &dummy;
+    for (int i = 0; i < n; i++) fast = fast->next;
+    while (fast->next) {
+        fast = fast->next;
+        slow = slow->next;
+    }
+    Node *del = slow->next;
+    slow->next = del->next;
+    free(del);
+    return dummy.next;
+}
+
+Node *remove_elements(Node *head, int val)
+{
+    Node dummy = {0, head}, *cur = &dummy;
+    while (cur->next) {
+        if (cur->next->val == val) {
+            Node *del = cur->next;
+            cur->next = del->next;
+            free(del);
+        } else {
+            cur = cur->next;
+        }
+    }
+    return dummy.next;
+}
+
+Node *delete_duplicates(Node *head)
+{
+    Node *cur = head;
+    while (cur && cur->next) {
+        if (cur->val == cur->next->val) {
+            Node *dup = cur->next;
+            cur->next = dup->next;
+            free(dup);
+        } else {
+            cur = cur->next;
+        }
+    }
+    return head;
+}
+```
+
+重排链表分三步：快慢指针找中点、反转后半段、断开后交替合并两半。时间 O(n)、空间 O(1)。`slow->next` 必须置空，否则两半仍连着，遍历会成环。
+
+```c title="reorder_list.c"
+#include <stddef.h>
+
+typedef struct Node {
+    int val;
+    struct Node *next;
+} Node;
+
+static Node *reverse(Node *head)
+{
+    Node *prev = NULL;
+    while (head) {
+        Node *next = head->next;
+        head->next = prev;
+        prev = head;
+        head = next;
+    }
+    return prev;
+}
+
+void reorder_list(Node *head)
+{
+    if (!head || !head->next) return;
+    Node *slow = head, *fast = head;
+    while (fast->next && fast->next->next) {
+        slow = slow->next;
+        fast = fast->next->next;
+    }
+    Node *second = reverse(slow->next);
+    slow->next = NULL;
+    Node *first = head;
+    while (second) {
+        Node *fn = first->next, *sn = second->next;
+        first->next = second;
+        second->next = fn;
+        first = fn;
+        second = sn;
+    }
+}
+```
+
+## 相交链表与回文链表
+
+两个指针从各自头部出发，走完自己那条就换到对方头部；总步数都是 m + n，有交点必相遇，无交点同时变成 `NULL`。时间 O(m + n)、空间 O(1)。
+
+回文链表：中点 + 反转后半段 + 逐对比较。偶数节点用后一个中点；奇数节点中间元素不参与比较。时间 O(n)、空间 O(1)；修改了后半段指针，需要时比较完再反转回来。
+
+```c title="intersection_palindrome.c"
+#include <stdbool.h>
+#include <stddef.h>
+
+typedef struct Node {
+    int val;
+    struct Node *next;
+} Node;
+
+static Node *reverse(Node *head)
+{
+    Node *prev = NULL;
+    while (head) {
+        Node *next = head->next;
+        head->next = prev;
+        prev = head;
+        head = next;
+    }
+    return prev;
+}
+
+Node *get_intersection_node(Node *head_a, Node *head_b)
+{
+    Node *a = head_a, *b = head_b;
+    while (a != b) {
+        a = a ? a->next : head_b;
+        b = b ? b->next : head_a;
+    }
+    return a;
+}
+
+bool is_palindrome(Node *head)
+{
+    if (!head || !head->next) return true;
+    Node *slow = head, *fast = head;
+    while (fast->next && fast->next->next) {
+        slow = slow->next;
+        fast = fast->next->next;
+    }
+    Node *p1 = head, *p2 = reverse(slow->next);
+    while (p2) {
+        if (p1->val != p2->val) return false;
+        p1 = p1->next;
+        p2 = p2->next;
+    }
+    return true;
+}
+```
+
+## 双向链表、LRU 与缓存局部性
+
+双向链表节点多一个 `prev`；已知节点删除、头部插入、尾部删除都是 O(1)。LRU 用哈希表存「键到节点」负责定位（接口见第 7 章），双向链表维护顺序：`head` 侧最新、`tail` 侧最旧，头尾哨兵之间，`remove` 删任意节点，`add_front` 头插，`pop_back` 淘汰尾部。`get` 命中时先 `remove` 再 `add_front`；`put` 更新已有键也要刷新顺序，超容量时 `pop_back` 并同步从哈希表删键。
+
+```c title="lru_list.c"
+#include <stddef.h>
+
+typedef struct DNode {
+    int key, val;
+    struct DNode *prev, *next;
+} DNode;
+
+typedef struct {
+    DNode head, tail;                /* 两个哨兵 */
+    size_t size;
+} LruList;
+
+void lru_list_init(LruList *l)
+{
+    l->head.prev = NULL;
+    l->head.next = &l->tail;
+    l->tail.prev = &l->head;
+    l->tail.next = NULL;
+    l->size = 0;
+}
+
+void lru_remove(LruList *l, DNode *node)
+{
+    node->prev->next = node->next;
+    node->next->prev = node->prev;
+    l->size--;
+}
+
+void lru_add_front(LruList *l, DNode *node)
+{
+    node->prev = &l->head;
+    node->next = l->head.next;
+    l->head.next->prev = node;
+    l->head.next = node;
+    l->size++;
+}
+
+DNode *lru_pop_back(LruList *l)
+{
+    if (l->size == 0) return NULL;
+    DNode *node = l->tail.prev;
+    lru_remove(l, node);
+    return node;
+}
+```
+
+坑：初始化时两个哨兵要互相指向；`add_front` 先设新节点的 `prev`、`next`，再改邻居指针；节点从链表摘下后要 `free`，别让哈希表留悬垂指针。
+
+数组连续，随机访问 O(1) 且 CPU 预取友好；链表节点分散，遍历是指针追逐，缓存未命中常让实际速度慢一个数量级。
+
+| 操作 | 数组（动态数组） | 单链表 |
+| --- | --- | --- |
+| 按下标访问 | O(1) | O(n) |
+| 头部插入、删除 | O(n) | O(1) |
+| 已知前驱后插入 | O(n) | O(1) |
+| 查找某个值 | O(n) | O(n) |
+| 内存布局 | 连续，缓存友好 | 分散，指针开销 |
+
+## C 语言实现坑清单
+
+- **空链表与单节点**：反转返回 `NULL` 或原节点；回文返回 `true`；快慢指针的循环条件不能丢掉 `fast->next` 的判空。
+- **头节点被删或更换**：一律加哑节点，返回 `dummy.next`，不要返回 `&dummy`。
+- **断链与成环**：改 `next` 前保存后继；区间反转把 `start->next` 接到后面；新尾节点的 `next` 要置 `NULL`；忘记前置空会让两半互指成环，遍历死循环。
+- **删除与释放**：删除节点前先存后继，再 `free`；被摘下的节点必须释放，销毁整条链用 `free_list`；不要释放仍在链表里的节点。
+- **递归深度**：递归反转、递归合并的栈空间是 O(n)，长链表会爆栈，迭代版更稳。
+- **共享与修改**：合并、重排、删除会改动原链表；要保留就先复制节点，复制时逐个 `malloc`，失败要回滚已分配的节点。
+- **`int` 与 `size_t`**：节点数、链表数量用 `size_t`；第 n 个、区间端点这类位置参数用 `int`；循环条件里不要让 `int` 与 `size_t` 直接比较。
+
+::: danger
+链表里最容易犯的内存错误是指向已释放节点的悬垂指针：节点从链表摘除后 `free` 了，哈希表或别的指针还指着它；合并、重排又直接复用原节点。共享同一条链时必须说清谁拥有、谁负责释放。
+:::
+
+## 小结
+
+- 单链表节点只有值和后继指针，哑节点让头尾操作统一，返回 `dummy.next`。
+- 反转链表迭代 O(1) 空间、递归 O(n) 栈空间；改指针前必须先保存后继。
+- 区间反转和 K 组反转都靠哑节点、区间前驱和区间后面的 `cur` 接回。
+- 两两合并 K 个有序链表是 O(N log k)，逐个合并在 k 大时退化成 O(N·k)。
+- Floyd 判环后把慢指针放回头部再同步走一步，第二次相遇就是环入口。
+- 删除倒数第 n 个、删除重复、移除指定值都依赖哑节点和「删完不前进」，删下的节点要 `free`。
+- 双向链表配哈希表实现 LRU；数组缓存友好，链表节点分散，工程里不要只看 Big-O。
+""""",
+                    Summary: "单链表、双链表与循环链表、哑节点、反转与区间反转、合并有序链表、快慢指针找中点与判环、相交链表、用双向链表加哈希实现 LRU，以及 C 语言下的 malloc/free 与内存错误。",
+                    Index: 8),
+                new(
+                    Id: "v9.algo-c.09",
+                    Title: "栈、队列与单调结构",
+                    BodyMd:
+"""""
+## 数组栈：top 与容量
+
+栈后进先出（LIFO），队列先进先出（FIFO）。C 里用数组手写栈最直接：`int top` 指向栈顶下标，初始化为 -1；判空看 `top < 0`，判满看 `top == STACK_CAP - 1`。下标允许 -1 所以用 `int`，元素个数与数组长度用 `size_t`；容量 `STACK_CAP` 是编译期常量，固定数组在大输入下会溢出，接口返回 `false` 让调用方处理。
+
+```c title="stack_array.c"
+#include <stdbool.h>
+#include <stddef.h>
+
+#define STACK_CAP 1024
+
+typedef struct {
+    int data[STACK_CAP];
+    int top;                         /* 栈顶下标，-1 表示空栈 */
+} Stack;
+
+void stack_init(Stack *s) { s->top = -1; }
+bool stack_empty(const Stack *s) { return s->top < 0; }
+
+bool stack_push(Stack *s, int x)
+{
+    if (s->top == STACK_CAP - 1) return false;  /* 满栈，不能越界 */
+    s->data[++s->top] = x;
+    return true;
+}
+
+bool stack_pop(Stack *s, int *out)
+{
+    if (s->top < 0) return false;               /* 空栈 */
+    *out = s->data[s->top--];
+    return true;
+}
+
+bool stack_top(const Stack *s, int *out)
+{
+    if (s->top < 0) return false;
+    *out = s->data[s->top];
+    return true;
+}
+```
+
+## 循环队列：front、rear 与 size
+
+数组队列用两个下标配合 `size`：`front` 指向队头，`rear` 指向下一个空位，入队后 `rear = (rear + 1) % cap`，出队后 `front = (front + 1) % cap`。只用 `front == rear` 无法区分空和满，用 `size`（或留一个空槽）才可靠。
+
+```c title="queue_ring.c"
+#include <stdbool.h>
+#include <stddef.h>
+
+#define QUEUE_CAP 64
+
+typedef struct {
+    int data[QUEUE_CAP];
+    size_t front, rear, size;        /* [front, rear)，用 size 区分空满 */
+} Queue;
+
+void queue_init(Queue *q)
+{
+    q->front = q->rear = q->size = 0;
+}
+
+bool queue_push(Queue *q, int x)
+{
+    if (q->size == QUEUE_CAP) return false;
+    q->data[q->rear] = x;
+    q->rear = (q->rear + 1) % QUEUE_CAP;
+    q->size++;
+    return true;
+}
+
+bool queue_pop(Queue *q, int *out)
+{
+    if (q->size == 0) return false;
+    *out = q->data[q->front];
+    q->front = (q->front + 1) % QUEUE_CAP;
+    q->size--;
+    return true;
+}
+
+bool queue_empty(const Queue *q) { return q->size == 0; }
+```
+
+数组实现用连续内存，缓存友好，但扩容要搬元素；链表实现每节点单独分配、改指针即可，代价是额外指针。栈的链表实现用链表头当栈顶，push / pop 都是 O(1)；队列必须同时维护头尾指针，否则入队走到末尾是 O(n)。
+
+::: tip
+栈用数组，队列用循环数组或双端链表，不要用「删头部后整体左移」的数组模拟队列，那是 O(n)；固定容量结构每次 push 都要判满。
+:::
+
+## 用两个栈实现队列
+
+队列要头部出，栈只能看同一端。`in` 栈管入，`out` 栈管出；`out` 为空时把 `in` 逐个倒过去。每个元素最多进一次、倒一次、出一次，均摊 O(1)，空间 O(n)。只在 `out` 为空时倒，每次出队都倒会让元素反复搬运，均摊分析失效。
+
+```c title="queue_two_stacks.c"
+#include <stdbool.h>
+#include <stddef.h>
+
+#define TQ_CAP 64
+
+typedef struct {
+    int in[TQ_CAP], out[TQ_CAP];
+    size_t ni, no;                   /* 两个栈的元素个数 */
+} TwoStackQueue;
+
+bool tsq_push(TwoStackQueue *q, int x)
+{
+    if (q->ni == TQ_CAP) return false;
+    q->in[q->ni++] = x;
+    return true;
+}
+
+static void pour(TwoStackQueue *q)
+{
+    if (q->no > 0) return;           /* out 不空就不倒 */
+    while (q->ni > 0) q->out[q->no++] = q->in[--q->ni];
+}
+
+bool tsq_pop(TwoStackQueue *q, int *out)
+{
+    pour(q);
+    if (q->no == 0) return false;
+    *out = q->out[--q->no];
+    return true;
+}
+
+bool tsq_empty(const TwoStackQueue *q)
+{
+    return q->ni == 0 && q->no == 0;
+}
+```
+
+反过来用两个队列实现栈：主队列的队头始终是栈顶。新元素进辅助队列，再把主队列全部搬到辅助队列尾部并交换；push 是 O(n)，pop 和 top 是 O(1)。C 里用两个环形队列即可。
+
+## 括号匹配与最小栈
+
+括号匹配：左括号压栈，右括号看栈顶是否配对，是则弹出，否则失败；扫完栈必须为空。空串有效，栈空遇右括号失败。通配符 `*` 可当左括号、右括号或空串：用两个下标栈记左括号和星号，右括号先配左括号、没有再配星号；扫完后剩余左括号必须能在右边找到星号。O(n) 时间与空间。
+
+```c title="brackets.c：括号匹配与通配符"
+#include <stdbool.h>
+#include <stddef.h>
+#include <string.h>
+
+bool is_valid(const char *s)
+{
+    char stack[1024];
+    size_t top = 0;
+    for (; *s; s++) {
+        char c = *s;
+        if (c == '(' || c == '[' || c == '{') {
+            if (top == sizeof stack) return false;
+            stack[top++] = c;
+        } else {
+            char want = 0;
+            if (c == ')') want = '(';
+            else if (c == ']') want = '[';
+            else if (c == '}') want = '{';
+            if (want == 0 || top == 0 || stack[top - 1] != want)
+                return false;
+            top--;
+        }
+    }
+    return top == 0;
+}
+
+bool check_valid_string(const char *s)
+{
+    size_t n = strlen(s), nl = 0, ns = 0;
+    size_t left[1024], star[1024];
+    if (n > 1024) return false;      /* 示例容量，实际按 n 分配 */
+    for (size_t i = 0; i < n; i++) {
+        if (s[i] == '(') left[nl++] = i;
+        else if (s[i] == '*') star[ns++] = i;
+        else if (nl > 0) nl--;
+        else if (ns > 0) ns--;
+        else return false;
+    }
+    while (nl > 0 && ns > 0)
+        if (left[--nl] > star[--ns]) return false;
+    return nl == 0;
+}
+```
+
+最小栈用辅助栈同步记录「到当前元素为止的最小值」：压栈时新值小于等于辅助栈顶就压入，弹栈时若弹出的值等于辅助栈顶就同步弹出。辅助栈用 `<=` 而不是 `<`：重复的最小值要各压一份，否则弹掉一个，最小值记录就没了。每个操作 O(1)，空间 O(n)。
+
+```c title="min_stack.c"
+#include <stdbool.h>
+#include <stddef.h>
+
+#define MIN_CAP 512
+
+typedef struct {
+    int data[MIN_CAP], mins[MIN_CAP];
+    size_t top, nmin;                /* 数据栈与辅助栈的元素个数 */
+} MinStack;
+
+bool min_push(MinStack *s, int x)
+{
+    if (s->top == MIN_CAP) return false;
+    s->data[s->top++] = x;
+    if (s->nmin == 0 || x <= s->mins[s->nmin - 1])
+        s->mins[s->nmin++] = x;      /* 相等也压入 */
+    return true;
+}
+
+bool min_pop(MinStack *s, int *out)
+{
+    if (s->top == 0) return false;
+    *out = s->data[--s->top];
+    if (*out == s->mins[s->nmin - 1]) s->nmin--;
+    return true;
+}
+
+bool min_get(const MinStack *s, int *out)
+{
+    if (s->nmin == 0) return false;
+    *out = s->mins[s->nmin - 1];
+    return true;
+}
+```
+
+## 逆波兰表达式
+
+操作数入栈，遇运算符连弹两个数，先弹出的是右操作数，结果压回。除法按题目约定向零截断，C 的整数 `/` 对负数就是向零截断；除零和 `INT_MIN / -1` 是未定义行为，要按题意避免。最后栈里剩一个元素。
+
+```c title="eval_rpn.c"
+#include <stddef.h>
+#include <stdlib.h>
+#include <string.h>
+
+int eval_rpn(const char *const tokens[], size_t n)
+{
+    int stack[256];
+    size_t top = 0;
+    for (size_t i = 0; i < n; i++) {
+        const char *t = tokens[i];
+        if (strcmp(t, "+") == 0 || strcmp(t, "-") == 0 ||
+            strcmp(t, "*") == 0 || strcmp(t, "/") == 0) {
+            int b = stack[--top], a = stack[--top];
+            if (t[0] == '+') stack[top++] = a + b;
+            else if (t[0] == '-') stack[top++] = a - b;
+            else if (t[0] == '*') stack[top++] = a * b;
+            else stack[top++] = a / b;      /* C11 向零截断 */
+        } else {
+            stack[top++] = (int)strtol(t, NULL, 10);
+        }
+    }
+    return stack[top - 1];
+}
+```
+
+## 单调栈：下一个更大元素（每日温度）
+
+适用前提：数组静态，问每个位置左或右第一个更大、更小的元素或距离。栈存下标，对应的值保持单调：新元素 `i` 到来时，把「第一个更大元素已出现」的栈顶弹出并当场写答案，再压入 `i`。每个下标进出一次，O(n) 时间、O(n) 空间。还留在栈里的位置没有更暖的日子，答案保持 0。`>` 是严格更高，改 `>=` 就是大于等于。
+
+```c title="daily_temperatures.c"
+#include <stddef.h>
+#include <stdlib.h>
+
+int *daily_temperatures(const int *t, size_t n)
+{
+    int *ans = calloc(n, sizeof *ans);
+    size_t *st = malloc((n + 1) * sizeof *st);
+    if (!ans || !st) { free(ans); free(st); return NULL; }
+    size_t top = 0;
+    for (size_t i = 0; i < n; i++) {
+        while (top > 0 && t[i] > t[st[top - 1]]) {
+            size_t j = st[--top];
+            ans[j] = (int)(i - j);
+        }
+        st[top++] = i;
+    }
+    free(st);
+    return ans;                      /* 调用方负责 free */
+}
+```
+
+::: key
+单调栈循环只做两件事：新元素把能确定答案的栈顶弹出并写答案，再把新下标压入。最后留在栈里的元素，答案就是默认值。
+:::
+
+## 单调栈进阶：柱状图最大矩形与接雨水
+
+最大矩形：每根柱子为高，宽度由左右第一个更矮的柱子决定。单调递增栈存下标，当前柱更矮时弹栈顶 `j`，左边界是新栈顶下标加一（栈空则 0），右边界是 `i` 减一。末尾补 0 哨兵保证全部弹出。相等柱用 `>` 保留先来的并仍正确，改 `>=` 也行但语义变了。
+
+```c title="largest_rectangle.c"
+#include <stddef.h>
+#include <stdlib.h>
+
+long long largest_rectangle(const int *h, size_t n)
+{
+    size_t *st = malloc((n + 1) * sizeof *st);
+    if (!st) return 0;
+    size_t top = 0;
+    long long best = 0;
+    for (size_t i = 0; i <= n; i++) {
+        int cur = i == n ? 0 : h[i];     /* 末尾补 0 哨兵 */
+        while (top > 0 && h[st[top - 1]] > cur) {
+            int height = h[st[--top]];
+            size_t left = top > 0 ? st[top - 1] + 1 : 0;
+            long long area = (long long)height * (long long)(i - left);
+            if (area > best) best = area;
+        }
+        st[top++] = i;
+    }
+    free(st);
+    return best;
+}
+```
+
+接雨水：栈高度递减，遇到更高柱 `i` 先弹坑底 `bottom`，新栈顶 `left` 是左墙、`i` 是右墙。本层水量 = `(i - left - 1) * (min(左墙, 右墙) - 坑底)`。栈空就没左墙，break。每柱进出一次，O(n)。
+
+```c title="trap_rain.c"
+#include <stddef.h>
+#include <stdlib.h>
+
+long long trap(const int *h, size_t n)
+{
+    size_t *st = malloc((n + 1) * sizeof *st);
+    if (!st) return -1;
+    size_t top = 0;
+    long long water = 0;
+    for (size_t i = 0; i < n; i++) {
+        while (top > 0 && h[i] > h[st[top - 1]]) {
+            size_t bottom = st[--top];
+            if (top == 0) break;
+            size_t left = st[top - 1];
+            long long width = (long long)(i - left - 1);
+            int wall = h[left] < h[i] ? h[left] : h[i];
+            water += width * (wall - h[bottom]);
+        }
+        st[top++] = i;
+    }
+    free(st);
+    return water;
+}
+```
+
+## 单调队列：滑动窗口最大值
+
+滑动窗口内动态取最值。用数组 `deque` 存下标，求最大时让对应的值从队头到队尾递减：入队前从队尾弹掉所有不大于它的元素（又旧又小，不可能再当最大），队头过期就弹出。每个下标最多进出一次，O(n)。存下标不存值，才能判断过期；相等时用 `<=` 弹旧元素、队内下标最新，用 `<` 也对。要求 `1 <= k <= n`。
+
+```c title="sliding_window_max.c"
+#include <stddef.h>
+#include <stdlib.h>
+
+int *max_sliding_window(const int *a, size_t n, size_t k, size_t *out_n)
+{
+    if (k == 0 || k > n) { *out_n = 0; return NULL; }
+    *out_n = n - k + 1;
+    int *ans = malloc(*out_n * sizeof *ans);
+    size_t *dq = malloc((n + 1) * sizeof *dq);
+    if (!ans || !dq) { free(ans); free(dq); return NULL; }
+    size_t head = 0, tail = 0, m = 0;    /* dq 存下标，[head, tail) */
+    for (size_t i = 0; i < n; i++) {
+        while (tail > head && a[dq[tail - 1]] <= a[i]) tail--;
+        dq[tail++] = i;
+        if (dq[head] + k <= i) head++;
+        if (i + 1 >= k) ans[m++] = a[dq[head]];
+    }
+    free(dq);
+    return ans;
+}
+```
+
+受约束区间最值也用它。例：长度不超过 k 的非空连续子数组最大和。前缀和 `pre` 下，`[i, j]` 的和是 `pre[j] - pre[i]`；固定 j，在 `i ∈ [j-k, j-1]` 找最小前缀和。
+
+```c title="max_sum_at_most_k.c"
+#include <limits.h>
+#include <stddef.h>
+#include <stdlib.h>
+
+long long max_sum_at_most_k(const int *a, size_t n, size_t k)
+{
+    if (k == 0) return LLONG_MIN;
+    long long *pre = malloc((n + 1) * sizeof *pre);
+    size_t *dq = malloc((n + 1) * sizeof *dq);
+    if (!pre || !dq) { free(pre); free(dq); return LLONG_MIN; }
+    pre[0] = 0;
+    for (size_t i = 0; i < n; i++) pre[i + 1] = pre[i] + a[i];
+    long long best = LLONG_MIN;
+    size_t head = 0, tail = 0;
+    dq[tail++] = 0;
+    for (size_t j = 1; j <= n; j++) {
+        while (head < tail && dq[head] + k < j) head++;
+        long long cur = pre[j] - pre[dq[head]];
+        if (cur > best) best = cur;
+        while (head < tail && pre[dq[tail - 1]] >= pre[j]) tail--;
+        dq[tail++] = j;
+    }
+    free(pre);
+    free(dq);
+    return best;
+}
+```
+
+`best` 初始为 `LLONG_MIN` 表示不允许空数组；`k` 要为正，`k > n` 时窗口覆盖整个前缀。O(n) 时间，O(n) 空间。
+
+## 优先队列接口预览
+
+普通队列按入队先后出队，优先队列每次弹出优先级最高（最小或最大）的元素。标准实现是二叉堆：取最值 O(1)，插入删除 O(log n)，建堆 O(n)。C 没有标准堆，先约定接口，第 11 章手写实现。堆只保证堆顶最值，其余位置无序。
+
+```c title="heap.h：优先队列接口预览"
+#ifndef HEAP_H
+#define HEAP_H
+#include <stdbool.h>
+#include <stddef.h>
+typedef struct { int *data; size_t size, cap; } MinHeap;
+void heap_init(MinHeap *h);
+void heap_free(MinHeap *h);
+bool heap_push(MinHeap *h, int x);
+bool heap_pop(MinHeap *h, int *out);
+#endif
+```
+
+## 结构对比与常见坑
+
+| 结构 | 入 | 出 | 取最值 | 典型场景 |
+| --- | --- | --- | --- | --- |
+| 数组栈 | O(1) | O(1) | 栈顶 O(1) | 括号、单调栈 |
+| 循环队列 | O(1) | O(1) | 队头 O(1) | BFS、层序遍历 |
+| 单调栈 | 均摊 O(1) | 均摊 O(1) | 依赖比较 | 下一个更大元素 |
+| 单调队列 | 均摊 O(1) | 均摊 O(1) | 队头 O(1) | 滑动窗口最值 |
+
+- **空结构弹出**：空栈、空队列直接取顶或弹出会越界，先判空；辅助栈也要和数据栈一起判空。
+- **固定数组容量**：栈最坏深度是 n，固定 `STACK_CAP` 会在长输入上溢出；要么按需 `realloc`，要么 push 返回 `false` 并检查。
+- **相等元素的处理**：`>` 和 `>=` 决定严格还是非严格，也决定相等元素何时弹出；各题要按定义选定一种。
+- **单调队列存下标**：存值无法判断过期，存下标才能在 `dq[head] + k <= i` 时出队。
+- **int 与 size_t**：下标、长度用 `size_t`；`i - k` 可能下溢，写成 `dq[head] + k <= i` 更稳；比较时别把 int 和 size_t 混比。
+
+::: danger
+固定数组的栈和队列不会自动扩容：`push` 超出容量不检查就会写越界，破坏栈上的其他数据甚至返回地址。要么每次 `push` 判满并返回失败，要么用动态数组配合 `realloc`。
+:::
+
+## 小结
+
+- 栈后进先出、队列先进先出；数组栈用 `size` 判空满，循环队列用 `front`、`rear` 配合 `size` 区分空满。
+- 两个栈实现队列均摊 O(1)；两个队列实现栈 push O(n)、pop O(1)。
+- 括号匹配、最小栈、逆波兰求值都靠栈；最小栈辅助栈用 `<=` 处理重复最小值。
+- 单调栈弹出时结算，每个下标最多进出一次，总时间 O(n)。
+- 最大矩形、接雨水都用弹出的左右边界算贡献，差别在面积还是水量。
+- 单调队列存下标、维持单调，队头过期即弹出，用于窗口最值和受限区间最值。
+- 优先队列用二叉堆实现，插入删除 O(log n)，第 11 章展开。
+- 主要坑：空结构弹出、固定数组越界、相等元素处理、`i - k` 下溢与 `int` / `size_t` 混比。
+""""",
+                    Summary: "用数组手写栈与循环队列、括号匹配、表达式求值、单调栈（下一个更大元素 / 柱状图最大矩形）、单调队列（滑动窗口最大值），以及 C 语言里栈深度、越界与空判断。",
+                    Index: 9),
+                new(
+                    Id: "v9.algo-c.10",
+                    Title: "树与二叉树",
+                    BodyMd:
+"""""
+## 树的术语
+
+树是 n 个节点组成的连通无环结构：有一个根，其余节点分成若干互不相交的子树。
+
+| 术语 | 含义 |
+| --- | --- |
+| 根 | 没有父节点的唯一节点 |
+| 叶 | 没有子节点的节点，度为 0 |
+| 度 | 节点拥有的子节点个数 |
+| 深度 | 根到该节点的边数，根的深度为 0 |
+| 高度 | 该节点到最远叶子的边数，叶为 0 |
+| 满二叉树 | 每一层都排满，第 k 层有 2^(k-1) 个节点 |
+| 完全二叉树 | 除最后一层外全满，最后一层从左到右连续 |
+
+深度从上往下数，高度从下往上数，空树的高度可记为 -1。满二叉树是特殊的完全二叉树；完全二叉树只允许最后一层右边缺节点，中间不能有空洞。
+
+## 存储方式
+
+链式节点含 `val`、`left`、`right`，由 `malloc` 分配、专用函数释放。完全二叉树也可按层序存进数组，下标从 0 开始：父 `(i-1)/2`、左 `2i+1`、右 `2i+2`；从 1 开始时为 `i/2`、`2i`、`2i+1`。非完全二叉树用数组会留空洞，浪费空间。
+
+```c title="tree_node.c"
+#include <stdlib.h>
+
+typedef struct TreeNode {
+    int val;
+    struct TreeNode *left;
+    struct TreeNode *right;
+} TreeNode;
+
+TreeNode *tree_new(int val, TreeNode *left, TreeNode *right) {
+    TreeNode *n = malloc(sizeof *n);
+    if (!n) return NULL;
+    n->val = val;
+    n->left = left;
+    n->right = right;
+    return n;
+}
+
+void tree_free(TreeNode *t) {
+    if (!t) return;
+    tree_free(t->left);
+    tree_free(t->right);
+    free(t);
+}
+```
+
+## 递归遍历
+
+前序是「根、左、右」，中序是「左、根、右」，后序是「左、右、根」。三者的代码只差写答案的位置，每个节点恰好访问一次：时间 O(n)，递归栈 O(h)，h 最坏为 n。
+
+```c title="traversal_recursive.c"
+#include <stddef.h>
+
+typedef struct TreeNode {
+    int val;
+    struct TreeNode *left;
+    struct TreeNode *right;
+} TreeNode;
+
+int preorder(const TreeNode *t, int *out, int i) {
+    if (!t) return i;
+    out[i++] = t->val;
+    i = preorder(t->left, out, i);
+    return preorder(t->right, out, i);
+}
+
+int inorder(const TreeNode *t, int *out, int i) {
+    if (!t) return i;
+    i = inorder(t->left, out, i);
+    out[i++] = t->val;
+    return inorder(t->right, out, i);
+}
+
+int postorder(const TreeNode *t, int *out, int i) {
+    if (!t) return i;
+    i = postorder(t->left, out, i);
+    i = postorder(t->right, out, i);
+    out[i++] = t->val;
+    return i;
+}
+```
+
+## 迭代遍历
+
+把递归改写成显式栈：调用栈保存的正是「还没处理完的节点」。前序弹出就访问，先压右再压左；中序用 cur 一路向左压栈，弹出时访问再右转；后序按根、右、左访问再反转。用 `malloc` 的指针数组当栈。
+
+```c title="traversal_iterative.c"
+#include <stdlib.h>
+
+typedef struct TreeNode {
+    int val;
+    struct TreeNode *left;
+    struct TreeNode *right;
+} TreeNode;
+
+int preorder_iter(const TreeNode *root, int *out, int n) {
+    const TreeNode **st = malloc((size_t)n * sizeof *st);
+    if (!st) return 0;
+    int top = 0, k = 0;
+    if (root) st[top++] = root;
+    while (top > 0) {
+        const TreeNode *cur = st[--top];
+        out[k++] = cur->val;
+        if (cur->right) st[top++] = cur->right;
+        if (cur->left) st[top++] = cur->left;
+    }
+    free(st);
+    return k;
+}
+
+int inorder_iter(const TreeNode *root, int *out, int n) {
+    const TreeNode **st = malloc((size_t)n * sizeof *st);
+    if (!st) return 0;
+    const TreeNode *cur = root;
+    int top = 0, k = 0;
+    while (cur || top > 0) {
+        while (cur) {
+            st[top++] = cur;
+            cur = cur->left;
+        }
+        cur = st[--top];
+        out[k++] = cur->val;
+        cur = cur->right;
+    }
+    free(st);
+    return k;
+}
+
+int postorder_iter(const TreeNode *root, int *out, int n) {
+    const TreeNode **st = malloc((size_t)n * sizeof *st);
+    if (!st) return 0;
+    int top = 0, k = 0;
+    if (root) st[top++] = root;
+    while (top > 0) {
+        const TreeNode *cur = st[--top];
+        out[k++] = cur->val;
+        if (cur->left) st[top++] = cur->left;
+        if (cur->right) st[top++] = cur->right;
+    }
+    for (int i = 0, j = k - 1; i < j; i++, j--) {
+        int tmp = out[i];
+        out[i] = out[j];
+        out[j] = tmp;
+    }
+    free(st);
+    return k;
+}
+```
+
+::: tip 递归与显式栈的对应
+递归函数里 `dfs(node.left)` 之前的语句在进入左子树前执行；`dfs(node.left)` 返回后执行下一句。安排好「进入前」和「返回后」两个时机就是迭代版。
+:::
+
+## 层序遍历
+
+层序遍历就是 BFS：用队列把节点按层出队。C 里用数组模拟队列，head 与 tail 两个下标，队列数组由调用方传入（长度至少为节点数 n）；每轮先记下 `tail - head`，这一层节点数固定，处理完再处理下一层。时间 O(n)，空间 O(n)。
+
+```c title="level_order.c"
+typedef struct TreeNode {
+    int val;
+    struct TreeNode *left;
+    struct TreeNode *right;
+} TreeNode;
+
+void level_order(const TreeNode *root, int *out, const TreeNode **q) {
+    int head = 0, tail = 0, k = 0;
+    if (root) q[tail++] = root;
+    while (head < tail) {
+        int cnt = tail - head;
+        for (int i = 0; i < cnt; i++) {
+            const TreeNode *cur = q[head++];
+            out[k++] = cur->val;
+            if (cur->left) q[tail++] = cur->left;
+            if (cur->right) q[tail++] = cur->right;
+        }
+    }
+}
+```
+
+## 二叉搜索树
+
+BST 的性质：左子树所有值都小于节点，右子树所有值都大于节点，中序遍历得到升序序列。查找、插入、删除平均 O(log n)，最坏 O(n)。删除分三种：无孩子直接删；只有一个孩子用孩子顶替；有两个孩子用中序后继（右子树最小节点）替换值，再递归删掉后继。C 的实现还要负责每个节点的 `free`。
+
+```c title="bst.c"
+#include <stdlib.h>
+
+typedef struct TreeNode {
+    int val;
+    struct TreeNode *left;
+    struct TreeNode *right;
+} TreeNode;
+
+const TreeNode *bst_search(const TreeNode *root, int target) {
+    while (root) {
+        if (target == root->val) return root;
+        root = target < root->val ? root->left : root->right;
+    }
+    return NULL;
+}
+
+TreeNode *bst_insert(TreeNode *root, int val) {
+    TreeNode *n = malloc(sizeof *n);
+    if (!n) return root;
+    n->val = val;
+    n->left = n->right = NULL;
+    if (!root) return n;
+    TreeNode *cur = root, *parent = NULL;
+    while (cur) {
+        parent = cur;
+        if (val < cur->val) cur = cur->left;
+        else if (val > cur->val) cur = cur->right;
+        else { free(n); return root; }
+    }
+    if (val < parent->val) parent->left = n;
+    else parent->right = n;
+    return root;
+}
+
+TreeNode *bst_delete(TreeNode *root, int val) {
+    if (!root) return NULL;
+    if (val < root->val) {
+        root->left = bst_delete(root->left, val);
+    } else if (val > root->val) {
+        root->right = bst_delete(root->right, val);
+    } else {
+        if (!root->left) {
+            TreeNode *right = root->right;
+            free(root);
+            return right;
+        }
+        if (!root->right) {
+            TreeNode *left = root->left;
+            free(root);
+            return left;
+        }
+        TreeNode *succ = root->right;
+        while (succ->left) succ = succ->left;
+        root->val = succ->val;
+        root->right = bst_delete(root->right, succ->val);
+    }
+    return root;
+}
+```
+
+验证 BST 必须带上下界向下传：每个节点都要落在祖先规定的开区间里。C 里用 `long long` 的 `LLONG_MIN` 与 `LLONG_MAX` 作初始边界，调用写 `is_valid_bst(root, LLONG_MIN, LLONG_MAX)`，避免 `int` 极值误判。
+
+```c title="validate_bst.c"
+#include <stdbool.h>
+#include <limits.h>
+
+typedef struct TreeNode {
+    int val;
+    struct TreeNode *left;
+    struct TreeNode *right;
+} TreeNode;
+
+bool is_valid_bst(const TreeNode *t, long long low, long long high) {
+    if (!t) return true;
+    if (t->val <= low || t->val >= high) return false;
+    return is_valid_bst(t->left, low, t->val) &&
+           is_valid_bst(t->right, t->val, high);
+}
+```
+
+::: warn BST 验证要带上下界
+只检查节点比左孩子大、比右孩子小是错的：左子树里更深的节点可能越过祖先的范围。把区间 `(low, high)` 一路传下去才能挡住。
+:::
+
+## 平衡树
+
+普通 BST 在有序数据下会退化成链表，树高 n，操作从 O(log n) 变成 O(n)。AVL 树要求每个节点左右子树高度差不超过 1，失衡时用四种旋转修复。红黑树用颜色约束保证从任一节点到叶子的每条路径黑节点数相同：根和叶子 NIL 是黑，红节点的两个孩子必须黑。两者的查找、插入、删除都是 O(log n)，C 标准库没有树容器。
+
+| 失衡类型 | 情形 | 调整 |
+| --- | --- | --- |
+| LL | 左孩子的左子树过高 | 右旋一次 |
+| RR | 右孩子的右子树过高 | 左旋一次 |
+| LR | 左孩子的右子树过高 | 先左旋再右旋 |
+| RL | 右孩子的左子树过高 | 先右旋再左旋 |
+
+AVL 平衡更严格、查得快，但插入删除的旋转多；红黑树放宽了平衡，增删的旋转少，工程里更常见：C++ 的 `map`、`set`，Java 的 `TreeMap`，Linux 内核的 rbtree 用的都是红黑树。
+
+## 树形 DP
+
+树形 DP 的套路是后序遍历：函数返回子树信息，用左右孩子的结果拼出当前答案。最大深度是 `1 + max(左深, 右深)`；直径是任意两节点间最长路径的边数，在每个节点处用 `左深 + 右深` 更新全局最大值；最大路径和允许从任意节点起止，孩子返回的负数直接剪成 0；打家劫舍 III 返回选与不选两个值，选当前节点时孩子不能选。C 没有 `nonlocal`，用 `int *best` 带回全局最优，调用前初始化为 0 或 `INT_MIN`。
+
+```c title="tree_dp.c"
+typedef struct TreeNode {
+    int val;
+    struct TreeNode *left;
+    struct TreeNode *right;
+} TreeNode;
+
+int max_depth(const TreeNode *t) {
+    if (!t) return 0;
+    int l = max_depth(t->left);
+    int r = max_depth(t->right);
+    return 1 + (l > r ? l : r);
+}
+
+int diameter_dfs(const TreeNode *t, int *best) {
+    if (!t) return 0;
+    int l = diameter_dfs(t->left, best);
+    int r = diameter_dfs(t->right, best);
+    if (l + r > *best) *best = l + r;
+    return 1 + (l > r ? l : r);
+}
+
+int gain(const TreeNode *t, int *best) {
+    if (!t) return 0;
+    int l = gain(t->left, best);
+    int r = gain(t->right, best);
+    if (l < 0) l = 0;
+    if (r < 0) r = 0;
+    if (t->val + l + r > *best) *best = t->val + l + r;
+    return t->val + (l > r ? l : r);
+}
+```
+
+```c title="rob_tree.c"
+typedef struct TreeNode {
+    int val;
+    struct TreeNode *left;
+    struct TreeNode *right;
+} TreeNode;
+
+typedef struct {
+    int take;
+    int skip;
+} Rob;
+
+Rob rob_dfs(const TreeNode *t) {
+    if (!t) return (Rob){0, 0};
+    Rob l = rob_dfs(t->left);
+    Rob r = rob_dfs(t->right);
+    int take = t->val + l.skip + r.skip;
+    int skip = (l.take > l.skip ? l.take : l.skip)
+             + (r.take > r.skip ? r.take : r.skip);
+    return (Rob){take, skip};
+}
+
+int rob(const TreeNode *root) {
+    Rob res = rob_dfs(root);
+    return res.take > res.skip ? res.take : res.skip;
+}
+```
+
+::: key 树形 DP 先想返回值
+后序遍历时，每个节点要向父节点交回什么信息，决定了状态怎么设。把返回值的含义写在函数注释里。
+:::
+
+## 最近公共祖先
+
+找两节点的最近公共祖先用后序递归：在左右子树分别找 p、q。两侧都找到就是分叉点；当前节点本身是 p 或 q 就直接返回；否则把非空的一边往上交。C 里比较节点指针（地址），不是 `val`。时间 O(n)，递归栈 O(h)。
+
+```c title="lca.c"
+#include <stddef.h>
+
+typedef struct TreeNode {
+    int val;
+    struct TreeNode *left;
+    struct TreeNode *right;
+} TreeNode;
+
+const TreeNode *lca(const TreeNode *root, const TreeNode *p,
+                    const TreeNode *q) {
+    if (!root || root == p || root == q) return root;
+    const TreeNode *left = lca(root->left, p, q);
+    const TreeNode *right = lca(root->right, p, q);
+    if (left && right) return root;
+    return left ? left : right;
+}
+```
+
+## 序列化与反序列化
+
+用前序遍历写序列，节点间用逗号分隔，空节点写 `#` 标记，树的形状可以唯一还原。C 里用 `sprintf` 往调用方给的缓冲区写，序列化返回写完的位置，调用方补 `\0`；反序列化用 `strtol` 和游标按前序递归建树，游标地址作参数。两种操作都是 O(n) 时间、O(n) 空间；缓冲区由调用方保证足够大（n 个节点约 `12n+2` 字节）。
+
+```c title="codec.c"
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct TreeNode {
+    int val;
+    struct TreeNode *left;
+    struct TreeNode *right;
+} TreeNode;
+
+char *serialize(const TreeNode *t, char *p) {
+    if (!t) return p + sprintf(p, "#,");
+    p += sprintf(p, "%d,", t->val);
+    p = serialize(t->left, p);
+    return serialize(t->right, p);
+}
+
+TreeNode *deserialize(char **p) {
+    if (**p == '#') {
+        *p += 2;
+        return NULL;
+    }
+    char *end;
+    int v = (int)strtol(*p, &end, 10);
+    *p = end + 1;
+    TreeNode *n = malloc(sizeof *n);
+    if (!n) return NULL;
+    n->val = v;
+    n->left = deserialize(p);
+    n->right = deserialize(p);
+    return n;
+}
+```
+
+## Morris 遍历
+
+Morris 遍历利用空指针做线索，把中序遍历空间降到 O(1)，时间 O(n)。cur 没有左孩子就访问并右移；有左孩子则找到左子树最右的 pre：`pre.right` 为空就指向 cur 并进入左子树；已指向 cur 说明左子树走完，拆掉线索、访问 cur、转向右。线索必须恢复原样。
+
+```c title="morris_inorder.c"
+#include <stddef.h>
+
+typedef struct TreeNode {
+    int val;
+    struct TreeNode *left;
+    struct TreeNode *right;
+} TreeNode;
+
+int morris_inorder(TreeNode *root, int *out) {
+    TreeNode *cur = root;
+    int k = 0;
+    while (cur) {
+        if (!cur->left) {
+            out[k++] = cur->val;
+            cur = cur->right;
+        } else {
+            TreeNode *pre = cur->left;
+            while (pre->right && pre->right != cur) {
+                pre = pre->right;
+            }
+            if (!pre->right) {
+                pre->right = cur;
+                cur = cur->left;
+            } else {
+                pre->right = NULL;
+                out[k++] = cur->val;
+                cur = cur->right;
+            }
+        }
+    }
+    return k;
+}
+```
+
+## 常见坑
+
+- **空树与空指针**：所有递归先写 `if (!t) return`，`tree_free(NULL)` 应安全返回；解引用前判空，每次 `malloc` 都检查返回值。单节点直径是 0，最大路径和是该节点的值。
+- **递归深度**：链状树深达 n，C 栈空间有限，深度上万可能溢出；改成显式栈或减小栈帧。
+- **节点释放**：删除或销毁前先保存孩子指针再 `free`，别在返回父节点后访问已释放的节点。
+- **BST 的重复值**：先约定重复值放哪一侧（如 `<` 进左、`>=` 进右），查找、插入与验证用同一约定。
+- **深度与高度别写反**：深度从根往下数，高度从节点往下数，两个变量别混用。
+
+## 小结
+
+- 满二叉树每层满，完全二叉树只允许最后一层右侧缺节点；深度自上而下，高度自下而上。
+- 完全二叉树用数组存时父 `(i-1)/2`、左 `2i+1`、右 `2i+2`；链式节点用 `malloc` 建、`free` 销毁。
+- 三序遍历只差访问根的位置，递归与显式栈对应，层序用数组队列。
+- BST 的中序是升序，删除有两个孩子的节点用中序后继替换，验证必须传上下界。
+- 平衡树防退化：AVL 用四种旋转，红黑树靠颜色约束，操作都是 O(log n)。
+- 树形 DP 是后序返回信息：最大深度、直径、最大路径和、打家劫舍 III 同理。
+- LCA 用后序递归，序列化用前序加空标记，Morris 遍历用空指针线索做到 O(1) 空间。
+- 常见坑：空指针、递归深度、节点释放、BST 重复值、上下界。
+""""",
+                    Summary: "树的术语与存储、前中后序与层序遍历（递归和迭代）、BST 的性质与增删查、平衡树（AVL / 红黑树）概念、树形 DP、最近公共祖先，以及 C 语言结构体节点与队列辅助数组。",
+                    Index: 10),
+                new(
+                    Id: "v9.algo-c.11",
+                    Title: "堆与优先队列",
+                    BodyMd:
+"""""
+## 完全二叉树与堆序性质
+
+完全二叉树除最后一层外每层都满，最后一层节点靠左。按层序存进数组时中间没有空位，下标从 0 开始：父 `(i-1)/2`、左 `2i+1`、右 `2i+2`；从 1 开始时是 `i/2`、`2i`、`2i+1`。堆序性质指小根堆每个节点都不大于两个孩子（大根堆相反）。堆顶是最值，但数组整体并不有序。
+
+```c title="heap_index.c"
+#define LEFT(i) (2 * (i) + 1)
+#define RIGHT(i) (2 * (i) + 2)
+
+int is_min_heap(const int *heap, int n) {
+    for (int i = 0; i < n; i++) {
+        int l = LEFT(i), r = RIGHT(i);
+        if (l < n && heap[i] > heap[l]) return 0;
+        if (r < n && heap[i] > heap[r]) return 0;
+    }
+    return 1;
+}
+```
+
+::: key 堆序只约束父子
+堆只保证父子之间的大小关系，并不保证整体有序。取最值用堆顶，完整排序要反复弹出或直接排序。
+:::
+
+## 上浮与下沉
+
+插入时把新元素放到数组末尾，与父节点比较，不满足堆序就交换并继续向上，叫上浮 sift-up，最多走 log n 层。弹出堆顶时把最后一个元素搬到堆顶、删掉末尾，再与较小的孩子交换并继续向下，叫下沉 sift-down。取堆顶 O(1)，插入和弹出都是 O(log n)。C 里把数组和长度分别传参，下沉的每一步都要先确认孩子下标小于长度。
+
+```c title="heap_sift.c"
+void sift_up(int *a, int i) {
+    while (i > 0) {
+        int p = (i - 1) / 2;
+        if (a[p] <= a[i]) break;
+        int t = a[p];
+        a[p] = a[i];
+        a[i] = t;
+        i = p;
+    }
+}
+
+void sift_down(int *a, int i, int n) {
+    for (;;) {
+        int small = i, l = 2 * i + 1, r = l + 1;
+        if (l < n && a[l] < a[small]) small = l;
+        if (r < n && a[r] < a[small]) small = r;
+        if (small == i) return;
+        int t = a[i];
+        a[i] = a[small];
+        a[small] = t;
+        i = small;
+    }
+}
+```
+
+## 手写最小堆的接口
+
+C 没有 `heapq` 和标准优先队列。堆封装成结构体：`int *data`、`size`、`cap`；扩容用 `realloc` 先接临时指针，失败返回 `false`；取顶前检查 `size == 0`，用输出参数带回堆顶。初始化写 `MinHeap h = {0};`，用完 `heap_free`。最大堆可把比较方向反过来，也可把数取负存进最小堆。
+
+```c title="heap_ops.c"
+#include <stdbool.h>
+#include <stdlib.h>
+
+typedef struct {
+    int *data;
+    int size, cap;
+} MinHeap;
+
+void heap_free(MinHeap *h) {
+    free(h->data);
+    h->data = NULL;
+    h->size = h->cap = 0;
+}
+
+bool heap_push(MinHeap *h, int x) {
+    if (h->size == h->cap) {
+        int cap = h->cap ? h->cap * 2 : 8;
+        int *p = realloc(h->data, (size_t)cap * sizeof *p);
+        if (!p) return false;
+        h->data = p;
+        h->cap = cap;
+    }
+    int i = h->size++;
+    while (i > 0) {
+        int p = (i - 1) / 2;
+        if (h->data[p] <= x) break;
+        h->data[i] = h->data[p];
+        i = p;
+    }
+    h->data[i] = x;
+    return true;
+}
+
+bool heap_pop(MinHeap *h, int *out) {
+    if (h->size == 0) return false;
+    *out = h->data[0];
+    int x = h->data[--h->size];
+    int i = 0;
+    while (2 * i + 1 < h->size) {
+        int c = 2 * i + 1;
+        if (c + 1 < h->size && h->data[c + 1] < h->data[c]) c++;
+        if (h->data[c] >= x) break;
+        h->data[i] = h->data[c];
+        i = c;
+    }
+    if (h->size > 0) h->data[i] = x;
+    return true;
+}
+```
+
+C 没有元组比较，把优先级和序号放进结构体，自己写 `before` 比较函数；优先级相同用自增序号 tie-break，保证先进先出。下面用最小堆实现任务队列，数字越小越优先。
+
+```c title="heap_task.c"
+typedef struct {
+    int priority;
+    long seq;
+    const char *name;
+} Task;
+
+typedef struct {
+    Task heap[32];
+    int size;
+} TaskPQ;
+
+static int before(Task a, Task b) {
+    if (a.priority != b.priority)
+        return a.priority < b.priority;
+    return a.seq < b.seq;
+}
+
+void pq_push(TaskPQ *pq, Task t) {
+    int i = pq->size++;
+    while (i > 0) {
+        int p = (i - 1) / 2;
+        if (!before(t, pq->heap[p])) break;
+        pq->heap[i] = pq->heap[p];
+        i = p;
+    }
+    pq->heap[i] = t;
+}
+
+Task pq_pop(TaskPQ *pq) {
+    Task top = pq->heap[0];
+    Task last = pq->heap[--pq->size];
+    int i = 0;
+    while (2 * i + 1 < pq->size) {
+        int c = 2 * i + 1;
+        if (c + 1 < pq->size && before(pq->heap[c + 1], pq->heap[c]))
+            c++;
+        if (!before(pq->heap[c], last)) break;
+        pq->heap[i] = pq->heap[c];
+        i = c;
+    }
+    if (pq->size > 0) pq->heap[i] = last;
+    return top;
+}
+```
+
+## 线性建堆为什么是 O(n)
+
+线性建堆把数组看作完全二叉树，从最后一个非叶节点往前做 sift-down。总代价是 O(n)：一半节点是叶子不做事；四分之一最多下沉一层；八分之一最多两层；`n/2*0 + n/4*1 + n/8*2 + ...` 收敛到 2n。
+
+```c title="heap_build.c"
+static void sift_down(int *a, int i, int n) {
+    for (;;) {
+        int small = i, l = 2 * i + 1, r = l + 1;
+        if (l < n && a[l] < a[small]) small = l;
+        if (r < n && a[r] < a[small]) small = r;
+        if (small == i) return;
+        int t = a[i];
+        a[i] = a[small];
+        a[small] = t;
+        i = small;
+    }
+}
+
+void build_heap(int *a, int n) {
+    for (int i = n / 2 - 1; i >= 0; i--)
+        sift_down(a, i, n);
+}
+```
+
+逐个 `heap_push` 是 O(n log n)；原数组 `build_heap` 才是 O(n)。两者都是合法堆，常数不同。
+
+## 堆排序
+
+堆排序：先线性建大根堆；重复 n-1 次，把堆顶（最大值）与当前末尾交换，堆大小减一，再对新堆顶 sift-down。它原地、O(1) 额外空间、O(n log n)（建堆 O(n) 加 n 次 O(log n)），不稳定：交换会打乱相等元素顺序。
+
+```c title="heap_sort.c"
+static void sift_down_max(int *a, int i, int n) {
+    for (;;) {
+        int big = i, l = 2 * i + 1, r = l + 1;
+        if (l < n && a[l] > a[big]) big = l;
+        if (r < n && a[r] > a[big]) big = r;
+        if (big == i) return;
+        int t = a[i];
+        a[i] = a[big];
+        a[big] = t;
+        i = big;
+    }
+}
+
+void heap_sort(int *a, int n) {
+    for (int i = n / 2 - 1; i >= 0; i--)
+        sift_down_max(a, i, n);
+    for (int end = n - 1; end > 0; end--) {
+        int t = a[0];
+        a[0] = a[end];
+        a[end] = t;
+        sift_down_max(a, 0, end);
+    }
+}
+```
+
+## TopK：最小堆与快速选择
+
+求前 k 大用大小 k 的小根堆：堆没满直接入，满了与堆顶比较，大于堆顶才替换。时间 O(n log k)、空间 O(k)，适合数据流。排序后取前 k 是 O(n log n)、额外空间 O(n)；快速选择随机选枢轴划分，只进入答案一侧，平均 O(n)、最坏 O(n²)、空间 O(1)，但会改数组、不能用于流。
+
+```c title="topk_heap.c"
+#include <stdlib.h>
+
+static void sift_down(int *a, int i, int n) {
+    for (;;) {
+        int small = i, l = 2 * i + 1, r = l + 1;
+        if (l < n && a[l] < a[small]) small = l;
+        if (r < n && a[r] < a[small]) small = r;
+        if (small == i) return;
+        int t = a[i];
+        a[i] = a[small];
+        a[small] = t;
+        i = small;
+    }
+}
+
+int top_k_largest(const int *nums, int n, int k, int *out) {
+    if (k <= 0 || k > n) return 0;
+    int *h = malloc((size_t)k * sizeof *h);
+    if (!h) return 0;
+    for (int i = 0; i < k; i++) h[i] = nums[i];
+    for (int i = k / 2 - 1; i >= 0; i--)
+        sift_down(h, i, k);
+    for (int i = k; i < n; i++) {
+        if (nums[i] > h[0]) {
+            h[0] = nums[i];
+            sift_down(h, 0, k);
+        }
+    }
+    for (int i = 0; i < k; i++) out[i] = h[i];
+    free(h);
+    return k;
+}
+```
+
+`out` 中是前 k 大元素，未排序；要降序可再调用 `qsort`。
+
+```c title="quickselect.c"
+#include <stdlib.h>
+
+static void swap(int *a, int *b) {
+    int t = *a;
+    *a = *b;
+    *b = t;
+}
+
+int quickselect(int *a, int n, int k) {
+    if (k < 1 || k > n) return -1;
+    int target = k - 1, left = 0, right = n - 1;
+    while (left <= right) {
+        int p = left + rand() % (right - left + 1);
+        swap(&a[p], &a[right]);
+        int pivot = a[right], store = left;
+        for (int i = left; i < right; i++) {
+            if (a[i] < pivot) {
+                swap(&a[i], &a[store]);
+                store++;
+            }
+        }
+        swap(&a[store], &a[right]);
+        if (store == target) return a[store];
+        if (store < target) left = store + 1;
+        else right = store - 1;
+    }
+    return -1;
+}
+```
+
+::: tip 堆和快速选择怎么选
+数据一个个来、随时要回答就用堆；数组都在手里、只求最终答案，快速选择更快。要稳定或担心最坏情况，回到排序。
+:::
+
+## 多路归并
+
+合并 K 个有序序列用堆做多路归并：堆里放每路当前元素，弹出全局最小后压入该路下一项。时间 O(N log K)（N 为总元素数）、空间 O(K)。堆元素用结构体 `{val, list}`；链表版把 `lists[i]` 当当前节点，弹出后沿 `next` 前进，不新建节点。
+
+```c title="merge_k.c"
+#include <stdlib.h>
+
+typedef struct ListNode {
+    int val;
+    struct ListNode *next;
+} ListNode;
+
+typedef struct {
+    int val;
+    int list;
+} Item;
+
+static int less(Item a, Item b) {
+    return a.val < b.val;
+}
+
+static void push(Item *h, int *n, Item it) {
+    int i = (*n)++;
+    while (i > 0) {
+        int p = (i - 1) / 2;
+        if (!less(it, h[p])) break;
+        h[i] = h[p];
+        i = p;
+    }
+    h[i] = it;
+}
+
+static Item pop(Item *h, int *n) {
+    Item top = h[0];
+    Item last = h[--(*n)];
+    int i = 0;
+    while (2 * i + 1 < *n) {
+        int c = 2 * i + 1;
+        if (c + 1 < *n && less(h[c + 1], h[c])) c++;
+        if (!less(h[c], last)) break;
+        h[i] = h[c];
+        i = c;
+    }
+    if (*n > 0) h[i] = last;
+    return top;
+}
+
+int merge_k_arrays(const int **arrs, const int *lens, int k, int *out) {
+    Item *h = malloc((size_t)k * sizeof *h);
+    int *pos = calloc((size_t)k, sizeof *pos);
+    if (!h || !pos) {
+        free(h);
+        free(pos);
+        return 0;
+    }
+    int hn = 0, w = 0;
+    for (int i = 0; i < k; i++)
+        if (lens[i] > 0) push(h, &hn, (Item){arrs[i][0], i});
+    while (hn > 0) {
+        Item it = pop(h, &hn);
+        out[w++] = it.val;
+        int next = ++pos[it.list];
+        if (next < lens[it.list])
+            push(h, &hn, (Item){arrs[it.list][next], it.list});
+    }
+    free(h);
+    free(pos);
+    return w;
+}
+
+ListNode *merge_k_lists(ListNode **lists, int k) {
+    Item *h = malloc((size_t)k * sizeof *h);
+    if (!h) return NULL;
+    int hn = 0;
+    for (int i = 0; i < k; i++)
+        if (lists[i]) push(h, &hn, (Item){lists[i]->val, i});
+    ListNode dummy = {0, NULL};
+    ListNode *tail = &dummy;
+    while (hn > 0) {
+        Item it = pop(h, &hn);
+        ListNode *node = lists[it.list];
+        tail->next = node;
+        tail = node;
+        lists[it.list] = node->next;
+        if (lists[it.list])
+            push(h, &hn, (Item){lists[it.list]->val, it.list});
+    }
+    free(h);
+    return dummy.next;
+}
+```
+
+## 双堆：数据流的中位数
+
+数据流中位数用两个堆：`low` 存负数当最大堆放较小一半，`high` 是最小堆放较大一半。保持 `low` 最大值不大于 `high` 最小值，且 `low.size` 等于 `high.size` 或多 1。新数先入 `low`，把 `low` 顶弹出压入 `high`，再按大小差搬回。插入 O(log n)，读中位数 O(1)。堆初始化全零，结束 `free` 数组。
+
+```c title="median_finder.c"
+#include <stdbool.h>
+#include <stdlib.h>
+
+typedef struct {
+    int *a;
+    int size, cap;
+} Heap;
+
+static bool push(Heap *h, int x) {
+    if (h->size == h->cap) {
+        int cap = h->cap ? h->cap * 2 : 8;
+        int *p = realloc(h->a, (size_t)cap * sizeof *p);
+        if (!p) return false;
+        h->a = p;
+        h->cap = cap;
+    }
+    int i = h->size++;
+    while (i > 0) {
+        int p = (i - 1) / 2;
+        if (h->a[p] <= x) break;
+        h->a[i] = h->a[p];
+        i = p;
+    }
+    h->a[i] = x;
+    return true;
+}
+
+static bool pop(Heap *h, int *out) {
+    if (h->size == 0) return false;
+    *out = h->a[0];
+    int x = h->a[--h->size];
+    int i = 0;
+    while (2 * i + 1 < h->size) {
+        int c = 2 * i + 1;
+        if (c + 1 < h->size && h->a[c + 1] < h->a[c]) c++;
+        if (h->a[c] >= x) break;
+        h->a[i] = h->a[c];
+        i = c;
+    }
+    if (h->size > 0) h->a[i] = x;
+    return true;
+}
+
+typedef struct {
+    Heap low;      /* 存负数的最大堆 */
+    Heap high;     /* 最小堆 */
+} MedianFinder;
+
+void mf_add(MedianFinder *mf, int x) {
+    if (mf->low.size == 0 || x <= -mf->low.a[0])
+        push(&mf->low, -x);
+    else
+        push(&mf->high, x);
+    if (mf->low.size > mf->high.size + 1) {
+        int v;
+        pop(&mf->low, &v);
+        push(&mf->high, -v);
+    } else if (mf->high.size > mf->low.size) {
+        int v;
+        pop(&mf->high, &v);
+        push(&mf->low, -v);
+    }
+}
+
+double mf_median(const MedianFinder *mf) {
+    if (mf->low.size > mf->high.size) return -mf->low.a[0];
+    return (-(double)mf->low.a[0] + mf->high.a[0]) / 2.0;
+}
+```
+
+## 优先队列在哪里出现
+
+优先队列是许多算法的公共零件：Dijkstra 每次取距离最小的未确定节点（第 13 章）；任务调度按优先级取任务（第 16 章）；Huffman 编码每次合并频次最小的两个节点（第 16 章）。共同点是「动态集合里反复取最值」。
+
+## 常见坑
+
+- **数组越界**：`sift_down` 里先判 `l < n` 再访问 `a[l]`，右孩子用 `r < n` 单独判。
+- **堆空时取顶**：`heap_pop` 开头检查 `size == 0` 并返回 `false`。
+- **下标公式混用**：0 开始的父 `(i-1)/2`、左 `2i+1`、右 `2i+2`；1 开始是 `i/2`、`2i`、`2i+1`，不能混。
+- **建堆写成逐个 push**：逐个插入 O(n log n)，原数组建堆 O(n)。
+- **结构体比较**：C 没有元组，要自己写 `before`；优先级相同加自增序号 tie-break。
+- **惰性删除**：堆不能改内部元素的键。Dijkstra 直接压入新值，弹出时用 `if (d > dist[u]) continue;` 跳过过期项。
+- **最大堆取负**：用最小堆存负数时，比较和输出都要还原符号；`INT_MIN` 取负会溢出，改用 `long long`。
+
+## 小结
+
+- 完全二叉树用数组存，父 `(i-1)/2`，左 `2i+1`，右 `2i+2`；堆序只约束父子，堆顶是最值。
+- sift-up 用于插入，sift-down 用于弹出；手写最小堆要管理 `data` 的分配、扩容与释放，并检查容量与空堆。
+- 线性建堆从最后一个非叶节点倒着 sift-down，总代价 O(n)。
+- 堆排序原地、不稳定、O(n log n)；TopK 用大小 k 的最小堆，或平均 O(n) 的快速选择。
+- 多路归并用 `{值, 路号}` 的堆，O(N log K)；数据流中位数用一大一小两个堆。
+- 优先队列是 Dijkstra、任务调度、Huffman 的公共零件。
+- 常见坑：孩子下标越界、空堆取顶、下标公式混用、tie-break、惰性删除。
+""""",
+                    Summary: "完全二叉树与堆序、上浮与下沉、线性建堆、堆排序、TopK 与第 k 大、多路归并与合并 K 个链表、双堆求中位数，以及 C 语言手写最小堆和堆的边界。",
+                    Index: 11),
+                new(
+                    Id: "v9.algo-c.12",
+                    Title: "图论基础与遍历",
+                    BodyMd:
+"""""
+## 图的术语
+
+图由顶点集合 V 和边集合 E 组成。边有方向叫有向图，没有方向叫无向图。度是顶点连接的边数，有向图分入度和出度。路径是相邻顶点有边相连的顶点序列，起终点相同的路径叫环，无向图中互相可达的极大顶点集合叫连通分量。边数接近 V² 的是稠密图，远小于 V² 的是稀疏图。
+
+无向图中所有顶点的度数之和等于 2E（每条边贡献两个度），有向图中所有出度之和等于所有入度之和。没有边的孤立点也是一个连通分量。
+
+## 三种表示
+
+邻接矩阵用 n×n 的 0/1 矩阵存边，查边 O(1)，空间与遍历都是 O(n²)，适合稠密图；C 里用二维数组或 `malloc(n*n*sizeof(int))`。邻接表给每个顶点挂一个邻居链表，空间与遍历 O(n+m)，但不能 O(1) 查边。链式前向星用 head、to、nxt 三个数组，空间 O(n+m)、常数小。
+
+| 表示 | 空间 | 查边 | 遍历所有边 | 适用 |
+| --- | --- | --- | --- | --- |
+| 邻接矩阵 | O(n²) | O(1) | O(n²) | 稠密图 |
+| 邻接表 | O(n+m) | O(deg) | O(n+m) | 稀疏图 |
+| 链式前向星 | O(n+m) | O(deg) | O(n+m) | C 常用 |
+
+邻接表的边节点由 `malloc` 分配，释放时先存 `next` 再 `free`；头插法让遍历顺序与输入相反。
+
+```c title="graph_adjlist.c"
+#include <stdbool.h>
+#include <stdlib.h>
+
+typedef struct AdjNode {
+    int to;
+    struct AdjNode *next;
+} AdjNode;
+
+typedef struct {
+    AdjNode **head;
+    int n;
+} Graph;
+
+bool graph_init(Graph *g, int n) {
+    g->head = calloc((size_t)n, sizeof *g->head);
+    g->n = g->head ? n : 0;
+    return g->head != NULL;
+}
+
+bool graph_add(Graph *g, int u, int v) {
+    AdjNode *node = malloc(sizeof *node);
+    if (!node) return false;
+    node->to = v;
+    node->next = g->head[u];
+    g->head[u] = node;
+    return true;
+}
+
+void graph_free(Graph *g) {
+    for (int i = 0; i < g->n; i++) {
+        AdjNode *cur = g->head[i];
+        while (cur) {
+            AdjNode *next = cur->next;
+            free(cur);
+            cur = next;
+        }
+    }
+    free(g->head);
+    g->head = NULL;
+    g->n = 0;
+}
+```
+
+链式前向星不为每条边单独 `malloc`：三个数组一次分配。`head[u]` 存首条出边下标，-1 表示没有；`to[edge]` 是终点，`nxt[edge]` 是下一条同起点的边。数组由调用方分配：head 长 n，to 与 nxt 长按边数上限（无向图 2m）。
+
+```c title="graph_star.c"
+void star_init(int *head, int n) {
+    for (int i = 0; i < n; i++) head[i] = -1;
+}
+
+void star_add(int *head, int *to, int *nxt, int *edge, int u, int v) {
+    to[*edge] = v;
+    nxt[*edge] = head[u];
+    head[u] = (*edge)++;
+}
+```
+
+::: note 前向星的 head 哨兵
+`head[u] == -1` 表示没有出边，遍历写成 `for (int e = head[u]; e != -1; e = nxt[e])`。不要把 0 当空，0 是第一条边的合法下标。
+:::
+
+## 广度优先搜索
+
+BFS 用队列：起点入队并标记，每次弹出队头，把它的未访问邻点入队。先访问的节点经过边数最少，所以无权图里 BFS 给出最短步数。C 里队列用 `malloc` 的数组和 head、tail 两个下标；按层处理就记下每轮 `tail - head`。时间 O(V+E)，空间 O(V)。函数返回访问到的顶点数。
+
+```c title="bfs_distance.c"
+#include <stdlib.h>
+
+int bfs(const int *head, const int *to, const int *nxt, int n,
+        int s, int *dist) {
+    int *q = malloc((size_t)n * sizeof *q);
+    if (!q) return -1;
+    for (int i = 0; i < n; i++) dist[i] = -1;
+    int h = 0, t = 0;
+    dist[s] = 0;
+    q[t++] = s;
+    while (h < t) {
+        int u = q[h++];
+        for (int e = head[u]; e != -1; e = nxt[e]) {
+            int v = to[e];
+            if (dist[v] == -1) {
+                dist[v] = dist[u] + 1;
+                q[t++] = v;
+            }
+        }
+    }
+    free(q);
+    return t;
+}
+```
+
+## 多源 BFS：腐烂的橘子
+
+多源 BFS 把所有源点同时放进队列当第 0 层，一起向外扩散，每扩一层代表一分钟；不能对每个源点单独 BFS。腐烂的橘子：值为 2 的格子全入队，每轮把四个方向相邻的 1 变成 2，最后还有新鲜橘子返回 -1，否则返回轮数。二维网格展平成一维数组，队列存格子下标。
+
+```c title="oranges_rot.c"
+#include <stdlib.h>
+
+int oranges_rotting(int *grid, int rows, int cols) {
+    int total = rows * cols;
+    int *q = malloc((size_t)total * sizeof *q);
+    if (!q) return -1;
+    static const int dr[4] = {1, -1, 0, 0};
+    static const int dc[4] = {0, 0, 1, -1};
+    int h = 0, t = 0, fresh = 0, minutes = 0;
+    for (int i = 0; i < total; i++) {
+        if (grid[i] == 2) q[t++] = i;
+        else if (grid[i] == 1) fresh++;
+    }
+    while (h < t && fresh > 0) {
+        int level = t - h;
+        minutes++;
+        for (int k = 0; k < level; k++) {
+            int idx = q[h++];
+            int r = idx / cols, c = idx % cols;
+            for (int d = 0; d < 4; d++) {
+                int nr = r + dr[d], nc = c + dc[d];
+                if (nr < 0 || nr >= rows || nc < 0 || nc >= cols)
+                    continue;
+                int next = nr * cols + nc;
+                if (grid[next] == 1) {
+                    grid[next] = 2;
+                    fresh--;
+                    q[t++] = next;
+                }
+            }
+        }
+    }
+    free(q);
+    return fresh == 0 ? minutes : -1;
+}
+```
+
+## 深度优先搜索
+
+DFS 递归版：访问 u 后对未访问邻点递归；迭代版用显式栈，入栈时就标记，否则同一点会被多个邻点重复压栈。DFS 可求连通分量、环检测、拓扑排序，一次遍历 O(V+E) 时间、O(V) 空间。前向星的遍历都写成 `for (int e = head[u]; e != -1; e = nxt[e])`。
+
+```c title="dfs_components.c"
+#include <stdlib.h>
+
+static void dfs(int u, const int *head, const int *to, const int *nxt,
+                int *visited) {
+    visited[u] = 1;
+    for (int e = head[u]; e != -1; e = nxt[e]) {
+        int v = to[e];
+        if (!visited[v]) dfs(v, head, to, nxt, visited);
+    }
+}
+
+int count_components(int n, const int *head, const int *to,
+                     const int *nxt) {
+    int *visited = calloc((size_t)n, sizeof *visited);
+    if (!visited) return -1;
+    int count = 0;
+    for (int s = 0; s < n; s++) {
+        if (!visited[s]) {
+            count++;
+            dfs(s, head, to, nxt, visited);
+        }
+    }
+    free(visited);
+    return count;
+}
+```
+
+```c title="dfs_iterative.c"
+#include <stdlib.h>
+
+int dfs_iter(int n, const int *head, const int *to, const int *nxt,
+             int start, int *order) {
+    int *seen = calloc((size_t)n, sizeof *seen);
+    int *stack = malloc((size_t)n * sizeof *stack);
+    if (!seen || !stack) {
+        free(seen);
+        free(stack);
+        return 0;
+    }
+    int top = 0, k = 0;
+    seen[start] = 1;
+    stack[top++] = start;
+    while (top > 0) {
+        int u = stack[--top];
+        order[k++] = u;
+        for (int e = head[u]; e != -1; e = nxt[e]) {
+            int v = to[e];
+            if (!seen[v]) {
+                seen[v] = 1;
+                stack[top++] = v;
+            }
+        }
+    }
+    free(seen);
+    free(stack);
+    return k;
+}
+```
+
+::: tip BFS 与 DFS 只差取谁
+两者都遍历图一遍，O(V+E)。BFS 用队列按层走，适合无权图最短路；DFS 用栈或递归往深走，适合连通性、拓扑顺序和回溯。换容器就换了遍历顺序。
+:::
+
+## 网格搜索与原地标记
+
+网格图把每个格子当顶点，只与上下左右相邻。方向数组 `dr[4] = {1, -1, 0, 0}`、`dc[4] = {0, 0, 1, -1}`，走一步检查 `0 <= nr < rows` 与 `0 <= nc < cols`。访问过的格子改成 0 或 `#`，用输入本身当 visited。岛屿数量就是每遇到一个 `1`，计数并 DFS 把整块沉成 `0`。
+
+::: warn 原地标记要赶在递归前
+在 sink 开头就把 grid[r][c] 改成 0，再去递归邻居。若先递归再标记，两个相邻格子会互相反复进入，栈溢出。
+:::
+
+```c title="num_islands.c"
+static const int dr[4] = {1, -1, 0, 0};
+static const int dc[4] = {0, 0, 1, -1};
+
+static void sink(char **grid, int rows, int cols, int r, int c) {
+    if (r < 0 || r >= rows || c < 0 || c >= cols || grid[r][c] != '1')
+        return;
+    grid[r][c] = '0';
+    for (int d = 0; d < 4; d++)
+        sink(grid, rows, cols, r + dr[d], c + dc[d]);
+}
+
+int num_islands(char **grid, int rows, int cols) {
+    int count = 0;
+    for (int r = 0; r < rows; r++)
+        for (int c = 0; c < cols; c++)
+            if (grid[r][c] == '1') {
+                count++;
+                sink(grid, rows, cols, r, c);
+            }
+    return count;
+}
+```
+
+被围绕的区域：先把四条边上的 `O` 做 flood 标成 `#`；再扫全盘，剩下的 `O` 改成 `X`，`#` 还原成 `O`。
+
+```c title="surrounded_regions.c"
+static void flood(char **b, int rows, int cols, int r, int c) {
+    if (r < 0 || r >= rows || c < 0 || c >= cols || b[r][c] != 'O')
+        return;
+    b[r][c] = '#';
+    flood(b, rows, cols, r + 1, c);
+    flood(b, rows, cols, r - 1, c);
+    flood(b, rows, cols, r, c + 1);
+    flood(b, rows, cols, r, c - 1);
+}
+
+void solve(char **board, int rows, int cols) {
+    for (int r = 0; r < rows; r++) {
+        flood(board, rows, cols, r, 0);
+        flood(board, rows, cols, r, cols - 1);
+    }
+    for (int c = 0; c < cols; c++) {
+        flood(board, rows, cols, 0, c);
+        flood(board, rows, cols, rows - 1, c);
+    }
+    for (int r = 0; r < rows; r++)
+        for (int c = 0; c < cols; c++) {
+            if (board[r][c] == 'O') board[r][c] = 'X';
+            else if (board[r][c] == '#') board[r][c] = 'O';
+        }
+}
+```
+
+## 拓扑排序：Kahn
+
+拓扑排序把有向无环图的顶点排成一列，使每条边的起点都在终点之前。Kahn 算法：统计入度，入度 0 的点进队列；出队一个点就把它指向的后继入度减 1，减到 0 入队。出队个数等于顶点数则成功，否则有环。时间 O(V+E)，空间 O(V)。`order` 中的有效元素个数就是返回值。
+
+```c title="topo_kahn.c"
+#include <stdlib.h>
+
+int topo_kahn(int n, int m, const int *head, const int *to,
+              const int *nxt, int *order) {
+    int *indeg = calloc((size_t)n, sizeof *indeg);
+    int *q = malloc((size_t)n * sizeof *q);
+    if (!indeg || !q) {
+        free(indeg);
+        free(q);
+        return -1;
+    }
+    for (int e = 0; e < m; e++) indeg[to[e]]++;
+    int h = 0, t = 0, k = 0;
+    for (int i = 0; i < n; i++)
+        if (indeg[i] == 0) q[t++] = i;
+    while (h < t) {
+        int u = q[h++];
+        order[k++] = u;
+        for (int e = head[u]; e != -1; e = nxt[e]) {
+            int v = to[e];
+            if (--indeg[v] == 0) q[t++] = v;
+        }
+    }
+    free(indeg);
+    free(q);
+    return k;
+}
+```
+
+## 拓扑排序：DFS 后序
+
+另一种做法用 DFS：状态 0 未访问、1 在栈上、2 已完成。遇到状态 1 的邻点说明有环，返回失败；节点完成时加入结果，最后整体反转得到拓扑序。时间 O(V+E)，空间 O(V)。下面用 `unsigned char` 存状态；返回 0 表示有环，-1 表示分配失败，否则返回顶点数。图很深时递归会爆栈，优先选 Kahn。
+
+```c title="topo_dfs.c"
+#include <stdlib.h>
+
+static int visit(int u, const int *head, const int *to, const int *nxt,
+                 unsigned char *state, int *order, int *k) {
+    state[u] = 1;
+    for (int e = head[u]; e != -1; e = nxt[e]) {
+        int v = to[e];
+        if (state[v] == 1) return 0;
+        if (state[v] == 0 &&
+            !visit(v, head, to, nxt, state, order, k))
+            return 0;
+    }
+    state[u] = 2;
+    order[(*k)++] = u;
+    return 1;
+}
+
+int topo_dfs(int n, const int *head, const int *to, const int *nxt,
+             int *order) {
+    unsigned char *state = calloc((size_t)n, 1);
+    if (!state) return -1;
+    int k = 0;
+    int ok = 1;
+    for (int s = 0; s < n && ok; s++)
+        if (state[s] == 0)
+            ok = visit(s, head, to, nxt, state, order, &k);
+    free(state);
+    if (!ok) return 0;
+    for (int i = 0, j = k - 1; i < j; i++, j--) {
+        int tmp = order[i];
+        order[i] = order[j];
+        order[j] = tmp;
+    }
+    return k;
+}
+```
+
+## 有向图环检测
+
+有向图有环等价于拓扑排序失败。Kahn 的判据是出队顶点数小于 n：剩下入度不为 0 的点在环上或环的后继。DFS 的判据是遇到状态 1 的邻点（回边）。两种方法都要遍历全部顶点。
+
+## 二分图判定
+
+二分图是顶点能分成两组、每条边都跨组的图。染色法：对每个未染色点染 0，用 BFS 或 DFS 让邻居染相反颜色（`color[v] = color[u] ^ 1`）；碰到同色邻点就失败。必须对所有点循环，每个连通分量都要染到。时间 O(V+E)。
+
+```c title="bipartite.c"
+#include <stdbool.h>
+#include <stdlib.h>
+
+bool is_bipartite(int n, const int *head, const int *to,
+                  const int *nxt) {
+    int *color = malloc((size_t)n * sizeof *color);
+    int *q = malloc((size_t)n * sizeof *q);
+    if (!color || !q) {
+        free(color);
+        free(q);
+        return false;
+    }
+    for (int i = 0; i < n; i++) color[i] = -1;
+    for (int s = 0; s < n; s++) {
+        if (color[s] != -1) continue;
+        color[s] = 0;
+        int h = 0, t = 0;
+        q[t++] = s;
+        while (h < t) {
+            int u = q[h++];
+            for (int e = head[u]; e != -1; e = nxt[e]) {
+                int v = to[e];
+                if (color[v] == -1) {
+                    color[v] = color[u] ^ 1;
+                    q[t++] = v;
+                } else if (color[v] == color[u]) {
+                    free(color);
+                    free(q);
+                    return false;
+                }
+            }
+        }
+    }
+    free(color);
+    free(q);
+    return true;
+}
+```
+
+## 并查集预告
+
+并查集（Union-Find）维护动态连通关系：`find(x)` 返回集合代表，`union(a, b)` 合并两个集合。路径压缩加按秩合并后，均摊复杂度接近 O(1)。它适合「一边加边、一边问是否连通」的在线问题，比反复 BFS 快。第 14 章展开它和最小生成树；C 里用 `parent`、`rank` 两个数组即可实现。
+
+## 常见坑
+
+- **重复访问**：visited 要在入队、入栈时就标记，而不是出队时才标；否则同一节点会重复入队。
+- **递归深度**：链状图深达 V，C 栈空间有限，深度上万可能溢出；改显式栈，或优先用 Kahn。
+- **孤立点**：连通分量、二分图判定、拓扑排序都要循环全部顶点，不能只从一个起点出发。
+- **下标体系**：题目常输入 1 到 n 的编号，数组按 0 到 n-1，转换时别漏减一，也别两套混用。
+- **边的方向**：课程表的 `[a, b]` 表示先 b 后 a，建图写成 `b -> a`，写反会找不到起点。
+- **带权最短路**：BFS 只适用于无权图，带权要用 Dijkstra（第 13 章）。
+- **邻接表释放**：释放时先保存 `next` 再 `free(cur)`；前向星的数组也要一起释放。
+
+## 小结
+
+- 图分有向与无向，度分入度出度，还有路径、环、连通分量、稠密与稀疏的概念。
+- 三表示：邻接矩阵 O(n²) 空间查边 O(1)，邻接表 O(n+m)，链式前向星是 head/to/nxt 数组。
+- BFS 用队列按层走，无权图上第一次访问的距离就是最短步数；多源 BFS 所有源点同时入队。
+- DFS 用递归或显式栈，能求连通分量；网格搜索用四方向、边界检查、原地标记当 visited。
+- 拓扑排序用 Kahn（入度表 + 队列）或 DFS 后序，出队数少于顶点数说明有环。
+- 二分图用染色法，每个连通分量都要染；并查集留在第 14 章。
+- C 语言坑：邻接表逐个 free、前向星 head 用 -1 当空、显式栈与队列要检查 malloc。
+""""",
+                    Summary: "图的表示（邻接矩阵 / 邻接表 / 链式前向星）、BFS 与 DFS、连通分量、拓扑排序（Kahn 与 DFS）、二分图染色、网格搜索、有向图环检测，以及 C 语言手写邻接表。",
+                    Index: 12),
+                new(
+                    Id: "v9.algo-c.13",
+                    Title: "最短路径",
+                    BodyMd:
+"""""
+## 最短路径
+
+动手前先分清三件事：起点有几个、边权有没有负数、图里有没有负环；再定存储：稀疏图用链式前向星，多源稠密图用邻接矩阵。
+
+| 场景 | 边权 | 算法 | 复杂度 |
+| --- | --- | --- | --- |
+| 单源最短路 | 非负 | Dijkstra + 小顶堆 | `O((V+E) log V)` |
+| 单源最短路 | 含负权、无负环 | Bellman-Ford | `O(VE)` |
+| 单源最短路 | 只有 0 和 1 | 0-1 BFS | `O(V+E)` |
+| 多源最短路 | 任意（无负环） | Floyd-Warshall | `O(n^3)` |
+| 判负环 | 含负权 | Bellman-Ford 第 V 轮 | `O(VE)` |
+
+## 邻接表：链式前向星
+
+`head[u]` 存 u 的第一条边，`next` 串起同一出点的边；加边 O(1)，无向边加两次。边权用 `long long`，`INF` 取 `LLONG_MAX / 4`，相加也不溢出。
+
+```c title="graph_adj.c"
+#include <stddef.h>
+#include <stdlib.h>
+
+typedef struct { int to, next; long long w; } Edge;
+typedef struct { Edge *e; int *head; int n, cap, cnt; } Graph;
+
+int graph_init(Graph *g, int n, int cap)
+{
+    g->e = malloc((size_t)cap * sizeof *g->e);
+    g->head = malloc((size_t)n * sizeof *g->head);
+    if (!g->e || !g->head) { free(g->e); free(g->head); return 0; }
+    g->n = n; g->cap = cap; g->cnt = 0;
+    for (int i = 0; i < n; i++) g->head[i] = -1;
+    return 1;
+}
+int add_edge(Graph *g, int u, int v, long long w)
+{
+    if (g->cnt == g->cap) return 0;
+    int id = g->cnt++;
+    g->e[id] = (Edge){v, g->head[u], w};
+    g->head[u] = id;
+    return 1;
+}
+void graph_free(Graph *g)
+{
+    free(g->e); free(g->head);
+    g->e = NULL; g->head = NULL;
+}
+```
+
+## Dijkstra：贪心为什么正确
+
+每轮从未确定的点里取 `dist` 最小者，认定它已最短。堆优化用结构体数组做小顶堆，复杂度 `O((V+E) log V)`；弹出旧记录（`d > dist[u]`）要跳过。只求单终点时终点首次有效弹出即可返回，求全部距离或条数时不能提前结束。
+
+```c title="dijkstra_heap.c"
+#include <limits.h>
+#include <stdlib.h>
+
+#define INF (LLONG_MAX / 4)
+typedef struct { int to, next; long long w; } Edge;
+typedef struct { long long d; int v; } Item;
+
+static void push(Item *hp, int *hn, long long d, int v)
+{
+    int i = (*hn)++;
+    while (i > 0) {
+        int p = (i - 1) / 2;
+        if (hp[p].d <= d) break;
+        hp[i] = hp[p];
+        i = p;
+    }
+    hp[i] = (Item){d, v};
+}
+static int pop(Item *hp, int *hn, Item *out)
+{
+    if (*hn == 0) return 0;
+    *out = hp[0];
+    Item last = hp[--(*hn)];
+    int i = 0;
+    while (2 * i + 1 < *hn) {
+        int c = 2 * i + 1;
+        if (c + 1 < *hn && hp[c + 1].d < hp[c].d) c++;
+        if (hp[c].d >= last.d) break;
+        hp[i] = hp[c];
+        i = c;
+    }
+    if (*hn > 0) hp[i] = last;
+    return 1;
+}
+/* head/es 为链式前向星，m 为边数；返回 0 表示内存分配失败 */
+int dijkstra(int n, const int *head, const Edge *es, int m, int s,
+             long long *dist)
+{
+    Item *hp = malloc((size_t)(m + 1) * sizeof *hp);
+    if (!hp) return 0;
+    int hn = 0;
+    for (int i = 0; i < n; i++) dist[i] = INF;
+    dist[s] = 0;
+    push(hp, &hn, 0, s);
+    Item it;
+    while (pop(hp, &hn, &it)) {
+        if (it.d > dist[it.v]) continue;
+        for (int id = head[it.v]; id != -1; id = es[id].next) {
+            long long nd = it.d + es[id].w;
+            if (nd < dist[es[id].to]) {
+                dist[es[id].to] = nd;
+                push(hp, &hn, nd, es[id].to);
+            }
+        }
+    }
+    free(hp);
+    return 1;
+}
+```
+
+::: warn
+Dijkstra 不能碰负权：A->B=2、A->C=5、C->B=-4 时，A 出堆后 B 定为 2，之后发现 A->C->B=1 也不会回头。改用 Bellman-Ford。
+:::
+
+## Bellman-Ford：逐轮松弛与负环
+
+`dist[start] = 0`，把每条边都试一遍松弛，重复 `V-1` 轮（一条最短路最多 `V-1` 条边）。第 `V` 轮还能松弛，说明存在从源点可达的负环，最短路没有定义。复杂度 `O(VE)`，一轮没有更新可提前结束。负环检测只对源点可达的环生效，检测全图就加一个虚拟源点连向所有点。
+
+```c title="bellman_ford.c"
+#include <limits.h>
+#include <stdbool.h>
+
+#define INF (LLONG_MAX / 4)
+typedef struct { int u, v; long long w; } Edge;
+
+bool bellman_ford(int n, const Edge *es, int m, int s, long long *d)
+{
+    for (int i = 0; i < n; i++) d[i] = INF;
+    d[s] = 0;
+    for (int it = 0; it < n - 1; it++) {
+        bool changed = false;
+        for (int i = 0; i < m; i++) {
+            if (d[es[i].u] == INF) continue;
+            long long nd = d[es[i].u] + es[i].w;
+            if (nd < d[es[i].v]) { d[es[i].v] = nd; changed = true; }
+        }
+        if (!changed) break;
+    }
+    for (int i = 0; i < m; i++)
+        if (d[es[i].u] != INF &&
+            d[es[i].u] + es[i].w < d[es[i].v]) return false;
+    return true;
+}
+```
+
+## SPFA：队列优化与它的名声
+
+SPFA 是 Bellman-Ford 的队列实现：只有被松弛成功的点才入队，出队时再松弛邻居。平均很快，最坏 `O(VE)`，网格图就能把它卡满。判负环常用「入队次数达到 V」，只对源点可达的环生效；队列用环形数组模拟，每个点同一时刻只出现一次。
+
+```c title="spfa.c"
+#include <limits.h>
+#include <stdbool.h>
+#include <stdlib.h>
+
+#define INF (LLONG_MAX / 4)
+typedef struct { int to; long long w; int next; } Edge;
+
+bool spfa(int n, const int *head, const Edge *es, int s, long long *d)
+{
+    int *q = malloc((size_t)(n + 1) * sizeof *q);
+    int *cnt = calloc((size_t)n, sizeof *cnt);
+    bool *inq = calloc((size_t)n, sizeof *inq);
+    bool ok = q && cnt && inq;
+    if (ok) {
+        for (int i = 0; i < n; i++) d[i] = INF;
+        d[s] = 0;
+        int front = 0, rear = 0;
+        q[rear++] = s;
+        inq[s] = true;
+        while (ok && front != rear) {
+            int u = q[front++];
+            if (front == n + 1) front = 0;
+            inq[u] = false;
+            for (int id = head[u]; id != -1; id = es[id].next) {
+                int v = es[id].to;
+                long long nd = d[u] + es[id].w;
+                if (nd >= d[v]) continue;
+                d[v] = nd;
+                if (!inq[v]) {
+                    q[rear++] = v;
+                    if (rear == n + 1) rear = 0;
+                    inq[v] = true;
+                    if (++cnt[v] >= n) { ok = false; break; }
+                }
+            }
+        }
+    }
+    free(q); free(cnt); free(inq);
+    return ok;
+}
+```
+
+::: note
+没有负权一律 Dijkstra；有负权用 Bellman-Ford 或 SPFA，且必须带负环判断，否则可能死循环。工程里最坏不可控，不建议拿它赌数据。
+:::
+
+## Floyd-Warshall：k 在最外层
+
+可以处理负权边，但不能有负环；点数几百最合适。`dist[i][j]` 表示 i 到 j 的最短路，`k` 必须在最外层，表示「只允许经过编号不超过 k 的点中转」。复杂度 `O(n^3)`，空间 `O(n^2)`；初始化 `dist[i][i] = 0`，重边取最小，用整数 `INF` 时内层要判断两端都可达。传递闭包把矩阵换成布尔、`min` 换成或，`k` 同样在最外层。
+
+```c title="floyd.c"
+#include <limits.h>
+#include <stddef.h>
+
+#define INF (LLONG_MAX / 4)
+
+/* d 为 n*n 矩阵：d[i][i]=0，无边填 INF，重边取小 */
+void floyd(int n, long long *d)
+{
+    for (int k = 0; k < n; k++)
+        for (int i = 0; i < n; i++) {
+            long long ik = d[(size_t)i * n + k];
+            if (ik == INF) continue;
+            long long *ri = &d[(size_t)i * n];
+            for (int j = 0; j < n; j++) {
+                long long kj = d[(size_t)k * n + j];
+                if (kj != INF && ik + kj < ri[j]) ri[j] = ik + kj;
+            }
+        }
+}
+```
+
+## 0-1 BFS：数组模拟双端队列
+
+边权只有 0 和 1 时，双端队列可以在 `O(V+E)` 内求出最短路。关键在让队列里的距离保持非降：松弛成功的点，边权为 0 推到队首，为 1 放到队尾。每个点至多入队两次；别像普通 BFS 那样一入队就标记 visited，否则会错过更短的路。
+
+```c title="zero_one_bfs.c"
+#include <limits.h>
+#include <stdlib.h>
+
+#define INF (LLONG_MAX / 4)
+typedef struct { int to; long long w; int next; } Edge;
+
+/* 每个点至多入队两次，两侧各留 2n 空间 */
+int zero_one_bfs(int n, const int *head, const Edge *es, int s,
+                 long long *d)
+{
+    int cap = 4 * n + 5;
+    int *dq = malloc((size_t)cap * sizeof *dq);
+    if (!dq) return 0;
+    for (int i = 0; i < n; i++) d[i] = INF;
+    int l = 2 * n + 2, r = l;
+    d[s] = 0;
+    dq[l] = s;
+    while (l <= r) {
+        int u = dq[l++];
+        for (int id = head[u]; id != -1; id = es[id].next) {
+            int v = es[id].to;
+            long long nd = d[u] + es[id].w;
+            if (nd >= d[v]) continue;
+            d[v] = nd;
+            if (es[id].w == 0) dq[--l] = v;   /* 0 权进队首 */
+            else dq[++r] = v;                 /* 1 权进队尾 */
+        }
+    }
+    free(dq);
+    return 1;
+}
+```
+
+## A*：给 Dijkstra 一个方向
+
+A* 按 `f(n) = g(n) + h(n)` 排序：`g` 是起点到 n 的已知代价，`h` 是到终点剩余代价的估计。只要 `h` 从不高估真实剩余距离（admissible，可采纳）且 `h(终点) = 0`，终点首次弹出就是最优解；若还满足三角不等式（一致），每个点只被有效扩展一次。`h` 恒为 0 时退化成 Dijkstra；高估会破坏最优性。
+
+```c title="astar.c"
+#include <limits.h>
+#include <stddef.h>
+
+#define INF (LLONG_MAX / 4)
+#define MAXN 64
+
+/* 邻接矩阵版，n <= MAXN；h 可采纳且 h[t] = 0 */
+long long astar(int n, const long long *w, const long long *h,
+                int s, int t)
+{
+    long long g[MAXN];
+    char open[MAXN] = {0};
+    for (int i = 0; i < n; i++) g[i] = INF;
+    g[s] = 0;
+    open[s] = 1;
+    for (;;) {
+        int u = -1;
+        for (int i = 0; i < n; i++)
+            if (open[i] && (u < 0 || g[i] + h[i] < g[u] + h[u])) u = i;
+        if (u < 0) return -1;
+        if (u == t) return g[u];
+        open[u] = 0;
+        for (int v = 0; v < n; v++) {
+            long long ww = w[(size_t)u * n + v];
+            if (ww != INF && g[u] + ww < g[v]) {
+                g[v] = g[u] + ww;
+                open[v] = 1;               /* 允许重新打开 */
+            }
+        }
+    }
+}
+```
+
+## 路径还原与最短路计数
+
+路径还原用 `prev[v] = u` 记录前驱，最后从终点沿 `prev` 回退到起点，再用数组翻转。最短路计数在松弛时同步完成：`nd < dist[v]` 时重置 `ways[v] = ways[u]`，`nd == dist[v]` 时累加 `ways[v] += ways[u]`；它依赖按距离不减的处理顺序，有零权边时要分层，条数会指数增长，通常要求取模。下面用邻接矩阵正权图同时演示，`prev[s]` 为 `-1`。
+
+```c title="count_paths.c"
+#include <limits.h>
+#include <stdbool.h>
+#include <stddef.h>
+
+#define INF (LLONG_MAX / 4)
+#define MAXN 64
+
+bool dijkstra_count(int n, const long long *w, int s, long long *d,
+                    long long *ways, int *prev)
+{
+    bool done[MAXN] = {false};
+    if (n > MAXN) return false;
+    for (int i = 0; i < n; i++) { d[i] = INF; ways[i] = 0; prev[i] = -1; }
+    d[s] = 0;
+    ways[s] = 1;
+    for (int it = 0; it < n; it++) {
+        int u = -1;
+        for (int i = 0; i < n; i++)
+            if (!done[i] && (u < 0 || d[i] < d[u])) u = i;
+        if (u < 0 || d[u] == INF) break;
+        done[u] = true;
+        for (int v = 0; v < n; v++) {
+            long long ww = w[(size_t)u * n + v];
+            if (done[v] || ww == INF) continue;
+            long long nd = d[u] + ww;
+            if (nd < d[v]) { d[v] = nd; ways[v] = ways[u]; prev[v] = u; }
+            else if (nd == d[v]) ways[v] += ways[u];
+        }
+    }
+    return true;
+}
+```
+
+## 分层图：把状态加进点里
+
+分层图把额外状态变成图的维度。比如每条边可免费 k 次，就把节点拆成 `(u, used)`：付费边留在本层，免费边连向下一层，在新图上跑最短路。C 里用一维数组 `dist[used * n + u]` 存，状态总数 `(k + 1) * n`。
+
+```c title="layered_dijkstra.c"
+#include <limits.h>
+#include <stddef.h>
+
+#define INF (LLONG_MAX / 4)
+#define MAXS 512
+
+long long layered(int n, const long long *w, int k, int s, int t)
+{
+    int states = (k + 1) * n;
+    if (states > MAXS) return -1;
+    long long d[MAXS];
+    char done[MAXS] = {0};
+    for (int i = 0; i < states; i++) d[i] = INF;
+    d[s] = 0;
+    for (int it = 0; it < states; it++) {
+        int x = -1;
+        for (int i = 0; i < states; i++)
+            if (!done[i] && (x < 0 || d[i] < d[x])) x = i;
+        if (x < 0 || d[x] == INF) break;
+        done[x] = 1;
+        int used = x / n, u = x % n;
+        for (int v = 0; v < n; v++) {
+            long long ww = w[(size_t)u * n + v];
+            if (ww == INF) continue;
+            int y = used * n + v;           /* 正常付费 */
+            if (!done[y] && d[x] + ww < d[y]) d[y] = d[x] + ww;
+            if (used < k) {                 /* 免费一次，进入下一层 */
+                y += n;
+                if (!done[y] && d[x] < d[y]) d[y] = d[x];
+            }
+        }
+    }
+    long long ans = INF;
+    for (int used = 0; used <= k; used++)
+        if (d[used * n + t] < ans) ans = d[used * n + t];
+    return ans == INF ? -1 : ans;
+}
+```
+
+## 常见 C 语言坑与选型
+
+- **重边与自环**：链式前向星允许重边，Floyd 初始化取最小；负自环会被判成负环。
+- **INF 溢出**：`INF` 取 `LLONG_MAX / 4`，松弛前先判 `dist[u] == INF`，别让 `INF + w` 溢出。
+- **多组输入**：`head`、`dist`、`prev`、`ways` 等每组都要重置；`memset` 只适合清 0。
+- **提前 return**：Dijkstra 只有终点有效弹出（`d == dist[t]`）才能提前返回；计数题不能提前结束。
+
+```c title="reset_case.c"
+#include <limits.h>
+#include <stddef.h>
+#include <string.h>
+
+#define INF (LLONG_MAX / 4)
+
+void reset_case(int n, long long *d, int *prev, char *vis)
+{
+    memset(vis, 0, (size_t)n);
+    for (int i = 0; i < n; i++) { d[i] = INF; prev[i] = -1; }
+}
+```
+
+## 小结
+
+- 先分类：起点个数、边权符号、有无负环，三者决定算法。
+- 链式前向星用 `head` 与 `next` 存邻接表，`long long` 存边权。
+- Dijkstra 依赖非负权，堆优化 `O((V+E) log V)`，旧记录要跳过。
+- Bellman-Ford 松弛 `V-1` 轮，第 `V` 轮还能松弛即有负环；SPFA 最坏同阶。
+- Floyd-Warshall 的 `k` 在最外层，适合多源最短路与传递闭包。
+- 0-1 BFS 用数组双端队列；A* 的 `h` 可采纳才保证最优。
+- 路径还原用 `prev`，计数在松弛时累加，分层图把状态并入点。
+""""",
+                    Summary: "Dijkstra 与堆优化、Bellman-Ford 处理负权、SPFA 的适用与退化、Floyd-Warshall 多源最短路、0-1 BFS、A* 启发式与路径还原，以及 dist 数组初始化与 INF 的选取。",
+                    Index: 13),
+                new(
+                    Id: "v9.algo-c.14",
+                    Title: "最小生成树与并查集",
+                    BodyMd:
+"""""
+## 最小生成树与并查集
+
+最小生成树（MST）在连通带权图里选 `V-1` 条边，使所有点连通且总权重最小。C 版里并查集就是数组，边排序交给 `qsort`。
+
+| 问题 | 工具 | 复杂度 |
+| --- | --- | --- |
+| 判断连通、合并集合 | 并查集 | 均摊 `O(α(n))` |
+| 无向图最小生成树 | Kruskal（排序 + 并查集） | `O(E log E)` |
+| 稠密图最小生成树 | Prim（邻接矩阵数组实现） | `O(V^2)` |
+| 稀疏图最小生成树 | Prim + 小顶堆 | `O((V+E) log V)` |
+
+## 并查集：parent 数组
+
+`parent[x]` 指向父节点，根指向自己。`find` 沿父链走到根，路径减半把 `parent[x]` 改成祖父；`unite` 按大小合并，总把矮树挂到高树下，树高不超过 `log n`。两者合用均摊 `O(α(n))`，近乎常数；`count` 记录连通分量数。
+
+```c title="dsu.c"
+#include <stdlib.h>
+
+typedef struct {
+    int *parent, *size;    /* parent[x] 指向父节点，size 只对根有意义 */
+    int count;             /* 连通分量数 */
+} DSU;
+
+int dsu_init(DSU *d, int n)
+{
+    d->parent = malloc((size_t)n * sizeof *d->parent);
+    d->size = malloc((size_t)n * sizeof *d->size);
+    if (!d->parent || !d->size) {free(d->parent); free(d->size); return 0;}
+    for (int i = 0; i < n; i++) { d->parent[i] = i; d->size[i] = 1; }
+    d->count = n;
+    return 1;
+}
+int dsu_find(DSU *d, int x)
+{
+    while (d->parent[x] != x) {
+        d->parent[x] = d->parent[d->parent[x]];   /* 路径减半 */
+        x = d->parent[x];
+    }
+    return x;
+}
+int dsu_unite(DSU *d, int a, int b)
+{
+    int ra = dsu_find(d, a), rb = dsu_find(d, b);
+    if (ra == rb) return 0;
+    if (d->size[ra] < d->size[rb]) { int t = ra; ra = rb; rb = t; }
+    d->parent[rb] = ra;
+    d->size[ra] += d->size[rb];
+    d->count--;
+    return 1;
+}
+void dsu_free(DSU *d)
+{
+    free(d->parent); free(d->size);
+    d->parent = NULL; d->size = NULL;
+}
+```
+
+::: tip
+模板只写一遍：`parent`、`size`、`find`、`unite` 四个部件背下来，后续题目都在这个骨架上加东西。
+:::
+
+## 连通分量与朋友圈
+
+无向图的连通分量数就是答案，每合并两个不同的根，分量数减一。下面是邻接矩阵版，C 里用 `unsigned char` 存 0/1；给边表则直接遍历边。
+
+```c title="circles.c"
+#include <stdlib.h>
+
+/* 无向图邻接矩阵：g[i*n+j]=1 表示 i 与 j 是朋友 */
+int count_circles(int n, const unsigned char *g)
+{
+    int *p = malloc((size_t)n * sizeof *p);
+    if (!p) return -1;
+    for (int i = 0; i < n; i++) p[i] = i;
+    int count = n;
+    for (int i = 0; i < n; i++)
+        for (int j = i + 1; j < n; j++) {
+            if (!g[(size_t)i * n + j]) continue;
+            int a = i, b = j;
+            while (p[a] != a) { p[a] = p[p[a]]; a = p[a]; }
+            while (p[b] != b) { p[b] = p[p[b]]; b = p[b]; }
+            if (a != b) { p[a] = b; count--; }
+        }
+    free(p);
+    return count;
+}
+```
+
+## 等式方程的可满足性
+
+给若干 `a==b`、`a!=b`，判断能否赋值。两遍扫描：第一遍合并相等约束，第二遍检查不等约束，发现两端在同一集合就矛盾。反过来会误判，因为先看到 `a!=b` 时还不知道后面有 `a==b`。
+
+```c title="equations.c"
+#include <stdbool.h>
+
+static int find(int *p, int x)
+{
+    while (p[x] != x) { p[x] = p[p[x]]; x = p[x]; }
+    return x;
+}
+
+/* 每个方程形如 "a==b" 或 "a!=b"，a、b 为小写字母 */
+bool check_equations(const char *const *eqs, int m)
+{
+    int parent[128];
+    for (int i = 0; i < 128; i++) parent[i] = i;
+    for (int i = 0; i < m; i++)
+        if (eqs[i][1] == '=') {
+            int a = find(parent, (unsigned char)eqs[i][0]);
+            int b = find(parent, (unsigned char)eqs[i][3]);
+            if (a != b) parent[a] = b;
+        }
+    for (int i = 0; i < m; i++)
+        if (eqs[i][1] == '!') {
+            int a = find(parent, (unsigned char)eqs[i][0]);
+            int b = find(parent, (unsigned char)eqs[i][3]);
+            if (a == b) return false;
+        }
+    return true;
+}
+```
+
+## 带权并查集：维护到根的偏移
+
+带权并查集记录每个点到父节点的关系量 `rel[x]`。`find` 返回后把 `rel[x]` 累加到根：加法模型（食物链，模 3）用 `(rel[x] + rel[p]) % 3`，乘法模型（除法求值）用 `weight[x] *= weight[p]`。合并时由约束算出两根之间的关系。
+
+```c title="food_chain.c"
+#include <stdlib.h>
+
+/* 关系编码：0 同类，1 x 吃 parent，2 parent 吃 x */
+int find(int *parent, int *rel, int x)
+{
+    if (parent[x] != x) {
+        int p = parent[x];                 /* 先存旧父节点 */
+        parent[x] = find(parent, rel, p);
+        rel[x] = (rel[x] + rel[p]) % 3;
+    }
+    return parent[x];
+}
+
+int count_fake(int n, const int *kind, const int *x, const int *y,
+               int m)
+{
+    int *parent = malloc((size_t)(n + 1) * sizeof *parent);
+    int *rel = calloc((size_t)(n + 1), sizeof *rel);
+    if (!parent || !rel) { free(parent); free(rel); return -1; }
+    for (int i = 1; i <= n; i++) parent[i] = i;
+    int fake = 0;
+    for (int i = 0; i < m; i++) {
+        if (x[i] < 1 || x[i] > n || y[i] < 1 || y[i] > n) {
+            fake++;
+            continue;
+        }
+        int rx = find(parent, rel, x[i]);
+        int ry = find(parent, rel, y[i]);
+        int want = (kind[i] == 1) ? 0 : 1;   /* 同类或 x 吃 y */
+        if (rx == ry) {
+            if ((rel[x[i]] - rel[y[i]] + 3) % 3 != want) fake++;
+        } else {
+            parent[rx] = ry;
+            rel[rx] = (rel[y[i]] - rel[x[i]] + want + 3) % 3;
+        }
+    }
+    free(parent);
+    free(rel);
+    return fake;
+}
+```
+
+::: warn
+带权 `find` 先保存旧父节点 `p`，递归回来再用更新后的 `rel[p]` 累加 `rel[x]`；先改 `parent[x]` 再算关系会全错。
+:::
+
+除法求值用同一骨架，关系量换成 `double`：`weight[x]` 表示 `value[x] / value[parent]`。变量名先用第 7 章的哈希表映射成整数下标；`ratio_add(a, b, v)` 即 `value[a] / value[b] = v`。
+
+```c title="ratio_dsu.c"
+#include <stdlib.h>
+
+typedef struct {
+    int *parent;
+    double *weight;        /* weight[x] = value[x] / value[parent] */
+} RatioDSU;
+
+int ratio_init(RatioDSU *d, int n)
+{
+    d->parent = malloc((size_t)n * sizeof *d->parent);
+    d->weight = malloc((size_t)n * sizeof *d->weight);
+    if (!d->parent || !d->weight) {
+        free(d->parent); free(d->weight); return 0;
+    }
+    for (int i = 0; i < n; i++) { d->parent[i] = i; d->weight[i] = 1.0; }
+    return 1;
+}
+int ratio_find(RatioDSU *d, int x)
+{
+    if (d->parent[x] != x) {
+        int p = d->parent[x];
+        d->parent[x] = ratio_find(d, p);
+        d->weight[x] *= d->weight[p];
+    }
+    return d->parent[x];
+}
+void ratio_add(RatioDSU *d, int a, int b, double v)
+{
+    int ra = ratio_find(d, a), rb = ratio_find(d, b);
+    if (ra == rb) return;
+    d->parent[ra] = rb;
+    d->weight[ra] = v * d->weight[b] / d->weight[a];
+}
+double ratio_query(RatioDSU *d, int a, int b)
+{
+    int ra = ratio_find(d, a), rb = ratio_find(d, b);
+    return ra == rb ? d->weight[a] / d->weight[b] : -1.0;
+}
+void ratio_free(RatioDSU *d)
+{
+    free(d->parent); free(d->weight);
+    d->parent = NULL; d->weight = NULL;
+}
+```
+
+## Kruskal：边排序与并查集
+
+割性质：把点集分成 S 和 V-S，横跨这个割的最小边一定属于某棵 MST。Kruskal 按权重排序所有边，依次尝试加入，两端已连通就跳过（否则成环），选够 `V-1` 条边为止。排序是瓶颈，复杂度 `O(E log E)`，适合稀疏图。`qsort` 比较器别写 `a->w - b->w`，`long long` 相减可能溢出。
+
+```c title="kruskal.c"
+#include <stdlib.h>
+
+typedef struct { int u, v; long long w; } Edge;
+
+static int cmp_edge(const void *a, const void *b)
+{
+    const Edge *x = a, *y = b;
+    return (x->w > y->w) - (x->w < y->w);
+}
+static int find(int *p, int x)
+{
+    while (p[x] != x) { p[x] = p[p[x]]; x = p[x]; }
+    return x;
+}
+/* 选不满 n-1 条边（图不连通）返回 -1；会原地排序 edges */
+long long kruskal(int n, Edge *edges, int m)
+{
+    int *parent = malloc((size_t)n * sizeof *parent);
+    int *size = malloc((size_t)n * sizeof *size);
+    if (!parent || !size) { free(parent); free(size); return -1; }
+    for (int i = 0; i < n; i++) { parent[i] = i; size[i] = 1; }
+    qsort(edges, (size_t)m, sizeof *edges, cmp_edge);
+    long long total = 0;
+    int used = 0;
+    for (int i = 0; i < m && used < n - 1; i++) {
+        int a = find(parent, edges[i].u);
+        int b = find(parent, edges[i].v);
+        if (a == b) continue;
+        if (size[a] < size[b]) { int t = a; a = b; b = t; }
+        parent[b] = a;
+        size[a] += size[b];
+        total += edges[i].w;
+        used++;
+    }
+    free(parent);
+    free(size);
+    return used == n - 1 ? total : -1;
+}
+```
+
+## Prim：按点扩展
+
+Prim 从任意点开始，每次挑「已选点连向未选点」的最小边，把新点拉进树。朴素实现每轮扫所有点，`O(V^2)`，适合稠密图；优先队列维护最近边，`O((V+E) log V)`，适合稀疏图。下面用邻接矩阵，`dist[v]` 为 v 到树的最短边。
+
+```c title="prim.c"
+#include <limits.h>
+#include <stdlib.h>
+
+#define INF (LLONG_MAX / 4)
+
+/* 邻接矩阵 w，无边填 INF；返回 MST 权重，不连通返回 -1 */
+long long prim(int n, const long long *w)
+{
+    if (n <= 0) return 0;
+    long long *dist = malloc((size_t)n * sizeof *dist);
+    char *used = calloc((size_t)n, sizeof *used);
+    if (!dist || !used) { free(dist); free(used); return -1; }
+    for (int i = 0; i < n; i++) dist[i] = INF;
+    dist[0] = 0;
+    long long total = 0;
+    for (int it = 0; it < n; it++) {
+        int u = -1;
+        for (int i = 0; i < n; i++)
+            if (!used[i] && (u < 0 || dist[i] < dist[u])) u = i;
+        if (u < 0 || dist[u] == INF) { free(dist); free(used); return -1; }
+        used[u] = 1;
+        total += dist[u];
+        for (int v = 0; v < n; v++) {
+            long long ww = w[(size_t)u * n + v];
+            if (!used[v] && ww < dist[v]) dist[v] = ww;
+        }
+    }
+    free(dist);
+    free(used);
+    return total;
+}
+```
+
+## 复杂度对比与适用图
+
+| 对比 | Kruskal | Prim |
+| --- | --- | --- |
+| 扩展对象 | 按边 | 按点 |
+| 复杂度 | `O(E log E)` | `O((V+E) log V)` 或 `O(V^2)` |
+| 适合图 | 稀疏图 | 稠密图（朴素） |
+| 是否依赖排序 | 是 | 否 |
+| 处理不连通图 | 得到最小生成森林 | 需换起点补全 |
+
+## 瓶颈生成树、唯一性与次小生成树
+
+瓶颈生成树要求最大边权最小。MST 就是最小瓶颈生成树：MST 上两点间路径的最大边，等于所有路径里最小的「最大边」，把路径代价定义为最大边权跑 Dijkstra 变体即可求出。边权两两不同时 MST 唯一；有同权边时，把更小权边缩成连通块后，同权边若成环就有多棵 MST。次小生成树：枚举一条非树边加入并删掉环上最大边，取最小增量。
+
+```c title="minimax.c"
+#include <limits.h>
+#include <stdlib.h>
+
+#define INF (LLONG_MAX / 4)
+
+/* 路径代价定义为最大边权，求 s 到各点的最小瓶颈值 */
+int minimax(int n, const long long *w, int s, long long *d)
+{
+    char *done = calloc((size_t)n, sizeof *done);
+    if (!done) return 0;
+    for (int i = 0; i < n; i++) d[i] = INF;
+    d[s] = 0;
+    for (int it = 0; it < n; it++) {
+        int u = -1;
+        for (int i = 0; i < n; i++)
+            if (!done[i] && (u < 0 || d[i] < d[u])) u = i;
+        if (u < 0 || d[u] == INF) break;
+        done[u] = 1;
+        for (int v = 0; v < n; v++) {
+            long long ww = w[(size_t)u * n + v];
+            if (ww == INF) continue;
+            long long nd = d[u] > ww ? d[u] : ww;
+            if (nd < d[v]) d[v] = nd;
+        }
+    }
+    free(done);
+    return 1;
+}
+```
+
+## 动态连通：只加边与离线反向删边
+
+并查集只支持加边。只有加边和查询的题目直接用；遇到删边就离线反向：先建好最终状态保留的边，再从后往前把删掉的边加回去，每一步回答当时的连通块数。`removed` 存依次删除的边下标，返回值长度为 `k + 1`，由调用者 `free`。
+
+```c title="offline.c"
+#include <stdlib.h>
+
+static int find(int *p, int x)
+{
+    while (p[x] != x) { p[x] = p[p[x]]; x = p[x]; }
+    return x;
+}
+static int unite(int *p, int *sz, int a, int b)
+{
+    a = find(p, a);
+    b = find(p, b);
+    if (a == b) return 0;
+    if (sz[a] < sz[b]) { int t = a; a = b; b = t; }
+    p[b] = a;
+    sz[a] += sz[b];
+    return 1;
+}
+int *components_after(int n, const int *u, const int *v, int m,
+                      const int *removed, int k)
+{
+    int *parent = malloc((size_t)n * sizeof *parent);
+    int *size = malloc((size_t)n * sizeof *size);
+    char *gone = calloc((size_t)m, sizeof *gone);
+    int *res = malloc((size_t)(k + 1) * sizeof *res);
+    if (!parent || !size || !gone || !res) {
+        free(parent); free(size); free(gone); free(res);
+        return NULL;
+    }
+    for (int i = 0; i < n; i++) { parent[i] = i; size[i] = 1; }
+    for (int i = 0; i < k; i++) gone[removed[i]] = 1;
+    int count = n;
+    for (int i = 0; i < m; i++)
+        if (!gone[i] && unite(parent, size, u[i], v[i])) count--;
+    res[k] = count;
+    for (int i = k - 1; i >= 0; i--) {
+        int e = removed[i];
+        if (unite(parent, size, u[e], v[e])) count--;
+        res[i] = count;
+    }
+    free(parent);
+    free(size);
+    free(gone);
+    return res;
+}
+```
+
+## 常见 C 语言坑
+
+- **递归 `find`**：第一次查询前树可能是一条长链，递归会栈溢出；正式代码用迭代 `find`，下面的递归版只适合小数据。
+- **带权更新顺序**：`rel[x]` 必须用旧父节点算完再改 `parent[x]`。
+- **`qsort` 比较器**：别用相减防止溢出；同权边顺序由 `qsort` 决定，求唯一性时按权重组处理。
+- **图不连通**：Kruskal 选不满 `n-1` 条边要返回最小生成森林或报不存在；Prim 的 `dist` 为 `INF` 说明不连通。
+
+```c title="find_rec.c"
+/* 递归路径压缩：树很深时会栈溢出，正式代码用迭代 */
+int find_rec(int *p, int x)
+{
+    if (p[x] != x) p[x] = find_rec(p, p[x]);
+    return p[x];
+}
+```
+
+## 小结
+
+- 并查集维护连通性：`parent`、路径压缩、按大小合并，均摊 `O(α(n))`；等式方程先合并相等、再查不等。
+- 带权并查集用 `rel[x]` 记到父节点的偏移，合并时算根间关系。
+- Kruskal 按边排序加并查集，`O(E log E)`，适合稀疏图。
+- Prim 按点扩展，朴素 `O(V^2)` 适合稠密图，堆优化适合稀疏图。
+- MST 是最小瓶颈生成树；同权边成环时 MST 不唯一；次小生成树可枚举替换。
+- 常见坑：递归深度、带权更新顺序、`qsort` 比较器与图不连通。
+""""",
+                    Summary: "并查集（路径压缩与按秩合并）、Kruskal 与 Prim、瓶颈生成树、带权并查集、连通性维护，以及 C 语言的边排序、结构体数组与原地算法。",
+                    Index: 14),
+                new(
+                    Id: "v9.algo-c.15",
+                    Title: "回溯与剪枝",
+                    BodyMd:
+"""""
+## 回溯与剪枝
+
+回溯是在决策树上做深度优先搜索：到达节点先判断是否到终点，再枚举所有选择，递归回来后恢复状态。递归三要素：参数是当前状态，返回值决定是否继续，终止条件是路径到终点或选择列表为空。C 里没有切片和动态列表，用全局数组加长度变量，手动做选择和撤销；结果用 `memcpy` 复制到二维数组。
+
+```c title="backtrack_template.c"
+#include <stdio.h>
+#include <string.h>
+
+#define MAXN 8
+int nums[MAXN] = {1, 2, 3};
+int n = 3, path[MAXN], path_len, ans_cnt;
+int ans[128][MAXN], ans_len[128];
+
+void dfs(int start)
+{
+    memcpy(ans[ans_cnt], path, (size_t)path_len * sizeof *path);
+    ans_len[ans_cnt++] = path_len;        /* 每个节点都是答案 */
+    for (int i = start; i < n; i++) {     /* 枚举选择列表 */
+        path[path_len++] = nums[i];       /* 做选择 */
+        dfs(i + 1);
+        path_len--;                       /* 撤销选择 */
+    }
+}
+int main(void)
+{
+    dfs(0);
+    printf("%d %d\n", ans_cnt, ans_len[0]);   /* 8 0 */
+    return 0;
+}
+```
+
+::: warn
+存答案必须拷贝。C 的二维数组每行会被后续分支覆盖，不能用指针指向 `path`；每次按当前长度 `memcpy`，并单独记录长度。递归回来忘了恢复长度或标记，是回溯题最常见的错。
+:::
+
+## 子集、组合与排列
+
+三者共用一棵决策树，差别在「下一层能选谁」：子集每个节点都是答案；组合用 `start` 控制只能往后选；排列用 `used` 标记用过的元素。有重复元素时先排序，再在同一层跳过重复（排列还要看前一个是否已用）。
+
+```c title="subsets.c"
+#include <string.h>
+
+#define MAXN 8
+int nums[MAXN] = {1, 2, 2, 3};
+int n = 4, path[MAXN], path_len, ans_cnt;
+int ans[64][MAXN], ans_len[64];
+
+void dfs(int start)
+{
+    memcpy(ans[ans_cnt], path, (size_t)path_len * sizeof *path);
+    ans_len[ans_cnt++] = path_len;
+    for (int i = start; i < n; i++) {
+        if (i > start && nums[i] == nums[i - 1]) continue;
+        path[path_len++] = nums[i];
+        dfs(i + 1);
+        path_len--;
+    }
+}
+```
+
+```c title="combinations.c"
+#include <stdio.h>
+
+#define MAXN 20
+int n = 5, k = 3, path[MAXN], path_len, ans_cnt;
+
+void dfs(int start)
+{
+    if (path_len == k) {
+        for (int i = 0; i < path_len; i++)
+            printf("%d%c", path[i], i + 1 == path_len ? '\n' : ' ');
+        ans_cnt++;
+        return;
+    }
+    for (int x = start; x <= n; x++) {
+        if (n - x + 1 < k - path_len) break;   /* 剩余数字不够 */
+        path[path_len++] = x;
+        dfs(x + 1);
+        path_len--;
+    }
+}
+```
+
+```c title="permutations.c"
+#include <string.h>
+
+#define MAXN 8
+int nums[MAXN] = {1, 1, 2};
+int n = 3, used[MAXN], path[MAXN], path_len;
+int ans[16][MAXN], ans_cnt;
+
+void dfs(void)
+{
+    if (path_len == n) {
+        memcpy(ans[ans_cnt++], path, (size_t)n * sizeof *path);
+        return;
+    }
+    for (int i = 0; i < n; i++) {
+        if (used[i]) continue;
+        if (i > 0 && nums[i] == nums[i - 1] && !used[i - 1]) continue;
+        used[i] = 1;
+        path[path_len++] = nums[i];
+        dfs();
+        path_len--;
+        used[i] = 0;                 /* 恢复现场 */
+    }
+}
+```
+
+::: tip
+去重口诀：先排序，再在同层判断「和前一个相等且前一个没被用」就跳过；排列里 `used[i-1]` 为假说明前一个还没进入当前分支。
+:::
+
+## 组合总和：可重复与不可重复
+
+下一层从 `i` 开始表示可重复选，从 `i+1` 开始表示只用一次；去重在同层做：排序后 `i > start` 且与前一个相等就跳过。`remain` 每次减去所选值，为 0 时记录答案，`x > remain` 直接 break。
+
+```c title="combination_sum.c"
+#include <stdio.h>
+
+#define MAXN 20
+int cand[MAXN] = {2, 3, 5, 7};
+int nc = 4, path[MAXN], path_len;
+
+void dfs(int start, int remain, int repeat)
+{
+    if (remain == 0) {
+        for (int i = 0; i < path_len; i++)
+            printf("%d%c", path[i], i + 1 == path_len ? '\n' : ' ');
+        return;
+    }
+    for (int i = start; i < nc; i++) {
+        int x = cand[i];
+        if (x > remain) break;                /* 已排序，后面只会更大 */
+        if (!repeat && i > start && x == cand[i - 1]) continue;
+        path[path_len++] = x;
+        dfs(repeat ? i : i + 1, remain - x, repeat);
+        path_len--;
+    }
+}
+```
+
+## 括号生成与电话号码字母组合
+
+括号生成只有两条剪枝：左括号少于 n 才能放左括号；右括号少于左括号才能放右括号。电话号码题是「第 i 层选第 i 个数字对应字母」的多叉树，答案长度固定，无额外剪枝，复杂度 `O(4^n n)`。
+
+```c title="parentheses.c"
+#include <stdio.h>
+#include <string.h>
+
+#define MAXN 16
+int n = 3, ans_cnt;
+char path[MAXN + 1], ans[64][MAXN + 1];
+
+void dfs(int left, int right, int len)
+{
+    if (len == 2 * n) {
+        path[len] = '\0';
+        strcpy(ans[ans_cnt++], path);
+        return;
+    }
+    if (left < n) {
+        path[len] = '(';
+        dfs(left + 1, right, len + 1);
+    }
+    if (right < left) {
+        path[len] = ')';
+        dfs(left, right + 1, len + 1);
+    }
+}
+```
+
+```c title="phone_letters.c"
+#include <string.h>
+
+const char *letters[10] = {
+    "", "", "abc", "def", "ghi", "jkl",
+    "mno", "pqrs", "tuv", "wxyz"
+};
+char out[8], ans[256][8];
+int ans_cnt;
+
+void dfs(const char *digits, int i)
+{
+    if (digits[i] == '\0') {
+        out[i] = '\0';
+        strcpy(ans[ans_cnt++], out);
+        return;
+    }
+    const char *s = letters[digits[i] - '0'];
+    for (int j = 0; s[j]; j++) {
+        out[i] = s[j];
+        dfs(digits, i + 1);
+    }
+}
+```
+
+## 分割回文串与复原 IP 地址
+
+分割问题把「切到哪里」当作选择：从 start 枚举 end，只有 `s[start..end]` 是回文时才递归，这是可行性剪枝。复原 IP 也是分割，段数固定为 4、每段 0..255、无前导零，不满足就 break 或 continue。
+
+```c title="palindrome_partition.c"
+#include <stdio.h>
+#include <string.h>
+
+char s[] = "aab";
+int n = (int)sizeof(s) - 1, depth;
+char path[8][8];
+
+int is_pal(int l, int r)
+{
+    while (l < r) {
+        if (s[l] != s[r]) return 0;
+        l++;
+        r--;
+    }
+    return 1;
+}
+void dfs(int start)
+{
+    if (start == n) {
+        for (int i = 0; i < depth; i++)
+            printf("%s%c", path[i], i + 1 == depth ? '\n' : '|');
+        return;
+    }
+    for (int end = start; end < n; end++) {
+        if (!is_pal(start, end)) continue;
+        int len = end - start + 1;
+        memcpy(path[depth], s + start, (size_t)len);
+        path[depth][len] = '\0';
+        depth++;
+        dfs(end + 1);
+        depth--;
+    }
+}
+```
+
+```c title="restore_ip.c"
+#include <stdio.h>
+#include <string.h>
+
+char s[] = "25525511135";
+int n = (int)sizeof(s) - 1, parts;
+char path[4][4];
+
+void dfs(int start)
+{
+    if (parts == 4) {
+        if (start == n)
+            printf("%s.%s.%s.%s\n", path[0], path[1], path[2], path[3]);
+        return;
+    }
+    if (n - start < 4 - parts || n - start > (4 - parts) * 3) return;
+    int value = 0;
+    for (int end = start; end < n && end < start + 3; end++) {
+        value = value * 10 + (s[end] - '0');
+        if (value > 255) break;
+        if (end > start && s[start] == '0') break;
+        int len = end - start + 1;
+        memcpy(path[parts], s + start, (size_t)len);
+        path[parts][len] = '\0';
+        parts++;
+        dfs(end + 1);
+        parts--;
+    }
+}
+```
+
+## N 皇后：列与主副对角线
+
+N 皇后按行递归，一行一个皇后，用三个数组判冲突：列 `col`、主对角线 `row - col`、副对角线 `row + col`；放子前查、放子后置位、返回后清零。主对角线下标整体加 n，避免负数。
+
+```c title="n_queens.c"
+#define MAXN 12
+int n = 4, solutions;
+int cols[MAXN], d1[2 * MAXN], d2[2 * MAXN];
+
+void dfs(int row)
+{
+    if (row == n) {
+        solutions++;
+        return;
+    }
+    for (int col = 0; col < n; col++) {
+        if (cols[col] || d1[row - col + n] || d2[row + col]) continue;
+        cols[col] = d1[row - col + n] = d2[row + col] = 1;
+        dfs(row + 1);
+        cols[col] = d1[row - col + n] = d2[row + col] = 0;
+    }
+}
+```
+
+## 数独：行、列、宫标记
+
+数独先记录所有空格，递归填第一个空格，用行、列、宫三个标记检查，九个候选都不行就回溯。C 里用 9 个 bit 的位掩码代替集合：行、列、宫各一个 `unsigned short`，用按位或、与、异或完成标记、判重和恢复。
+
+```c title="sudoku.c"
+char board[9][10] = {
+    "53..7....", "6..195...", ".98....6.",
+    "8...6...3", "4..8.3..1", "7...2...6",
+    ".6....28.", "...419..5", "....8..79"
+};
+unsigned short row[9], col[9], box[9];
+
+int dfs(void)
+{
+    int r = -1, c = -1;
+    for (int i = 0; i < 9 && r < 0; i++)
+        for (int j = 0; j < 9; j++)
+            if (board[i][j] == '.') { r = i; c = j; break; }
+    if (r < 0) return 1;                    /* 没有空格，解完 */
+    int b = r / 3 * 3 + c / 3;
+    unsigned short mask = (unsigned short)(row[r] | col[c] | box[b]);
+    for (int d = 1; d <= 9; d++) {
+        unsigned short bit = (unsigned short)(1u << d);
+        if (mask & bit) continue;
+        board[r][c] = (char)('0' + d);
+        row[r] |= bit; col[c] |= bit; box[b] |= bit;
+        if (dfs()) return 1;
+        row[r] ^= bit; col[c] ^= bit; box[b] ^= bit;
+        board[r][c] = '.';
+    }
+    return 0;
+}
+int solve(void)
+{
+    for (int r = 0; r < 9; r++)
+        for (int c = 0; c < 9; c++) {
+            char ch = board[r][c];
+            if (ch == '.') continue;
+            unsigned short bit = (unsigned short)(1u << (ch - '0'));
+            row[r] |= bit; col[c] |= bit;
+            box[r / 3 * 3 + c / 3] |= bit;
+        }
+    return dfs();
+}
+```
+
+## 剪枝的四种武器
+
+- 可行性剪枝：当前选择已经违反约束（重复、越界、非回文），不再往下走。
+- 最优性剪枝：当前代价加上下界已不优于已知答案就停；分支定界常配合排序。
+- 排序后提前 break：候选有序后，一旦 `x > remain` 或预算不足，后面的都不必再看。
+- 记忆化：同一状态被重复到达时查表返回，把指数搜索压成多项式，见单词拆分。
+
+```c title="word_break_memo.c"
+#include <string.h>
+
+char s[] = "applepenapple";
+const char *words[] = {"apple", "pen"};
+int nw = 2, n = (int)sizeof(s) - 1, memo[14];
+
+int dfs(int i)
+{
+    if (i == n) return 1;
+    if (memo[i] != -1) return memo[i];      /* 记忆化查表 */
+    for (int w = 0; w < nw; w++) {
+        int len = (int)strlen(words[w]);
+        if (i + len <= n && strncmp(s + i, words[w], (size_t)len) == 0
+            && dfs(i + len))
+            return memo[i] = 1;
+    }
+    return memo[i] = 0;
+}
+int word_break(void)
+{
+    for (int i = 0; i <= n; i++) memo[i] = -1;
+    return dfs(0);
+}
+```
+
+## 迭代加深与搜索顺序
+
+迭代加深从深度上限 1 开始逐次放宽，每次做限定深度的 DFS，找到答案就停。它兼顾 DFS 的低空间和 BFS 的最短步数，代价是浅层被重复搜索，总访问量仍是 `O(b^d)`，只多一个常数级因子。搜索顺序同样重要：数独先填候选最少的空格，组合按值升序排列，都能让剪枝更早生效。
+
+```c title="iterative_deepening.c"
+#define MAXD 8
+int target = 3, limit;
+
+/* 示例：从 1 出发，每步可以 +1 或 *2，求到 target 的最少步数 */
+int dfs(int x, int depth)
+{
+    if (x == target) return 1;
+    if (depth == limit || x > target) return 0;
+    return dfs(x + 1, depth + 1) || dfs(x * 2, depth + 1);
+}
+int id_dfs(void)
+{
+    for (limit = 0; limit <= MAXD; limit++)
+        if (dfs(1, 0)) return limit;
+    return -1;
+}
+```
+
+## 常见 C 语言坑与复杂度
+
+| 模板 | 时间复杂度 | 空间 |
+| --- | --- | --- |
+| 子集 | `O(n 2^n)` | `O(n)` |
+| 组合 | `O(C(n, k) k)` | `O(k)` |
+| 排列 | `O(n! n)` | `O(n)` |
+| N 皇后 | `O(n!)` | `O(n)` |
+
+- **结果去重**：重复元素必须排序并在同层跳过，`continue` 放在递归之前。
+- **结果拷贝**：C 的二维数组每行会复用，存答案必须 `memcpy` 当前长度并另存长度，不能存指向 `path` 的指针。
+- **状态没恢复**：标记 `used`、修改 `board`、累加深度后，递归回来都要恢复，否则后续分支被污染。
+- **剪枝过头**：`break` 只适用于候选有序的场景；无序时用 `break` 会漏解，应写 `continue`。
+- **静态缓冲区**：`strcpy` 到全局固定数组前确认容量，越界会踩坏相邻的全局变量。
+
+::: warn
+先写对再剪枝。剪枝写错会静默漏解，比超时更难查。先用小数据对拍，确认暴力版与剪枝版一致再优化；递归返回值决定是否继续时，别漏掉失败分支的现场恢复。
+:::
+
+## 小结
+
+- 回溯 = 决策树 + 做选择 + 递归 + 撤销选择，C 里用全局数组与长度变量。
+- 子集每层记录答案，组合用 `start` 去重，排列用 `used`。
+- 重复元素先排序，再在同层跳过相等元素；排列用 `used[i-1]` 判断。
+- 括号生成用左右计数剪枝，数独与 N 皇后用标记数组判冲突。
+- 剪枝分四类：可行性、最优性、有序后 break、状态记忆化。
+- 剪枝前先写对版本，剪枝后用小数据对拍；`break` 只在有序时用。
+- 迭代加深省空间，搜索顺序优先试候选少的。
+""""",
+                    Summary: "回溯的决策树模型、排列 / 组合 / 子集模板、排序去重、N 皇后、数独、分割回文串、可行性剪枝与最优性剪枝，以及 C 语言全局状态与现场恢复。",
+                    Index: 15),
+                new(
+                    Id: "v9.algo-c.16",
+                    Title: "贪心算法",
+                    BodyMd:
+"""""
+## 贪心的两个条件与 DP 对比
+
+贪心每一步都选「当前看起来最好」的选项，而且不回头。要得到全局最优，需要两个条件：**贪心选择性质**（第一步的最优选择能扩展成全局最优解）与**最优子结构**（子问题的最优解能组成原问题的最优解）。与动态规划的区别：DP 比较所有转移、保留子问题的解；贪心只保留一个状态，不回退，通常更快，但必须证明。
+
+| 对比 | 贪心 | 动态规划 |
+| --- | --- | --- |
+| 每步决策 | 直接选当前最优 | 比较所有转移 |
+| 状态 | 通常只有当前量 | 需要定义状态与转移 |
+| 正确性 | 需要证明 | 转移正确即可 |
+| 复杂度 | 通常 `O(n log n)` | 通常更高 |
+| 典型题 | 区间调度、Huffman | 背包、LIS |
+
+## 交换论证：怎么写证明
+
+证明贪心常用交换论证：取任意最优解，找到它与贪心解的第一个差异，用贪心的选择替换最优解里的选择，证明替换后仍最优（或不变差）；反复交换就能把某个最优解变成贪心解。以「最多不重叠区间」为例：最优解第一个区间是 `[a, b]`，贪心选结束最早的 `[c, d]`，有 `d <= b`；把 `[a, b]` 换成 `[c, d]` 后后续区间仍不冲突，数量不变；若冲突，说明 `d` 大于后续区间的开始，而 `d <= b`，它原本就会与 `[a, b]` 冲突，矛盾。
+
+## 区间问题：调度、会议室与合并区间
+
+区间用 `typedef struct { int start, end; } Interval;` 表示。`qsort` 的比较器接收 `const void *`，先转回结构体指针再比较；不要写 `return a->end - b->end`，差值可能溢出 `int`，用三路比较 `(x > y) - (x < y)` 最稳。区间调度按结束时间升序，每次选开始时间不早于上一个结束时间的区间。会议室 II 把开始、结束分别排序后双指针扫一遍，等价于用小根堆维护最早结束时间；合并区间按开始时间排序，能接上就合并。
+
+```c title="interval_schedule.c"
+#include <limits.h>
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct { int start, end; } Interval;
+
+/* 按结束时间升序；三路比较，避免相减溢出 */
+int cmp_end(const void *a, const void *b)
+{
+    const Interval *x = a, *y = b;
+    if (x->end != y->end) return x->end < y->end ? -1 : 1;
+    return (x->start > y->start) - (x->start < y->start);
+}
+
+int max_non_overlap(Interval *a, int n)
+{
+    qsort(a, (size_t)n, sizeof *a, cmp_end);
+    int count = 0, last = INT_MIN;
+    for (int i = 0; i < n; i++) {
+        if (a[i].start >= last) {       /* 不重叠，选它 */
+            count++;
+            last = a[i].end;
+        }
+    }
+    return count;
+}
+```
+
+```c title="meeting_rooms.c"
+#include <stdio.h>
+#include <stdlib.h>
+
+int cmp_int(const void *a, const void *b)
+{
+    int x = *(const int *)a, y = *(const int *)b;
+    return (x > y) - (x < y);
+}
+
+/* 开始、结束分别排序再双指针扫：等价于小根堆 */
+int min_rooms(const int (*iv)[2], int n)
+{
+    if (n == 0) return 0;
+    int *starts = malloc((size_t)n * sizeof *starts);
+    int *ends = malloc((size_t)n * sizeof *ends);
+    if (!starts || !ends) { free(starts); free(ends); return -1; }
+    for (int i = 0; i < n; i++) {
+        starts[i] = iv[i][0];
+        ends[i] = iv[i][1];
+    }
+    qsort(starts, (size_t)n, sizeof *starts, cmp_int);
+    qsort(ends, (size_t)n, sizeof *ends, cmp_int);
+    int rooms = 0, j = 0;
+    for (int i = 0; i < n; i++) {
+        if (starts[i] < ends[j]) rooms++;   /* 最早结束的还没空 */
+        else j++;                           /* 空出一间，复用 */
+    }
+    free(starts);
+    free(ends);
+    return rooms;
+}
+
+int main(void)
+{
+    int a[][2] = {{0, 30}, {5, 10}, {15, 20}};
+    printf("%d\n", min_rooms(a, 3));        /* 2 */
+    return 0;
+}
+```
+
+```c title="merge_intervals.c"
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct { int start, end; } Interval;
+
+int cmp_start(const void *a, const void *b)
+{
+    const Interval *x = a, *y = b;
+    if (x->start != y->start) return x->start < y->start ? -1 : 1;
+    return (x->end > y->end) - (x->end < y->end);
+}
+
+/* 原地合并：结果段放在 a[0..k]，返回段数 */
+int merge_intervals(Interval *a, int n)
+{
+    if (n == 0) return 0;
+    qsort(a, (size_t)n, sizeof *a, cmp_start);
+    int k = 0;
+    for (int i = 1; i < n; i++) {
+        if (a[i].start <= a[k].end) {
+            if (a[i].end > a[k].end) a[k].end = a[i].end;
+        } else {
+            a[++k] = a[i];
+        }
+    }
+    return k + 1;
+}
+```
+
+## 跳跃游戏与加油站
+
+跳跃游戏 I 维护「当前能到达的最远下标」，遍历位置超过它就失败。跳跃游戏 II 在 `i == cur_end` 时计数加一，等价于 BFS 的层数。加油站：总油量小于总消耗一定无解；否则从 0 出发，油量中途为负就把起点挪到下一个站——这一段内任何起点都走不通。
+
+```c title="jump_game.c"
+#include <stdbool.h>
+#include <stdio.h>
+
+bool can_jump(const int *nums, int n)
+{
+    int reach = 0;                     /* 当前能到达的最远下标 */
+    for (int i = 0; i < n; i++) {
+        if (i > reach) return false;   /* 连 i 都到不了 */
+        if (i + nums[i] > reach) reach = i + nums[i];
+    }
+    return true;
+}
+
+int min_jumps(const int *nums, int n)
+{
+    int jumps = 0, cur_end = 0, farthest = 0;
+    for (int i = 0; i < n - 1; i++) {  /* 最后一格不用再跳 */
+        if (i + nums[i] > farthest) farthest = i + nums[i];
+        if (i == cur_end) {            /* 必须再跳一次 */
+            jumps++;
+            cur_end = farthest;
+        }
+    }
+    return jumps;
+}
+
+int main(void)
+{
+    int a[] = {2, 3, 1, 1, 4};
+    printf("%d %d\n", can_jump(a, 5), min_jumps(a, 5)); /* 1 2 */
+    return 0;
+}
+```
+
+```c title="gas_station.c"
+#include <stdio.h>
+
+int can_complete_circuit(const int *gas, const int *cost, int n)
+{
+    if (n <= 0) return -1;
+    int start = 0;
+    long long tank = 0, total = 0;     /* 累加用 long long 防溢出 */
+    for (int i = 0; i < n; i++) {
+        long long d = (long long)gas[i] - cost[i];
+        tank += d;
+        total += d;
+        if (tank < 0) {                /* 从 start 到 i 走不通 */
+            start = i + 1;             /* 起点只能往后挪 */
+            tank = 0;
+        }
+    }
+    return total >= 0 ? start : -1;
+}
+
+int main(void)
+{
+    int gas[] = {1, 2, 3, 4, 5}, cost[] = {3, 4, 5, 1, 2};
+    printf("%d\n", can_complete_circuit(gas, cost, 5)); /* 3 */
+    return 0;
+}
+```
+
+## 分发糖果与摆动序列
+
+分发糖果要满足「分高的比相邻多」：左右各扫一遍，取两次结果的最大值。摆动序列的长度只与相邻差值的正负有关，连续上升或下降只算一次，用 `up`、`down` 交替更新即可。
+
+```c title="candy.c"
+#include <stdio.h>
+#include <stdlib.h>
+
+long long candy(const int *ratings, int n)
+{
+    if (n <= 0) return 0;
+    int *left = malloc((size_t)n * sizeof *left);
+    int *right = malloc((size_t)n * sizeof *right);
+    if (!left || !right) { free(left); free(right); return -1; }
+    for (int i = 0; i < n; i++) left[i] = right[i] = 1;
+    for (int i = 1; i < n; i++)          /* 右比左大 */
+        if (ratings[i] > ratings[i - 1]) left[i] = left[i - 1] + 1;
+    for (int i = n - 2; i >= 0; i--)      /* 左比右大 */
+        if (ratings[i] > ratings[i + 1]) right[i] = right[i + 1] + 1;
+    long long sum = 0;
+    for (int i = 0; i < n; i++)
+        sum += left[i] > right[i] ? left[i] : right[i];
+    free(left);
+    free(right);
+    return sum;
+}
+
+int main(void)
+{
+    int r[] = {1, 0, 2};
+    printf("%lld\n", candy(r, 3));         /* 5 */
+    return 0;
+}
+```
+
+```c title="wiggle.c"
+#include <stdio.h>
+
+int wiggle_max_length(const int *nums, int n)
+{
+    if (n < 2) return n;
+    int up = 1, down = 1;
+    for (int i = 1; i < n; i++) {
+        if (nums[i] > nums[i - 1]) up = down + 1;      /* 上升沿 */
+        else if (nums[i] < nums[i - 1]) down = up + 1; /* 下降沿 */
+    }
+    return up > down ? up : down;
+}
+```
+
+## Huffman 编码与任务调度
+
+Huffman 编码每次取最小的两个权重合并再放回，合并代价之和就是最优编码的总长度，复杂度 `O(n log n)`；小根堆或排序加合并队列都能实现。任务调度带冷却时，按出现次数降序排：设最大频次为 `maxc`、达到最大频次的种类数为 `num_max`，答案取 `(maxc - 1) * (n + 1) + num_max` 与任务总数的较大值；等价于每轮用堆取 `n + 1` 个不同任务模拟。
+
+```c title="huffman.c"
+#include <stdio.h>
+#include <stdlib.h>
+
+int cmp_ll(const void *a, const void *b)
+{
+    long long x = *(const long long *)a, y = *(const long long *)b;
+    return (x > y) - (x < y);
+}
+
+/* 两个队列的写法：原权重排好序，合并结果队列也单调 */
+long long pick(long long *w, int *i, int n, long long *m, int *j, int mm)
+{
+    if (*i < n && (*j >= mm || w[*i] <= m[*j])) return w[(*i)++];
+    return m[(*j)++];
+}
+
+long long huffman_cost(long long *w, int n)
+{
+    if (n <= 1) return 0;
+    qsort(w, (size_t)n, sizeof *w, cmp_ll);
+    long long *m = malloc((size_t)n * sizeof *m);
+    if (!m) return -1;
+    int i = 0, j = 0;
+    long long total = 0;
+    for (int k = 0; k < n - 1; k++) {
+        long long a = pick(w, &i, n, m, &j, k);
+        long long b = pick(w, &i, n, m, &j, k);
+        m[k] = a + b;
+        total += m[k];                  /* 每次合并的代价累加 */
+    }
+    free(m);
+    return total;
+}
+```
+
+```c title="task_scheduler.c"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+int cmp_desc(const void *a, const void *b)
+{
+    int x = *(const int *)a, y = *(const int *)b;
+    return (x < y) - (x > y);
+}
+
+int least_interval(const char *tasks, int n)
+{
+    int cnt[26] = {0};
+    int len = (int)strlen(tasks);
+    if (len == 0) return 0;
+    for (int i = 0; i < len; i++) cnt[tasks[i] - 'A']++;
+    qsort(cnt, 26, sizeof cnt[0], cmp_desc);
+    int maxc = cnt[0], num_max = 0;
+    while (num_max < 26 && cnt[num_max] == maxc) num_max++;
+    int slots = (maxc - 1) * (n + 1) + num_max;
+    return slots > len ? slots : len;
+}
+```
+
+## 排序 + 贪心：气球与身高队列
+
+用最少箭引爆气球和区间调度几乎一样，只是按区间右端点排序，判断「左端点大于当前箭的位置」。根据身高重建队列：先按身高降序、同身高按人数升序排序，再依次把每个人插到队列第 `k` 个位置，这样前面恰好有 `k` 个不矮于他的人。
+
+```c title="min_arrows.c"
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct { int start, end; } Interval;
+
+int cmp_end(const void *a, const void *b)
+{
+    const Interval *x = a, *y = b;
+    if (x->end != y->end) return x->end < y->end ? -1 : 1;
+    return (x->start > y->start) - (x->start < y->start);
+}
+
+int find_min_arrows(Interval *p, int n)
+{
+    qsort(p, (size_t)n, sizeof *p, cmp_end);
+    int arrows = 0;
+    long long pos = -(1LL << 60);      /* 上一支箭的位置 */
+    for (int i = 0; i < n; i++) {
+        if (p[i].start > pos) {        /* 这支箭射不到这个气球 */
+            arrows++;
+            pos = p[i].end;
+        }
+    }
+    return arrows;
+}
+
+int main(void)
+{
+    Interval p[] = {{10, 16}, {2, 8}, {1, 6}, {7, 12}};
+    printf("%d\n", find_min_arrows(p, 4)); /* 2 */
+    return 0;
+}
+```
+
+```c title="reconstruct_queue.c"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct { int h, k; } Person;
+
+int cmp_person(const void *a, const void *b)
+{
+    const Person *x = a, *y = b;
+    if (x->h != y->h) return x->h > y->h ? -1 : 1; /* 身高降序 */
+    return (x->k > y->k) - (x->k < y->k);          /* k 升序 */
+}
+
+void reconstruct(Person *p, int n, Person *q)
+{
+    qsort(p, (size_t)n, sizeof *p, cmp_person);
+    for (int i = 0; i < n; i++) {
+        if (p[i].k < i)
+            memmove(&q[p[i].k + 1], &q[p[i].k],
+                    (size_t)(i - p[i].k) * sizeof *q);
+        q[p[i].k] = p[i];
+    }
+}
+```
+
+## 什么时候不能贪心
+
+贪心反例的关键在于「选当前最优会堵死后面更好的组合」。0/1 背包按单位重量价值排序贪心会出错：容量 10，物品 A 重 6 价值 12、B 重 5 价值 9、C 重 5 价值 9，贪心先拿 A 得 12，剩下 4 装不下别的；最优是拿 B 和 C，总价值 18。硬币找零同理：面值 `[1, 3, 4]`、额度 6，贪心拿 4+1+1 共 3 枚，最优是 3+3 共 2 枚。
+
+```c title="greedy_counterexample.c"
+#include <limits.h>
+#include <stdio.h>
+#include <stdlib.h>
+
+int cmp_desc(const void *a, const void *b)
+{
+    int x = *(const int *)a, y = *(const int *)b;
+    return (x < y) - (x > y);
+}
+
+int greedy_coins(int *coins, int n, int amount)
+{
+    qsort(coins, (size_t)n, sizeof *coins, cmp_desc);
+    int used = 0;
+    for (int i = 0; i < n; i++) {
+        used += amount / coins[i];
+        amount %= coins[i];
+    }
+    return amount == 0 ? used : -1;
+}
+
+int dp_coins(const int *coins, int n, int amount)
+{
+    const int INF = INT_MAX / 4;
+    int *dp = malloc((size_t)(amount + 1) * sizeof *dp);
+    if (!dp) return -1;
+    for (int a = 0; a <= amount; a++) dp[a] = INF;
+    dp[0] = 0;
+    for (int a = 1; a <= amount; a++)
+        for (int i = 0; i < n; i++)
+            if (coins[i] <= a && dp[a - coins[i]] + 1 < dp[a])
+                dp[a] = dp[a - coins[i]] + 1;
+    int ans = dp[amount] >= INF ? -1 : dp[amount];
+    free(dp);
+    return ans;
+}
+
+int main(void)
+{
+    int c[] = {1, 3, 4};
+    printf("%d %d\n", greedy_coins(c, 3, 6), dp_coins(c, 3, 6));
+    return 0; /* 3 2 */
+}
+```
+
+::: warn
+贪心前先找反例：构造两个小数据，一个让贪心失败，一个让贪心与暴力一致。找不到反例不代表证明成立，但找到反例能立刻省下证明。
+:::
+
+## 常见坑与判断清单
+
+| 问题 | 排序键或数据结构 |
+| --- | --- |
+| 最多不重叠区间 | 结束时间升序 |
+| 最少会议室 | 开始时间升序 + 小根堆 |
+| 合并区间 | 开始时间升序 |
+| 最少箭引爆气球 | 右端点升序 |
+| 根据身高重建队列 | 身高降序、k 升序 |
+| Huffman 合并 | 权重小根堆 |
+
+- **qsort 比较器**：返回 `const void *` 转回结构体再比，用 `(x > y) - (x < y)` 的三路写法；`a->end - b->end` 遇到极端值会溢出，比较器还必须在整个数组上一致。
+- **排序键选错**：区间类最常见的是把开始时间当成结束时间排序；先写清判断条件再定键。
+- **相等元素的处理**：结束时间相同时顺序任意；重建队列时同身高要按 `k` 升序。
+- **区间边界与 int**：端点能否相接按题意决定（`start >= end` 还是 `start > end`）；坐标和箭的位置用 `long long` 存，`INT_MIN` 当负无穷。
+- **贪心换不来最优**：0/1 背包、面值不规整的硬币找零别硬套，先想 DP 或搜索。
+- **跳跃游戏 II 的计数时机**：在 `i == cur_end` 时加一，不要在每个位置都加。
+
+::: key
+判断能不能贪心：先找反例，再写交换论证；两样都拿不出来就退回动态规划或搜索。
+:::
+
+## 小结
+
+- 贪心需要贪心选择性质和最优子结构，与 DP 的区别是不枚举、不回退。
+- 交换论证是证明贪心的标准方法：找第一个差异，替换，保持最优。
+- 区间类问题多按结束时间或开始时间排序，配合堆或双指针。
+- 跳跃游戏用最远下标，加油站判断总油量并把起点后移。
+- 分发糖果左右各扫一遍；摆动序列只数相邻差值符号的变化。
+- Huffman 用堆合并最小权重；任务调度用最大频次公式或堆模拟。
+- 贪心失效的典型是 0/1 背包和面值不规整的硬币找零。
+- 常见坑：qsort 比较器溢出、排序键、相等元素、区间端点与 int 边界。
+""""",
+                    Summary: "贪心的适用条件与反例、交换论证、区间调度与会议室、跳跃游戏、加油站、Huffman 编码、任务调度，以及 C 语言里区间排序与 struct 比较函数。",
+                    Index: 16),
+                new(
+                    Id: "v9.algo-c.17",
+                    Title: "动态规划",
+                    BodyMd:
+"""""
+## 状态、转移与遍历顺序
+
+DP 适用于有最优子结构和重叠子问题的问题。三要素：**状态定义**、**转移方程**、**边界与遍历顺序**。无后效性：后续决策只依赖状态；状态不够时就把历史装进状态，如 `mask`、`tight`。
+
+::: note
+**状态定义先写成一句中文。**先写下「`dp[i][j]` 表示……时的最大/最小值」再写转移。写不出这句话，说明状态还没想清楚。
+:::
+
+## 四步：从暴力递归到空间优化
+
+按「暴力递归 → 记忆化 → 递推 → 空间优化」推进，前两步保证正确。斐波那契的暴力递归是 `O(2^n)`，记忆化与递推都是 `O(n)`，滚动变量后空间 `O(1)`。记忆化只算可达状态；递推便于滚动数组。记忆化数组用 `-1` 表未算，或选答案取不到的值（斐波那契用 0）。
+
+::: key
+**先写对，再优化。**递归函数的参数就是天然状态。确认暴力递归正确后加缓存，再改递推，最后压空间；跳过前两步直接写一维转移是 DP 错误的主要来源。
+:::
+
+```c title="fib_four_steps.c"
+#include <stdio.h>
+
+long long fib_rec(int n) {
+    return n < 2 ? n : fib_rec(n - 1) + fib_rec(n - 2);
+}
+static long long memo[100];
+long long fib_memo(int n) {
+    if (n < 2) return n;
+    if (memo[n]) return memo[n];
+    return memo[n] = fib_memo(n - 1) + fib_memo(n - 2);
+}
+long long fib_dp(int n) {
+    long long a = 0, b = 1;
+    for (int i = 0; i < n; i++) { long long c = a + b; a = b; b = c; }
+    return a;
+}
+```
+
+## 线性 DP：爬楼梯、打家劫舍与最大子数组和
+
+爬楼梯是 `dp[i] = dp[i-1] + dp[i-2]`，边界 `dp[0] = dp[1] = 1`。打家劫舍的 `dp[i]` 是前 i 间房的最大金额，取「不偷第 i 间」与「偷第 i 间并跳过第 i-1 间」的较大值；环形版本拆成不含首间和不含尾间两段。最大子数组和用 `cur` 表示以当前元素结尾的最大和。时间 `O(n)`、滚动后空间 `O(1)`；空数组返回 0，全负数数组取最大的那个负数。
+
+```c title="linear_dp.c"
+#include <stdio.h>
+
+long long climb_stairs(int n) {
+    long long a = 1, b = 1;
+    for (int i = 2; i <= n; i++) { long long c = a + b; a = b; b = c; }
+    return n == 0 ? 1 : b;
+}
+long long rob(const int *a, int n) {
+    long long prev = 0, cur = 0;
+    for (int i = 0; i < n; i++) {
+        long long take = prev + a[i];
+        prev = cur; cur = take > cur ? take : cur;
+    }
+    return cur;
+}
+long long max_subarray(const int *a, int n) {
+    if (n == 0) return 0;
+    long long best = a[0], cur = a[0];
+    for (int i = 1; i < n; i++) {
+        cur = cur + a[i] > a[i] ? cur + a[i] : a[i];
+        if (cur > best) best = cur;
+    }
+    return best;
+}
+```
+
+## 最长递增子序列：O(n²) 到 O(n log n)
+
+`dp[i]` 为以 `nums[i]` 结尾的最长严格递增子序列长度，枚举前驱，时间 `O(n²)`。维护 `tails[k]`：长度为 `k+1` 的递增子序列的**最小结尾**。`tails` 单调递增，可二分：严格递增用 lower_bound，非递减用 upper_bound，时间 `O(n log n)`、空间 `O(n)`。空数组返回 0；`tails` 不保证是真实子序列，只能求长度；输出方案要另记前驱。
+
+```c title="lis.c"
+#include <stdio.h>
+#include <stdlib.h>
+
+int lis_n2(const int *a, int n) {
+    if (n <= 0) return 0;
+    int *dp = malloc((size_t)n * sizeof *dp);
+    if (!dp) return -1;
+    int best = 0;
+    for (int i = 0; i < n; i++) {
+        dp[i] = 1;
+        for (int j = 0; j < i; j++)
+            if (a[j] < a[i] && dp[j] + 1 > dp[i]) dp[i] = dp[j] + 1;
+        if (dp[i] > best) best = dp[i];
+    }
+    free(dp); return best;
+}
+int lower_bound(const int *a, int n, int x) {
+    int l = 0, r = n;
+    while (l < r) {
+        int m = l + (r - l) / 2;
+        if (a[m] < x) l = m + 1;
+        else r = m;
+    }
+    return l;
+}
+int lis_nlogn(const int *a, int n) {
+    if (n <= 0) return 0;
+    int *tails = malloc((size_t)n * sizeof *tails);
+    if (!tails) return -1;
+    int len = 0;
+    for (int i = 0; i < n; i++) {
+        int p = lower_bound(tails, len, a[i]);
+        tails[p] = a[i];
+        if (p == len) len++;
+    }
+    free(tails); return len;
+}
+```
+
+## 背包：01 与完全，只差遍历方向
+
+`dp[i][c]` 是前 i 件物品、容量 c 的最大价值，01 背包转移为 `max(dp[i-1][c], dp[i-1][c-w]+v)`。压成一维后，**倒序**遍历容量保证 `dp[c-w]` 还是上一件物品的状态；**正序**时 `dp[c-w]` 可能已被当前物品更新，同一物品被重复选，恰好变成完全背包。前提：重量为正整数、容量非负；时间 `O(n·cap)`、空间 `O(cap)`。初始化：「至多容量」全 0；「恰好装满」只有 `dp[0] = 0`，其余负无穷。
+
+::: warn
+**一维背包先看循环方向。**01 背包倒序、完全背包正序、分组背包先固定组再倒序枚举容量。用「同一件物品能否被选两次」自测。
+:::
+
+```c title="knapsack_basic.c"
+#include <stdio.h>
+#include <stdlib.h>
+
+long long knapsack_01(const int *w, const int *v, int n, int cap) {
+    long long *dp = calloc((size_t)(cap + 1), sizeof *dp);
+    if (!dp) return -1;
+    for (int i = 0; i < n; i++)
+        for (int c = cap; c >= w[i]; c--)          /* 倒序 */
+            if (dp[c - w[i]] + v[i] > dp[c]) dp[c] = dp[c - w[i]] + v[i];
+    long long ans = dp[cap]; free(dp); return ans;
+}
+long long knapsack_complete(const int *w, const int *v, int n, int cap) {
+    long long *dp = calloc((size_t)(cap + 1), sizeof *dp);
+    if (!dp) return -1;
+    for (int i = 0; i < n; i++)
+        for (int c = w[i]; c <= cap; c++)          /* 正序 */
+            if (dp[c - w[i]] + v[i] > dp[c]) dp[c] = dp[c - w[i]] + v[i];
+    long long ans = dp[cap]; free(dp); return ans;
+}
+```
+
+## 多重背包、分组背包与方案计数
+
+多重背包每件有有限个：二进制拆分把 `count` 拆成 `1, 2, 4, …` 与余数，每组当新物品做 01 背包，复杂度 `O(cap·Σlog count)`。分组背包每组至多选一件：组外层、容量倒序、组内枚举。求方案数，物品外层、容量正序得到组合数（`dp[c] += dp[c-coin]`，`dp[0] = 1`），反过来得到排列数；求具体方案要另存选择或在二维表回溯。
+
+```c title="knapsack_variants.c"
+#include <stdio.h>
+#include <stdlib.h>
+
+long long knapsack_multi(const int *cnt, const int *w, const int *v,
+                         int n, int cap) {
+    long long *dp = calloc((size_t)(cap + 1), sizeof *dp);
+    if (!dp) return -1;
+    for (int i = 0; i < n; i++) {
+        int num = cnt[i], k = 1;
+        while (num > 0) {
+            int take = k < num ? k : num;
+            int ww = take * w[i], vv = take * v[i];
+            for (int c = cap; c >= ww; c--)
+                if (dp[c - ww] + vv > dp[c]) dp[c] = dp[c - ww] + vv;
+            num -= take; k *= 2;
+        }
+    }
+    long long ans = dp[cap]; free(dp); return ans;
+}
+long long group_knapsack(const int *w, const int *v, const int *gsz,
+                         int gn, int cap) {
+    long long *dp = calloc((size_t)(cap + 1), sizeof *dp);
+    if (!dp) return -1;
+    int idx = 0;
+    for (int i = 0; i < gn; i++) {
+        for (int c = cap; c >= 0; c--) {
+            long long best = dp[c];
+            for (int j = 0; j < gsz[i]; j++)
+                if (c >= w[idx + j] &&
+                    dp[c - w[idx + j]] + v[idx + j] > best)
+                    best = dp[c - w[idx + j]] + v[idx + j];
+            dp[c] = best;
+        }
+        idx += gsz[i];
+    }
+    long long ans = dp[cap]; free(dp); return ans;
+}
+long long count_ways(const int *coins, int n, int amount) {
+    long long *dp = calloc((size_t)(amount + 1), sizeof *dp);
+    if (!dp) return -1;
+    dp[0] = 1;
+    for (int i = 0; i < n; i++)
+        for (int a = coins[i]; a <= amount; a++) dp[a] += dp[a - coins[i]];
+    long long ans = dp[amount]; free(dp); return ans;
+}
+```
+
+## 二维 DP：LCS、编辑距离与网格
+
+最长公共子序列（LCS）：`dp[i][j]` 是两个前缀的 LCS 长度，字符相同取左上加一，否则取上、左的较大值。编辑距离：`dp[i][j]` 是把 `a` 前缀变成 `b` 前缀的最少操作数，相同不操作，不同取 `min(删除, 插入, 替换) + 1`；`dp[0][j] = j`、`dp[i][0] = i`。时间空间 `O(mn)`，压一行要保存左上角旧值。网格：最小路径和 `min(上, 左) + 网格值`，不同路径 `上 + 左`，第一行/列单独初始化。
+
+```c title="lcs.c"
+#include <stdio.h>
+#include <string.h>
+
+#define MAXN 1000
+static int dp[MAXN + 2][MAXN + 2];
+int lcs(const char *a, const char *b) {
+    int m = (int)strlen(a), n = (int)strlen(b);
+    for (int i = 0; i <= m; i++) dp[i][0] = 0;
+    for (int j = 0; j <= n; j++) dp[0][j] = 0;
+    for (int i = 1; i <= m; i++)
+        for (int j = 1; j <= n; j++)
+            if (a[i - 1] == b[j - 1]) dp[i][j] = dp[i - 1][j - 1] + 1;
+            else dp[i][j] = dp[i - 1][j] > dp[i][j - 1] ?
+                            dp[i - 1][j] : dp[i][j - 1];
+    return dp[m][n];
+}
+```
+
+```c title="edit_distance.c"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+int edit_distance(const char *a, const char *b) {
+    int m = (int)strlen(a), n = (int)strlen(b);
+    int *dp = malloc((size_t)(n + 1) * sizeof *dp);
+    if (!dp) return -1;
+    for (int j = 0; j <= n; j++) dp[j] = j;
+    for (int i = 1; i <= m; i++) {
+        int diag = dp[0]; dp[0] = i;
+        for (int j = 1; j <= n; j++) {
+            int up = dp[j], del = up + 1, ins = dp[j - 1] + 1;
+            int rep = diag + (a[i - 1] != b[j - 1]);
+            int best = del < ins ? del : ins;
+            dp[j] = rep < best ? rep : best;
+            diag = up;
+        }
+    }
+    int ans = dp[n]; free(dp); return ans;
+}
+```
+
+## 区间 DP：先短后长
+
+区间 DP 的状态是 `[i, j]`，转移枚举分割点 `k`；**必须先按区间长度从小到大计算**。最长回文子序列两端相同取内部加二，否则舍弃一端，时间 `O(n²)`。戳气球设 `k` 为最后戳破的气球，贡献 `a[i] * a[k] * a[j]`，两端补 1；矩阵链乘同理；石子合并为 `dp[i][k] + dp[k+1][j] + 区间和`，前缀和使区间和 `O(1)`，总时间 `O(n³)`。边界：`dp[i][i]` 按题意，长度 2 注意内部下标，空区间返回 0。
+
+::: danger
+**区间 DP 的顺序不能反。**先枚举左端点再枚举右端点的写法几乎必错，因为 `dp[i][j]` 依赖的 `dp[i+1][j]` 还没算出来。把长度放在最外层，并检查 `dp[i][i]` 和长度为 2 的边界。
+:::
+
+## 树形 DP：子树返回什么
+
+树形 DP 后序合并子树，关键是确定**每个节点向父节点返回什么**。打家劫舍 III 返回（不选当前节点最大值，选当前节点最大值），选当前节点时儿子必须不选。树的直径返回向下最长路径，用左右向下长度之和更新全局直径。最大路径和返回以当前节点为端点的向下最大和（负数分支舍去），用 `val + 左 + 右` 更新答案。时间 `O(n)`、递归栈 `O(h)`；链状树改显式栈。空树返回 0，单节点直径 0。
+
+```c title="tree_dp.c"
+#include <stdio.h>
+
+typedef struct { int val, left, right; } TNode;
+static int best_diameter;
+void rob_dfs(const TNode *t, int u, long long *no, long long *yes) {
+    if (u < 0) { *no = *yes = 0; return; }
+    long long l0, l1, r0, r1;
+    rob_dfs(t, t[u].left, &l0, &l1);
+    rob_dfs(t, t[u].right, &r0, &r1);
+    *no = (l0 > l1 ? l0 : l1) + (r0 > r1 ? r0 : r1);
+    *yes = t[u].val + l0 + r0;
+}
+long long rob_tree(const TNode *t, int root) {
+    if (root < 0) return 0;
+    long long no, yes;
+    rob_dfs(t, root, &no, &yes);
+    return no > yes ? no : yes;
+}
+int diam_dfs(const TNode *t, int u) {
+    if (u < 0) return 0;
+    int dl = diam_dfs(t, t[u].left), dr = diam_dfs(t, t[u].right);
+    if (dl + dr > best_diameter) best_diameter = dl + dr;
+    return (dl > dr ? dl : dr) + 1;
+}
+```
+
+## 状压 DP：集合用二进制表示
+
+`n ≤ 20` 用二进制位表示集合。TSP：`dp[mask][i]` 是已访问 `mask`、停在 `i` 的最短路径，枚举下一个点，`O(2^n·n²)` 时间、`O(2^n·n)` 空间。集合覆盖：`dp[mask]` 是覆盖到 `mask` 的最少集合数，转移 `mask | cov`。枚举子集 `sub = (sub - 1) & mask`，总量 `O(3^n)`。C 的位掩码用 `1U << n`；`1 << 31` 对 `int` 未定义。边界：TSP 起点 `dp[1][0] = 0`；无解返回哨兵。
+
+```c title="subset_enum.c"
+#include <stdio.h>
+
+int main(void) {
+    unsigned mask = 0b101U;
+    int cnt = 0;
+    for (unsigned sub = mask;; sub = (sub - 1U) & mask) {
+        printf("%u ", sub); cnt++;
+        if (sub == 0) break;
+    }
+    printf("| %d\n", cnt);
+    return 0;                          /* 5 4 1 0 | 4 */
+}
+```
+
+## 数位 DP：按位枚举
+
+模板参数：`pos` 当前位、`state` 题目相关状态、`tight` 是否与上界完全相等、`started` 是否已出现非零数字。`tight` 为真时当前位最多枚举到上界对应数字；`started` 排除前导零。复杂度 `O(位数 × 状态数 × 进制)`。下面统计 `1..n` 中数字 1 的总出现次数；不含相邻 1 的数把状态换成「上一位是否为 1」。边界：`n < 0` 返回 0。
+
+```c title="digit_dp.c"
+#include <stdio.h>
+#include <string.h>
+
+typedef struct { long long cnt, ones; } Res;
+static int digits[20], len;
+static Res memo[20][2];
+static int seen[20][2];
+Res dfs(int pos, int tight, int started) {
+    if (pos == len) return (Res){started ? 1 : 0, 0};
+    if (!tight && seen[pos][started]) return memo[pos][started];
+    int lim = tight ? digits[pos] : 9;
+    Res out = {0, 0};
+    for (int x = 0; x <= lim; x++) {
+        Res r = dfs(pos + 1, tight && x == lim, started || x != 0);
+        out.cnt += r.cnt; out.ones += r.ones;
+        if ((started || x != 0) && x == 1) out.ones += r.cnt;
+    }
+    if (!tight) { memo[pos][started] = out; seen[pos][started] = 1; }
+    return out;
+}
+long long count_ones(long long n) {
+    if (n <= 0) return 0;
+    len = 0;
+    for (long long x = n; x > 0; x /= 10) digits[len++] = (int)(x % 10);
+    for (int i = 0; i < len / 2; i++) {
+        int t = digits[i]; digits[i] = digits[len - 1 - i];
+        digits[len - 1 - i] = t;
+    }
+    memset(seen, 0, sizeof seen);
+    return dfs(0, 1, 0).ones;
+}
+```
+
+## 记忆化搜索、递推与优化
+
+| 对比项 | 记忆化搜索 | 递推填表 |
+| --- | --- | --- |
+| 方向 | 自顶向下，从目标状态出发 | 自底向上，从边界出发 |
+| 访问范围 | 只算可达状态 | 通常填满整张表 |
+| 递归深度 | 可能很深 | 无 |
+| 空间优化 | 较难滚动 | 容易滚动 |
+| 适合 | 状态稀疏、方向难写 | 顺序明确、需要压空间 |
+
+转移形如 `dp[i] = max(dp[j] + …)` 且候选 `j` 随 `i` 滑动时，单调队列维护最值，把 `O(n)` 枚举降为均摊 `O(1)`。用前缀和把长度不超过 `k` 的最大子数组和变成「两个前缀和之差最大」，队列存下标，时间 `O(n)`、空间 `O(n)`。
+
+## 常见坑与检查清单
+
+- **初始化**：最小设无穷大、最大设负无穷；计数 `dp[0] = 1`；「恰好装满」用负无穷。`memset` 只能按字节把数组设成 0 或 -1，其他值要循环填；全局与 `static` 数组默认 0。
+- **遍历顺序**：区间 DP 先长度、树形 DP 后序、01 背包倒序、完全背包正序、分组背包容量倒序。
+- **压缩后读到新值**：依赖「上一行」时要么倒序，要么用临时变量存旧值。
+- **取模**：减法先加 `MOD` 再取模；`int` 乘法写 `(long long)a * b % MOD`，`long long` 连乘也可能溢出。
+- **边界**：空数组、空串、单节点、容量 0 都要有定义良好的返回值。
+- **内存与递归**：二维数组用 `static` 或 `malloc` 连续内存，用 `dp[i * (n + 1) + j]` 下标；递归深度大时改递推，别赌默认栈，会爆栈。
+
+## 小结
+
+- DP 三要素是状态定义、转移方程、边界与遍历顺序，无后效性决定状态携带哪些历史信息。
+- 按暴力递归、记忆化、递推、空间优化四步走，前两步保证正确，后两步优化代价。
+- 线性 DP 常见状态是「前 i 个」或「以 i 结尾」；LIS 用贪心加二分可做到 `O(n log n)`。
+- 01 背包一维倒序、完全背包一维正序，方向反了会重复选物品；恰好装满要单独初始化。
+- 二维 DP 压缩空间时保存被覆盖的旧值；区间 DP 必须先按区间长度从小到大计算。
+- 树形 DP 先想清子树向父亲返回什么；状压 DP 适合 `n ≤ 20`，用位运算维护集合。
+""""",
+                    Summary: "状态定义与无后效性、线性 DP、01 / 完全 / 多重 / 分组背包、LIS 与 LCS、编辑距离、区间 DP、树形 DP、状压 DP、数位 DP、记忆化搜索，以及 C 语言二维数组的内存布局与溢出。",
+                    Index: 17),
+                new(
+                    Id: "v9.algo-c.18",
+                    Title: "字符串算法",
+                    BodyMd:
+"""""
+## 字符串的存储与 C 字符串
+
+C 的字符串是 `char` 数组，以 `'\0'` 结尾；`strlen` 数到结束符是 `O(n)`，循环里反复调用会变成 `O(n²)`。数组名作参数时退化成指针，`sizeof` 得到的是指针大小；`char a[8] = "abc"` 的剩余字节自动为 0。`snprintf` 的返回值可能大于缓冲区；`strcpy` 不查边界。重叠区域用 `memmove`，不要用 `memcpy`。
+
+::: note
+**先算长度再写缓冲区。**`snprintf(buf, sizeof buf, ...)` 的返回值可能不小于 `sizeof buf`，说明被截断。`strlen` 是 `O(n)`，不要放在循环条件里重复调用。
+:::
+
+```c title="string_basics.c"
+#include <stdio.h>
+#include <string.h>
+
+int main(void) {
+    const char *s = "algorithm";
+    char buf[16], o[16] = "abcdef";
+    int n = snprintf(buf, sizeof buf, "%s-%d", "algo", 7);
+    memmove(o + 2, o, 4);                       /* 重叠区域必须 memmove */
+    printf("%zu %s %d %s\n", strlen(s), buf, n, o);
+    return 0;
+}
+```
+
+## 字符串哈希：把子串变成整数
+
+把字符串看作 `BASE` 进制数，前缀哈希 `h[i+1] = h[i] * BASE + s[i]`，`p[i] = BASE^i`。子串 `s[l:r]` 的哈希是 `h[r] - h[l] * p[r-l]`。预处理 `O(n)`、查询 `O(1)`。C 里用 `unsigned long long` 的无符号溢出当模 `2^64`；`BASE` 取大于字符集的随机奇数。冲突用双哈希。
+
+::: warn
+**哈希相等不等于字符串相等。**冲突概率低也会发生，构造数据可能故意碰撞；正式评测优先双哈希或原文校验。
+:::
+
+```c title="rolling_hash.c"
+#include <stdio.h>
+#include <string.h>
+
+typedef unsigned long long u64;
+#define BASE 131ULL
+
+void build_hash(const char *s, u64 *h, u64 *p) {
+    int n = (int)strlen(s);
+    h[0] = 0; p[0] = 1;
+    for (int i = 0; i < n; i++) {
+        h[i + 1] = h[i] * BASE + (unsigned char)s[i];
+        p[i + 1] = p[i] * BASE;
+    }
+}
+u64 sub_hash(const u64 *h, const u64 *p, int l, int r) {
+    return h[r] - h[l] * p[r - l];     /* 无符号溢出 = 模 2^64 */
+}
+```
+
+## 最长重复子串：哈希 + 二分
+
+要求同一子串至少出现两次。长度有单调性：长度 `L` 能重复，更短也一定能重复。二分长度，每次把长度为 `L` 的子串哈希排序，相邻相等就说明重复。每轮 `O(n log n)`，总 `O(n log² n)`；用哈希表可到 `O(n log n)`。无重复、空串和单字符都返回 0。
+
+```c title="longest_duplicate.c"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef unsigned long long u64;
+#define BASE 1000003ULL
+int cmp_u64(const void *a, const void *b) {
+    u64 x = *(const u64 *)a, y = *(const u64 *)b;
+    return (x > y) - (x < y);
+}
+int has_dup(int n, const u64 *h, const u64 *p, int L) {
+    int cnt = n - L + 1;
+    u64 *a = malloc((size_t)cnt * sizeof *a);
+    if (!a) return -1;
+    for (int i = 0; i < cnt; i++) a[i] = h[i + L] - h[i] * p[L];
+    qsort(a, (size_t)cnt, sizeof *a, cmp_u64);
+    int dup = 0;
+    for (int i = 1; i < cnt; i++) if (a[i] == a[i - 1]) dup = 1;
+    free(a); return dup;
+}
+int longest_dup(const char *s) {
+    int n = (int)strlen(s);
+    if (n < 2) return 0;
+    u64 *h = malloc((size_t)(n + 1) * sizeof *h);
+    u64 *p = malloc((size_t)(n + 1) * sizeof *p);
+    if (!h || !p) { free(h); free(p); return -1; }
+    h[0] = 0; p[0] = 1;
+    for (int i = 0; i < n; i++) {
+        h[i + 1] = h[i] * BASE + (unsigned char)s[i];
+        p[i + 1] = p[i] * BASE;
+    }
+    int lo = 0, hi = n - 1;
+    while (lo < hi) {
+        int mid = lo + (hi - lo + 1) / 2;
+        if (has_dup(n, h, p, mid) > 0) lo = mid;
+        else hi = mid - 1;
+    }
+    free(h); free(p); return lo;
+}
+```
+
+## KMP 与前缀函数
+
+前缀函数 `pi[i]` 是 `s[0..i]` 的最长真前缀且同时为后缀的长度，`pi[0] = 0`。从 `j = pi[i-1]` 出发，不匹配就沿 `j = pi[j-1]` 回退。匹配文本时维护已匹配长度 `j`；到模式长度就记录起点并令 `j = pi[j-1]` 允许重叠。总时间 `O(n + m)`、空间 `O(m)`。`p = n - pi[n-1]` 是最短周期；`n % p == 0` 时 `s` 由长度为 `p` 的子串重复而成。
+
+::: key
+**KMP 的下标约定要统一。**这里 `pi` 是 0 起始数组，`pi[i]` 描述 `s[:i+1]`；有些教材的 `next[]` 从 1 开始且 `next[1] = 0`，两者相差一位，混用时边界会多匹配或少匹配一次。
+:::
+
+```c title="kmp.c"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+void prefix_function(const char *s, int *pi) {
+    int n = (int)strlen(s);
+    pi[0] = 0;
+    for (int i = 1; i < n; i++) {
+        int j = pi[i - 1];
+        while (j > 0 && s[i] != s[j]) j = pi[j - 1];
+        if (s[i] == s[j]) j++;
+        pi[i] = j;
+    }
+}
+int find_all(const char *text, const char *pat, int *pos) {
+    int n = (int)strlen(text), m = (int)strlen(pat);
+    if (m == 0) return -1;                 /* 约定：空模式不计 */
+    int *pi = malloc((size_t)m * sizeof *pi);
+    if (!pi) return -1;
+    prefix_function(pat, pi);
+    int cnt = 0, j = 0;
+    for (int i = 0; i < n; i++) {
+        while (j > 0 && text[i] != pat[j]) j = pi[j - 1];
+        if (text[i] == pat[j]) j++;
+        if (j == m) { pos[cnt++] = i - m + 1; j = pi[j - 1]; }
+    }
+    free(pi); return cnt;
+}
+int repeated_period(const char *s) {
+    int n = (int)strlen(s);
+    if (n == 0) return 0;
+    int *pi = malloc((size_t)n * sizeof *pi);
+    if (!pi) return -1;
+    prefix_function(s, pi);
+    int p = n - pi[n - 1];
+    free(pi);
+    return p < n && n % p == 0 ? p : 0;
+}
+```
+
+## Z 函数：与 KMP 的取舍
+
+`z[i]` 是 `s` 与 `s[i:]` 的最长公共前缀长度，`z[0] = 0`。维护最靠右的匹配区间 `[l, r)`：`i < r` 时取 `min(r - i, z[i - l])` 再向后扩展。每个位置最多扩展常数次，时间 `O(n)`、空间 `O(n)`。匹配模式构造 `pattern + "#" + text`，`z` 等于模式长度处就是一次匹配。Z 直接给出每个位置的 LCP、代码更短；KMP 在周期与失配转移上更顺手。
+
+| 对比项 | KMP | Z 函数 |
+| --- | --- | --- |
+| 核心数组 | `pi[i]`：前缀同时是后缀的长度 | `z[i]`：与后缀的 LCP |
+| 典型用途 | 模式匹配、周期、失配转移 | 所有位置 LCP、一次匹配多位置 |
+| 时间复杂度 | `O(n + m)` | `O(n + m)` |
+
+```c title="z_function.c"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+void z_function(const char *s, int *z) {
+    int n = (int)strlen(s);
+    z[0] = 0; int l = 0, r = 0;
+    for (int i = 1; i < n; i++) {
+        if (i < r) {
+            int k = z[i - l];
+            z[i] = r - i < k ? r - i : k;
+        }
+        while (i + z[i] < n && s[z[i]] == s[i + z[i]]) z[i]++;
+        if (i + z[i] > r) { l = i; r = i + z[i]; }
+    }
+}
+int z_search(const char *text, const char *pat) {
+    int n = (int)strlen(text), m = (int)strlen(pat);
+    if (m == 0) return 0;
+    size_t sz = (size_t)(m + 1 + n);
+    char *t = malloc(sz + 1);
+    if (!t) return -1;
+    memcpy(t, pat, (size_t)m);
+    t[m] = '#';
+    memcpy(t + m + 1, text, (size_t)n + 1);
+    int *z = malloc(sz * sizeof *z);
+    if (!z) { free(t); return -1; }
+    z_function(t, z);
+    int ans = -1;
+    for (int i = m + 1; i < (int)sz; i++)
+        if (z[i] == m) { ans = i - m - 1; break; }
+    free(z); free(t); return ans;
+}
+```
+
+## Trie：按前缀组织的树
+
+Trie 的每个节点代表一个前缀，边是字符；节点记录 `end`和 `through`（经过该前缀的单词数）。插入、查询、前缀计数都是 `O(L)`。C 用节点数组：孩子是 `next[26]` 下标，-1 表示没有；`malloc` 一块节点池，使用前把 next 全部置 -1，用完 `free`。空串落在根，重复插入累加计数。字典序第 k 小：当前节点 `end` 排在最前（短词比长词小），再按字符从小到大用 `through` 跳过整棵子树。
+
+```c title="trie.c"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define ALPHA 26
+#define MAXNODE 1024
+typedef struct { int next[ALPHA]; int end, through; } TrieNode;
+static TrieNode tr[MAXNODE];
+static int nodes;
+int trie_new(void) {
+    memset(&tr[nodes], 0, sizeof tr[nodes]);
+    for (int i = 0; i < ALPHA; i++) tr[nodes].next[i] = -1;
+    return nodes++;
+}
+void trie_insert(int root, const char *word) {
+    int u = root; tr[u].through++;
+    for (int i = 0; word[i]; i++) {
+        int c = word[i] - 'a';
+        if (tr[u].next[c] < 0) tr[u].next[c] = trie_new();
+        u = tr[u].next[c]; tr[u].through++;
+    }
+    tr[u].end++;
+}
+int trie_walk(int root, const char *s) {
+    int u = root;
+    for (int i = 0; s[i]; i++) {
+        u = tr[u].next[s[i] - 'a'];
+        if (u < 0) return -1;
+    }
+    return u;
+}
+int count_prefix(int root, const char *prefix) {
+    int u = trie_walk(root, prefix);
+    return u < 0 ? 0 : tr[u].through;
+}
+int trie_kth(int root, int k, char *out, int cap) {
+    if (k < 1 || k > tr[root].through) return 0;
+    int u = root, len = 0;
+    for (;;) {
+        if (tr[u].end > 0) {
+            if (k <= tr[u].end) { out[len] = '\0'; return 1; }
+            k -= tr[u].end;
+        }
+        int c = 0;
+        for (; c < ALPHA; c++) {
+            int v = tr[u].next[c];
+            if (v < 0) continue;
+            if (k > tr[v].through) { k -= tr[v].through; continue; }
+            break;
+        }
+        if (c == ALPHA || len + 1 >= cap) return 0;
+        u = tr[u].next[c]; out[len++] = (char)('a' + c);
+    }
+}
+```
+
+## Trie 进阶：最大异或对
+
+把每个数按二进制位从高到低插入二叉 Trie；查询时从高位优先走相反位，走不通才走同位，得到该数的最大异或值，对所有数取最大。时间 `O(n · B)`；`B` 取 30 覆盖非负 32 位 `int`。重复数和 0 都能处理；负数要按固定位宽转补码，或先转成非负。节点数组上界开到 `n * (B + 1)`。
+
+```c title="max_xor.c"
+#include <stdio.h>
+
+#define MAXBIT 30
+#define MAXNODE 32000
+static int ch[MAXNODE][2];
+static int cnt;
+int xor_new(void) { ch[cnt][0] = ch[cnt][1] = -1; return cnt++; }
+void xor_insert(int root, unsigned x) {
+    int u = root;
+    for (int b = MAXBIT; b >= 0; b--) {
+        int bit = (x >> b) & 1U;
+        if (ch[u][bit] < 0) ch[u][bit] = xor_new();
+        u = ch[u][bit];
+    }
+}
+unsigned max_xor(const unsigned *a, int n) {
+    if (n == 0) return 0;
+    cnt = 0; int root = xor_new();
+    for (int i = 0; i < n; i++) xor_insert(root, a[i]);
+    unsigned best = 0;
+    for (int i = 0; i < n; i++) {
+        int u = root; unsigned cur = 0;
+        for (int b = MAXBIT; b >= 0; b--) {
+            int bit = (a[i] >> b) & 1U, want = bit ^ 1;
+            if (ch[u][want] >= 0) { cur |= 1U << b; u = ch[u][want]; }
+            else u = ch[u][bit];
+        }
+        if (cur > best) best = cur;
+    }
+    return best;
+}
+```
+
+## Manacher：线性求最长回文子串
+
+在字符之间插入分隔符 `#`（两端放哨兵），奇偶回文统一成奇数长度处理。`p[i]` 是以 `i` 为中心的回文半径，也是原串中对应回文的长度。维护最靠右的回文区间，利用对称位置的 `p` 值先取下界再扩展；每个字符只被扩展常数次，`O(n)`。还原：起点 `(i - p[i]) / 2`、长度 `p[i]`。空串返回空串，单字符返回自身。
+
+```c title="manacher.c"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+int longest_palindrome(const char *s, int *start) {
+    int n = (int)strlen(s);
+    if (n == 0) { *start = 0; return 0; }
+    int len = 2 * n + 3;
+    char *t = malloc((size_t)len + 1);
+    int *p = calloc((size_t)len, sizeof *p);
+    if (!t || !p) { free(t); free(p); return -1; }
+    t[0] = '^'; t[1] = '#';
+    for (int i = 0; i < n; i++) { t[2 * i + 2] = s[i]; t[2 * i + 3] = '#'; }
+    t[len - 1] = '$'; t[len] = '\0';
+    int center = 0, right = 0, best = 0;
+    for (int i = 1; i < len - 1; i++) {
+        if (i < right) {
+            int lim = right - i, mir = p[2 * center - i];
+            p[i] = mir < lim ? mir : lim;
+        }
+        while (t[i - p[i] - 1] == t[i + p[i] + 1]) p[i]++;
+        if (i + p[i] > right) { center = i; right = i + p[i]; }
+        if (p[i] > best) { best = p[i]; *start = (i - p[i]) / 2; }
+    }
+    free(t); free(p); return best;
+}
+```
+
+## AC 自动机：多模式匹配的入口
+
+AC 自动机就是「Trie 上的 KMP」：每个节点加失配指针 `fail`，指向「当前前缀的最长真后缀且也是某模式前缀」的节点。按 BFS 求 `fail`：`u` 经字符 `c` 走向 `v` 时，令 `v.fail = next[u.fail][c]`。查询时沿 `next` 走，失配沿 `fail` 跳，把 `fail` 节点的 `out` 合并到当前节点。适用于模式多、文本长的一次扫描；只查单个模式用 KMP。节点数 `O(总模式长度)`。
+
+::: tip
+**什么时候需要 AC 自动机。**模式有几百个、文本有几十万字且要统计出现次数时才值得写；只查单个模式用 KMP。
+:::
+
+```text title="ac_automaton_structure.txt"
+Node：next[26] -> 节点编号，fail -> 失配指针，out -> 该节点结尾的模式数
+建树：把每个模式插入 Trie，经过节点可累计计数
+求 fail：BFS；u 的字符 c 边指向 v 时
+  v.fail = next[u.fail][c]，并把 fail 的 out 合并到 v
+匹配：沿 next 走，失配沿 fail 跳，命中累加 out
+```
+
+## 最小表示法与后缀数组
+
+**最小表示法**求循环同构串中字典序最小者的起点：双指针 `i`、`j` 与已匹配长度 `k`，比较 `s[(i+k) % n]` 与 `s[(j+k) % n]`；较大一侧可一次跳过 `k+1` 个起点，时间 `O(n)`、空间 `O(1)`。**后缀数组**是所有后缀按字典序排序后的起始下标，配合 LCP 数组可解决重复子串、最长公共子串等问题。C 里用倍增法可在 `O(n log n)` 内排序。
+
+```c title="min_representation.c"
+#include <stdio.h>
+#include <string.h>
+
+int min_rep(const char *s) {
+    int n = (int)strlen(s);
+    if (n == 0) return 0;
+    int i = 0, j = 1, k = 0;
+    while (i < n && j < n && k < n) {
+        char a = s[(i + k) % n], b = s[(j + k) % n];
+        if (a == b) { k++; continue; }
+        if (a > b) i = i + k + 1; else j = j + k + 1;
+        if (i == j) i++;
+        k = 0;
+    }
+    return i < j ? i : j;
+}
+```
+
+## 常见坑与检查清单
+
+- **空串与单字符**：每个函数先处理长度 0 和 1；空模式的匹配位置要有明确约定（这里包含末尾位置）。
+- **哈希基数**：`BASE` 不用 0 或 1，要大于字符集且随机；双哈希或命中后校验原文；`unsigned long long` 的溢出是定义良好的。
+- **KMP 下标**：0 起始的 `pi` 与 1 起始的 `next` 不能混用；完整匹配后要 `j = pi[j-1]` 继续找重叠匹配。
+- **Z 函数**：约定 `z[0] = 0`；区间是 `[l, r)`；分隔符不能出现在原字符集中。
+- **Trie 计数**：`through` 在根和进入子节点时都要累加；空串落在根；最大异或对注意位宽与负数。
+- **Manacher**：哨兵保证扩展不越界；半径换算原串下标要除以 2；先处理空串。
+- **AC 自动机**：把 `fail` 节点的 `out` 合并到当前节点，否则会漏后缀模式。
+- **缓冲区**：`strcpy` 不检查边界；`memcpy` 的重叠区域用 `memmove`；`snprintf` 的返回值可能大于缓冲区。
+
+## 小结
+
+- C 字符串以 `'\0'` 结尾，`strlen` 是 `O(n)`；写缓冲前先算长度，重叠拷贝用 `memmove`。
+- 滚动哈希把子串变成整数，子串公式 `h[r] - h[l] * p[r-l]`；冲突用双哈希或原文校验。
+- 最长重复子串可用「二分长度 + 哈希集合」在 `O(n log n)` 内求解。
+- KMP 的前缀函数同时解决模式匹配、最短周期与重复串判断，整体 `O(n + m)`。
+- Z 函数给出每个后缀与全串的 LCP，和 KMP 同为线性，按「周期/失配」还是「LCP 查询」选型。
+- Trie 适合前缀统计、字典序枚举与最大异或对；计数要沿路径累加。
+- Manacher 用分隔符统一奇偶回文，在线性时间内求最长回文子串。
+- AC 自动机是 Trie 加失配指针，适合一次扫描匹配大量模式。
+""""",
+                    Summary: "字符串哈希、KMP 与前缀函数、Z 函数、Trie 与 AC 自动机入口、Manacher 回文、最小表示法，以及 C 语言字符串的结束符、长度计算、缓冲区与字符串复制。",
+                    Index: 18),
+                new(
+                    Id: "v9.algo-c.19",
+                    Title: "位运算与数学",
+                    BodyMd:
+"""""
+## 二进制、补码与运算符优先级
+
+二进制第 i 位权是 2^i。C 的 `int` 通常 32 位，有符号溢出是未定义行为。补码：`~x == -x - 1`；负数右移在 C 里是实现定义，无符号右移是逻辑右移；优先级：`~` 高于 `<<`、`>>`，再是 `&`、`^`、`|`，比较最低；参与比较必须加括号。`1 << 31` 对 `int` 未定义，写 `1U << 31` 或 `1LL << 31`。`char`、`short` 参与运算会类型提升。
+
+::: note
+**位运算参与比较时加括号。**`x & 1 == 0` 在 Python 是 `(x & 1) == 0`，在 C 里 `==` 优先级高于 `&`，等于 `x & (1 == 0)`，跨语言抄代码时最容易踩。
+:::
+
+```c title="binary_basics.c"
+#include <limits.h>
+#include <stdio.h>
+
+int main(void) {
+    int a = 0b1011;
+    printf("%d %d %d\n", a, a >> 1, a << 2);      /* 11 5 44 */
+    unsigned u = UINT_MAX;
+    printf("%u %u\n", u >> 1, u << 1);            /* 逻辑右移、回绕 */
+    printf("%d %d\n", -5 >> 1, ~5);               /* gcc: -3 -6 */
+    printf("%u\n", 1U << 31);   /* 1U 避开 int 溢出 */
+    return 0;
+}
+```
+
+## 位运算常用技巧
+
+`x & 1` 判奇偶；`x & -x`（lowbit）取最低位的 1；`x & (x - 1)` 去掉最低位的 1，循环可枚举所有为 1 的位；`x > 0 && (x & (x - 1)) == 0` 判断 2 的幂。只有一个数出现奇数次时，全部异或即可得到它。位运算用 `unsigned`：`-x` 在 `INT_MIN` 会溢出，`x & (~x + 1U)` 更稳。交换两数可写 `a ^= b; b ^= a; a ^= b`，但两者不能是同变量或别名。
+
+```c title="bit_tricks.c"
+#include <stdbool.h>
+#include <stdio.h>
+
+int is_odd(unsigned x) { return (int)(x & 1U); }
+unsigned lowbit(unsigned x) { return x & (~x + 1U); }
+unsigned clear_lowest(unsigned x) { return x & (x - 1U); }
+bool is_power_of_two(unsigned x) { return x != 0 && (x & (x - 1U)) == 0; }
+int count_bits(unsigned x) {
+    int c = 0;
+    while (x) { x &= x - 1U; c++; }
+    return c;
+}
+unsigned single_number(const unsigned *a, int n) {
+    unsigned ans = 0;
+    for (int i = 0; i < n; i++) ans ^= a[i];
+    return ans;
+}
+int main(void) {
+    unsigned a[] = {4, 1, 2, 1, 2};
+    printf("%u %u %d %u %d\n", lowbit(12), clear_lowest(12),
+           count_bits(0b1011), single_number(a, 5),
+           (int)is_power_of_two(8));
+    return 0;
+}
+```
+
+## 枚举子集与状态压缩
+
+用 n 位二进制表示集合：`mask & (1U << i)` 判断元素 i 是否在集合中，`mask | (1U << i)` 加入，`mask & ~(1U << i)` 删除。枚举全部集合是 `0 .. (1 << n) - 1`，n 通常不超过 20；枚举 `mask` 的所有子集：从 `sub = mask` 开始反复 `sub = (sub - 1) & mask`，直到 0，包含空集。所有掩码的子集总量是 `3^n`，只适合小数据。元素状态要能用独立一位表示。
+
+```c title="subset_enum.c"
+#include <stdio.h>
+
+int main(void) {
+    unsigned mask = 0b101U;
+    int cnt = 0;
+    for (unsigned sub = mask;; sub = (sub - 1U) & mask) {
+        printf("%u ", sub); cnt++;
+        if (sub == 0) break;
+    }
+    printf("| %d\n", cnt);             /* 5 4 1 0 | 4 */
+    return 0;
+}
+```
+
+## 快速幂：迭代与递归
+
+求 `a^b mod m`：把 b 写成二进制，每次 b 右移一位、base 平方；当前位为 1 就把答案乘上 base。迭代 `O(log b)` 时间、`O(1)` 空间；递归版每次先算 `a^(b/2)`，`O(log b)` 时间和递归深度。边界：b=0 返回 `1 % m`；m=1 结果恒为 0；指数不能为负。C 的 `long long` 乘 `10^9` 量级两数约 `10^18` 未溢出，m 再大要 `__int128`。
+
+```c title="fast_power.c"
+#include <stdio.h>
+
+long long pow_mod(long long a, long long b, long long m) {
+    long long ans = 1 % m;
+    a %= m;
+    while (b > 0) {
+        if (b & 1LL) ans = ans * a % m;
+        a = a * a % m;
+        b >>= 1;
+    }
+    return ans;
+}
+long long pow_mod_rec(long long a, long long b, long long m) {
+    if (b == 0) return 1 % m;
+    long long half = pow_mod_rec(a, b / 2, m);
+    if (b & 1LL) return half * half % m * (a % m) % m;
+    return half * half % m;
+}
+```
+
+## 矩阵快速幂与斐波那契
+
+矩阵乘法满足结合律，快速幂可原样搬过去：结果初始化为单位矩阵，指数右移时矩阵平方。k×k 矩阵单次乘法 `O(k³)`，总时间 `O(k³ log n)`、空间 `O(k²)`。斐波那契对应 `[[1,1],[1,0]]`，`M^n` 的右上角是 `F(n)`（`F(0)=0`）。每一步乘法都要取模。
+
+```c title="matrix_power.c"
+#include <stdio.h>
+
+typedef struct { long long m[2][2]; } Mat;
+Mat mat_mul(Mat a, Mat b, long long mod) {
+    Mat c = {{{0, 0}, {0, 0}}};
+    for (int i = 0; i < 2; i++)
+        for (int k = 0; k < 2; k++)
+            for (int j = 0; j < 2; j++)
+                c.m[i][j] = (c.m[i][j] + a.m[i][k] * b.m[k][j]) % mod;
+    return c;
+}
+Mat mat_pow(Mat base, long long exp, long long mod) {
+    Mat res = {{{1, 0}, {0, 1}}};
+    while (exp > 0) {
+        if (exp & 1LL) res = mat_mul(res, base, mod);
+        base = mat_mul(base, base, mod);
+        exp >>= 1;
+    }
+    return res;
+}
+long long fib(long long n, long long mod) {
+    if (n == 0) return 0;
+    Mat base = {{{1, 1}, {1, 0}}};
+    return mat_pow(base, n, mod).m[0][1];
+}
+```
+
+## GCD、LCM 与扩展欧几里得
+
+欧几里得算法 `gcd(a,b) = gcd(b, a % b)` 直到 b=0；`lcm(a,b) = a / gcd(a,b) * b`；扩展欧几里得求 `(g,x,y)` 使 `a*x + b*y = g`：由 `b*x1 + (a%b)*y1 = g` 回推 `x = y1`、`y = x1 - (a/b)*y1`；a、b 非负，系数可能为负，验算 `a*x + b*y == g`。
+
+```c title="gcd_extgcd.c"
+#include <stdio.h>
+#include <stdlib.h>
+
+long long gcd(long long a, long long b) {
+    a = llabs(a); b = llabs(b);
+    while (b) { long long t = a % b; a = b; b = t; }
+    return a;
+}
+long long lcm(long long a, long long b) {
+    if (a == 0 || b == 0) return 0;
+    return llabs(a / gcd(a, b) * b);
+}
+long long extgcd(long long a, long long b, long long *x, long long *y) {
+    if (b == 0) { *x = 1; *y = 0; return a; }
+    long long x1, y1;
+    long long g = extgcd(b, a % b, &x1, &y1);
+    *x = y1; *y = x1 - (a / b) * y1;
+    return g;
+}
+```
+
+## 同余、逆元与负数取模
+
+`a ≡ b (mod m)` 表示差是 m 的倍数。加减乘可随时取模；除法要乘逆元，`a` 的逆元存在当且仅当 `gcd(a,m)=1`。扩展欧几里得对任意互素模数有效，算出 x 后取 `x % m`；费马小定理在 m 为素数且 a 不被 m 整除时给出 `a^(m-2) mod m`。负数取模：C 的 `%` 保留被除数符号，`-7 % 3 == -1`，需要非负余数写 `(x % m + m) % m`。
+
+::: warn
+**逆元的前提是互素。**模数不是素数时不能用费马小定理；写库函数先判 `gcd(a, m) == 1`。
+:::
+
+```c title="mod_inverse.c"
+#include <stdio.h>
+
+long long mod_pow(long long a, long long b, long long m) {
+    long long ans = 1 % m; a %= m;
+    while (b > 0) {
+        if (b & 1LL) ans = ans * a % m;
+        a = a * a % m; b >>= 1;
+    }
+    return ans;
+}
+long long norm(long long x, long long m) { return (x % m + m) % m; }
+long long inv_ext(long long a, long long m) {
+    long long old_r = a, r = m, old_s = 1, s = 0;
+    while (r) {
+        long long q = old_r / r, t;
+        t = old_r - q * r; old_r = r; r = t;
+        t = old_s - q * s; old_s = s; s = t;
+    }
+    if (old_r != 1) return -1;
+    return norm(old_s, m);
+}
+long long inv_fermat(long long a, long long p) {
+    return mod_pow(a, p - 2, p);
+}
+```
+
+## 素数筛：埃氏与线性筛
+
+埃氏筛：若 i 是素数，把 `i*i, i*i+i, …` 标记为合数；从 `i*i` 开始因为更小的倍数已被更小的素因子筛过，时间 `O(n log log n)`。线性筛：对每个 i 遍历已发现的素数 p 标记 `i*p`，p 整除 i 时立即 break；每个合数只被最小素因子标记一次，时间 `O(n)`。边界：n<2 返回 0；0、1 不是素数；C 用 `(long long)i * i <= n` 防溢出；注意数组是否包含 n。
+
+```c title="sieve.c"
+#include <stdio.h>
+#include <stdlib.h>
+
+int sieve_eratosthenes(int n, int *primes) {
+    if (n < 2) return 0;
+    unsigned char *composite = calloc((size_t)n + 1, 1);
+    if (!composite) return -1;
+    int cnt = 0;
+    for (int i = 2; i <= n; i++) {
+        if (composite[i]) continue;
+        primes[cnt++] = i;
+        if ((long long)i * i <= n)
+            for (long long j = (long long)i * i; j <= n; j += i)
+                composite[j] = 1;
+    }
+    free(composite); return cnt;
+}
+int sieve_linear(int n, int *primes) {
+    if (n < 2) return 0;
+    unsigned char *composite = calloc((size_t)n + 1, 1);
+    if (!composite) return -1;
+    int cnt = 0;
+    for (int i = 2; i <= n; i++) {
+        if (!composite[i]) primes[cnt++] = i;
+        for (int j = 0; j < cnt && (long long)i * primes[j] <= n; j++) {
+            composite[i * primes[j]] = 1;
+            if (i % primes[j] == 0) break;
+        }
+    }
+    free(composite); return cnt;
+}
+```
+
+## 分解质因数与约数枚举
+
+试除法从 2 试到 `sqrt(n)`：能整除就统计指数并持续除尽，最后大于 1 的剩余部分是素因子。最坏 `O(sqrt n)`。枚举约数试到 `sqrt(n)`，每找到 i 同时记录 i 与 n//i。边界：n=1 的质因数表为空、正约数为 `[1]`；负数先取绝对值。
+
+```c title="factorize.c"
+#include <stdio.h>
+
+typedef struct { long long p; int e; } Factor;
+int factorize(long long n, Factor *out) {
+    int cnt = 0;
+    for (long long p = 2; p <= n / p; p += (p == 2 ? 1 : 2)) {
+        if (n % p) continue;
+        int e = 0;
+        while (n % p == 0) { n /= p; e++; }
+        out[cnt++] = (Factor){p, e};
+    }
+    if (n > 1) out[cnt++] = (Factor){n, 1};
+    return cnt;
+}
+int divisors(long long n, long long *out) {
+    int cnt = 0;
+    for (long long d = 1; d <= n / d; d++) {
+        if (n % d) continue;
+        out[cnt++] = d;
+        if (d != n / d) out[cnt++] = n / d;
+    }
+    return cnt;
+}
+```
+
+## 组合数：杨辉三角、阶乘逆元与卢卡斯
+
+杨辉三角：`C(n,k) = C(n-1,k-1) + C(n-1,k)`，阶乘加逆元：预处理 `fact` 与 `invfact`，`C(n,k)=fact[n]*invfact[k]*invfact[n-k] % p`，`O(n)` 预处理、`O(1)` 查询，要求 p 为素数且 n < p。卢卡斯定理处理大 n：把 n、k 写成 p 进制，`C(n,k) ≡ ∏ C(n_i,k_i) (mod p)`；某位 `k_i > n_i` 时结果为 0。
+
+::: key
+**n 不小于模数时用卢卡斯。**阶乘逆元法在 n ≥ p 时得到 0 和不可逆的阶乘；先检查 `n < p`，不满足就换卢卡斯或杨辉三角。
+:::
+
+```c title="combinations.c"
+#include <stdio.h>
+#include <stdlib.h>
+
+long long mod_pow(long long a, long long b, long long p) {
+    long long ans = 1 % p; a %= p;
+    while (b > 0) {
+        if (b & 1LL) ans = ans * a % p;
+        a = a * a % p; b >>= 1;
+    }
+    return ans;
+}
+long long comb_pascal(int n, int k, long long p) {
+    if (k < 0 || k > n) return 0;
+    if (k > n - k) k = n - k;
+    long long *row = calloc((size_t)k + 1, sizeof *row);
+    if (!row) return -1;
+    row[0] = 1 % p;
+    for (int i = 1; i <= n; i++)
+        for (int j = i < k ? i : k; j >= 1; j--)
+            row[j] = (row[j] + row[j - 1]) % p;
+    long long ans = row[k]; free(row); return ans;
+}
+void prepare_fact(int n, long long p, long long *fact, long long *invfact) {
+    fact[0] = 1;
+    for (int i = 1; i <= n; i++) fact[i] = fact[i - 1] * i % p;
+    invfact[n] = mod_pow(fact[n], p - 2, p);
+    for (int i = n; i > 0; i--) invfact[i - 1] = invfact[i] * i % p;
+}
+long long comb_fact(int n, int k, long long p, const long long *fact,
+                    const long long *invfact) {
+    if (k < 0 || k > n) return 0;
+    return fact[n] * invfact[k] % p * invfact[n - k] % p;
+}
+long long lucas(long long n, long long k, long long p,
+                const long long *fact, const long long *invfact) {
+    long long ans = 1;
+    while (n > 0 || k > 0) {
+        if (k % p > n % p) return 0;
+        long long part = comb_fact((int)(n % p), (int)(k % p), p,
+                                   fact, invfact);
+        ans = ans * part % p;
+        n /= p; k /= p;
+    }
+    return ans;
+}
+```
+
+## 容斥原理与鸽巢原理
+
+容斥原理：`|A∪B| = |A|+|B| - |A∩B|`；对 k 个条件枚举非空子集 S，奇数个集合的交集加、偶数个减。时间 `O(2^k · k)`。鸽巢原理：N 个物品放进 k 个盒子，N>k 时至少一个盒子有两个；推广为某个盒子不少于 `ceil(N/k)`。常见应用：`n+1` 个前缀和按 n 取模必有重复，故存在连续子数组的和被 n 整除。
+
+```c title="inclusion_exclusion.c"
+#include <stdio.h>
+
+long long gcd(long long a, long long b) {
+    while (b) { long long t = a % b; a = b; b = t; }
+    return a;
+}
+int count_divisible(int n, const int *primes, int k) {
+    int total = 0;
+    for (int mask = 1; mask < (1 << k); mask++) {
+        long long mult = 1; int bits = 0;
+        for (int i = 0; i < k; i++)
+            if (mask >> i & 1) {
+                mult = mult / gcd(mult, primes[i]) * primes[i];
+                bits++;
+            }
+        int c = (int)(n / mult);
+        total += bits % 2 ? c : -c;
+    }
+    return total;
+}
+```
+
+## 常见计数模型
+
+计数模型：加法与乘法原理；排列 `P(n,k) = n!/(n-k)!`、组合 `C(n,k) = n!/(k!(n-k)!)`、可重复组合 `C(n+k-1,k)`；圆排列 `(n-1)!`、重复元素排列 `n!/(c1!·c2!·…)`；错排 `D(n)=(n-1)(D(n-1)+D(n-2))`；卡特兰数 `C(2n,n)/(n+1)`。
+
+## 常见坑：溢出、负数取模与浮点
+
+**溢出**：C 的 `int` 通常 32 位，两个 `10^9` 相乘就超出范围，有符号溢出是未定义行为，无符号按 `2^32` 回绕。乘法前先转 `long long`：`1LL * a * b % MOD`；模乘接近 `10^18` 时用 `__int128`。**负数取模**：`-7 % 3 == -1`，需要非负余数写 `(x % m + m) % m`。**浮点误差**：`0.1 + 0.2 != 0.3`，比较用 `fabs(a - b) < 1e-9`。
+
+| 行为 | Python | C |
+| --- | --- | --- |
+| 整数溢出 | 任意精度，不溢出 | 固定位宽，有符号溢出未定义 |
+| 负数右移 | 算术右移 | 实现定义（gcc 算术右移） |
+| 负数取模 | `-7 % 3 == 2` | `-7 % 3 == -1` |
+
+::: danger
+**C 的乘法先转型再乘。**`a * b % MOD` 中 a、b 都是 `int` 时乘法先溢出；写成 `(long long)a * b % MOD`。
+:::
+
+```c title="overflow.c"
+#include <stdio.h>
+
+int main(void) {
+    int a = 1000000000, b = 1000000000;
+    long long safe = 1LL * a * b % 1000000007LL;
+    unsigned int wrapped = (unsigned int)a * (unsigned int)b;
+    printf("%lld %u\n", safe, wrapped);
+    printf("%d %d\n", -7 % 3, (-7 % 3 + 3) % 3);
+    return 0;                         /* 49 1000000000 ; -1 2 */
+}
+```
+
+## 小结
+
+- C 的整数是固定位宽，有符号溢出未定义；补码下 `~x == -x - 1`，负数右移是实现定义。
+- `x & -x` 取 lowbit，`x & (x - 1)` 去掉最低位的 1；异或可找唯一奇数次出现的数。
+- 枚举子集用 `sub = (sub - 1) & mask`，所有掩码的子集总量是 `O(3^n)`。
+- 快速幂用二进制拆分指数，`O(log b)`；矩阵快速幂把同一模板用于线性递推。
+- 扩展欧几里得求 `a*x + b*y = gcd(a,b)`；逆元存在的前提是 `gcd(a,m)=1`。
+- 埃氏筛 `O(n log log n)`，线性筛 `O(n)`；分解质因数试除到 `sqrt(n)`。
+- 杨辉三角适合小 n，阶乘逆元适合素数模且 `n < p`，`n ≥ p` 时用卢卡斯定理。
+- 容斥、鸽巢与计数模型先确认对象是否区分、顺序是否算不同，并注意取模与溢出。
+""""",
+                    Summary: "位运算技巧（lowbit / 枚举子集 / 异或）、快速幂与矩阵快速幂、GCD 与扩展欧几里得、素数筛、组合数与逆元、容斥原理，以及 C 语言的整数溢出、long long 与取模。",
+                    Index: 19),
+                new(
+                    Id: "v9.algo-c.20",
+                    Title: "高级数据结构与面试地图",
+                    BodyMd:
+"""""
+﻿## 树状数组
+
+### lowbit 与结构
+
+树状数组（Fenwick Tree）用一个数组维护前缀信息。核心是 `lowbit(x) = x & -x`，它取到 x 的二进制最低位的 1 所代表的值。`tree[i]` 管理区间 `[i - lowbit(i) + 1, i]` 的和。C 语言里用一个结构体包住 `n` 和数组：
+
+```c title="fenwick.c"
+#include <stdlib.h>
+
+typedef struct {
+    int n;
+    int *tree;
+} Fenwick;
+
+int fenwick_init(Fenwick *fw, int n) {
+    fw->n = n;
+    fw->tree = calloc((size_t)(n + 1), sizeof(int));
+    return fw->tree != NULL;
+}
+
+void fenwick_add(Fenwick *fw, int i, int delta) {
+    while (i <= fw->n) {
+        fw->tree[i] += delta;
+        i += i & -i;
+    }
+}
+
+int fenwick_prefix(const Fenwick *fw, int i) {
+    int total = 0;
+    while (i > 0) {
+        total += fw->tree[i];
+        i -= i & -i;
+    }
+    return total;
+}
+
+int fenwick_range(const Fenwick *fw, int l, int r) {
+    return fenwick_prefix(fw, r) - fenwick_prefix(fw, l - 1);
+}
+
+void fenwick_free(Fenwick *fw) {
+    free(fw->tree);
+    fw->tree = NULL;
+}
+```
+
+下标从 1 开始。修改和查询都是 `O(log n)`，常数比线段树小，代码也短。调用方要记得 `fenwick_free`。
+
+### 单点修改与区间查询
+
+上面的实现就是「单点加、前缀和」。求区间和用两个前缀相减。适合：动态前缀和、逆序对计数、动态排名。
+
+### 区间修改与单点查询
+
+把树状数组维护在差分数组上：区间 `[l, r]` 加 v 变成 `add(l, v)` 和 `add(r+1, -v)`，单点查询就是前缀和。这样区间修改、单点查询都是 `O(log n)`。
+
+::: note
+树状数组能做的事线段树都能做，但树状数组常数更小、代码更短。能用树状数组就别上线段树。
+:::
+
+## 线段树
+
+### 结构与建树
+
+线段树把区间二分，每个节点存一个区间的统计值。数组实现时，节点 `i` 的左右孩子是 `2i` 和 `2i+1`。C 语言里用一个结构体管理数组，大小为 `4n + 4`：
+
+```c title="segment_tree.c"
+#include <stdlib.h>
+
+typedef struct {
+    int n;
+    int *tree;
+} SegTree;
+
+static void build(int *tree, int node, int lo, int hi, const int *a) {
+    if (lo == hi) {
+        tree[node] = a[lo];
+        return;
+    }
+    int mid = lo + (hi - lo) / 2;
+    build(tree, node * 2, lo, mid, a);
+    build(tree, node * 2 + 1, mid + 1, hi, a);
+    tree[node] = tree[node * 2] + tree[node * 2 + 1];
+}
+
+SegTree *segtree_create(const int *a, int n) {
+    SegTree *st = malloc(sizeof(SegTree));
+    if (st == NULL) {
+        return NULL;
+    }
+    st->n = n;
+    st->tree = calloc((size_t)(4 * n + 4), sizeof(int));
+    if (st->tree == NULL) {
+        free(st);
+        return NULL;
+    }
+    build(st->tree, 1, 0, n - 1, a);
+    return st;
+}
+
+static int query(const int *tree, int node, int lo, int hi,
+                 int l, int r) {
+    if (r < lo || hi < l) {
+        return 0;
+    }
+    if (l <= lo && hi <= r) {
+        return tree[node];
+    }
+    int mid = lo + (hi - lo) / 2;
+    return query(tree, node * 2, lo, mid, l, r)
+         + query(tree, node * 2 + 1, mid + 1, hi, l, r);
+}
+
+int segtree_query(const SegTree *st, int l, int r) {
+    return query(st->tree, 1, 0, st->n - 1, l, r);
+}
+
+void segtree_free(SegTree *st) {
+    if (st != NULL) {
+        free(st->tree);
+        free(st);
+    }
+}
+```
+
+建树 `O(n)`，单次查询 `O(log n)`。`segtree_create` 失败返回 `NULL`，调用方要检查。
+
+### 懒标记
+
+区间修改如果每次都递归到叶子，复杂度会退化。懒标记（lazy）把「这个区间整体加了 v」记下来，等到需要访问子区间时再下推：
+
+```c title="lazy_seg.c"
+#include <stdlib.h>
+
+void apply_lazy(int *tree, int *lazy, int node, int lo, int hi, int v) {
+    tree[node] += v * (hi - lo + 1);
+    lazy[node] += v;
+}
+
+void push_down(int *tree, int *lazy, int node, int lo, int hi) {
+    int mid = lo + (hi - lo) / 2;
+    if (lazy[node] == 0 || lo == hi) {
+        return;
+    }
+    apply_lazy(tree, lazy, node * 2, lo, mid, lazy[node]);
+    apply_lazy(tree, lazy, node * 2 + 1, mid + 1, hi, lazy[node]);
+    lazy[node] = 0;
+}
+```
+
+修改和查询都带着懒标记下推，均摊 `O(log n)`。懒标记的难点在「标记怎么合并」和「下推时机」，写之前先把这两件事定义清楚。`lazy` 数组要和 `tree` 一样用 `calloc` 分配，大小 `4n + 4`。
+
+### 离散化与动态开点
+
+值域很大但实际出现的点不多时，先把所有坐标收集起来排序去重（离散化），再建线段树。C 语言里用 `qsort` 加去重，查询时用 `lower_bound` 映射回原值。如果连坐标数量都很大、但操作次数有限，可以用动态开点：只在实际访问到的节点上分配空间。
+
+## ST 表与 RMQ
+
+### 稀疏表
+
+ST 表用于「静态数组、多次区间最值查询」。预处理 `st[j][i]` 表示从 i 开始长度为 `2^j` 的区间最值：
+
+```c title="sparse_table.c"
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct {
+    int n;
+    int k;
+    int **st;
+} SparseTable;
+
+SparseTable *st_create(const int *a, int n) {
+    SparseTable *s = malloc(sizeof(SparseTable));
+    if (s == NULL) {
+        return NULL;
+    }
+    s->n = n;
+    s->k = 1;
+    while ((1 << s->k) <= n) {
+        s->k++;
+    }
+    s->st = malloc((size_t)s->k * sizeof(int *));
+    if (s->st == NULL) {
+        free(s);
+        return NULL;
+    }
+    for (int j = 0; j < s->k; j++) {
+        s->st[j] = malloc((size_t)n * sizeof(int));
+        if (s->st[j] == NULL) {
+            while (j-- > 0) {
+                free(s->st[j]);
+            }
+            free(s->st);
+            free(s);
+            return NULL;
+        }
+    }
+    memcpy(s->st[0], a, (size_t)n * sizeof(int));
+    for (int j = 1; j < s->k; j++) {
+        int half = 1 << (j - 1);
+        int span = 1 << j;
+        for (int i = 0; i + span <= n; i++) {
+            int x = s->st[j - 1][i];
+            int y = s->st[j - 1][i + half];
+            s->st[j][i] = x < y ? x : y;
+        }
+    }
+    return s;
+}
+
+int st_query(const SparseTable *s, int l, int r) {
+    int len = r - l + 1;
+    int j = 0;
+    while ((1 << (j + 1)) <= len) {
+        j++;
+    }
+    int x = s->st[j][l];
+    int y = s->st[j][r - (1 << j) + 1];
+    return x < y ? x : y;
+}
+
+void st_free(SparseTable *s) {
+    if (s == NULL) {
+        return;
+    }
+    for (int j = 0; j < s->k; j++) {
+        free(s->st[j]);
+    }
+    free(s->st);
+    free(s);
+}
+```
+
+预处理 `O(n log n)`，查询 `O(1)`。
+
+### 适用条件
+
+ST 表不支持修改。数组一旦要动态更新，就得换线段树或树状数组。查询可重复贡献（最值、GCD）时才能用「两个重叠区间」拼出答案，区间和不行。
+
+## 扫描线与计算几何入门
+
+### 扫描线求矩形面积
+
+把矩形拆成「左边进入」「右边离开」两条竖边，按 x 排序，用线段树维护当前被覆盖的 y 长度，累加面积：
+
+```text title="sweep-line.txt"
+事件：(x, y1, y2, type)
+type = +1 表示进入，-1 表示离开
+按 x 排序后依次处理：
+  面积 += 当前覆盖长度 * (x - 上一个 x)
+  更新 y 区间覆盖计数
+```
+
+这是「离线 + 数据结构」的典型组合。C 语言里事件用结构体数组 + `qsort`，y 坐标离散化后再建线段树。
+
+### 向量与叉积
+
+二维向量 `(x, y)` 的叉积 `a × b = ax*by - ay*bx`：
+
+- 大于 0：b 在 a 的逆时针方向。
+- 小于 0：b 在 a 的顺时针方向。
+- 等于 0：共线。
+
+叉积可以用 `long long` 避免溢出。它可以判断三点转向、线段相交、求多边形面积（鞋带公式）：
+
+```c title="cross.c"
+typedef struct {
+    long long x;
+    long long y;
+} Vec;
+
+long long cross(Vec a, Vec b) {
+    return a.x * b.y - a.y * b.x;
+}
+
+long long cross3(Vec o, Vec a, Vec b) {
+    Vec u = {a.x - o.x, a.y - o.y};
+    Vec v = {b.x - o.x, b.y - o.y};
+    return cross(u, v);
+}
+```
+
+### 凸包
+
+Andrew 算法：按 x 排序，先求下凸壳再求上凸壳，用叉积保证「左转」：
+
+```c title="convex_hull.c"
+#include <stdlib.h>
+
+typedef struct {
+    long long x;
+    long long y;
+} Point;
+
+static long long cross(Point o, Point a, Point b) {
+    return (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+}
+
+static int cmp_point(const void *pa, const void *pb) {
+    const Point *a = pa;
+    const Point *b = pb;
+    if (a->x != b->x) {
+        return (a->x > b->x) - (a->x < b->x);
+    }
+    return (a->y > b->y) - (a->y < b->y);
+}
+
+int convex_hull(Point *pts, int n, Point *hull) {
+    qsort(pts, (size_t)n, sizeof(Point), cmp_point);
+    int m = 0;
+    for (int i = 0; i < n; i++) {
+        while (m >= 2 && cross(hull[m - 2], hull[m - 1], pts[i]) <= 0) {
+            m--;
+        }
+        hull[m++] = pts[i];
+    }
+    int lower = m;
+    for (int i = n - 2; i >= 0; i--) {
+        while (m > lower &&
+               cross(hull[m - 2], hull[m - 1], pts[i]) <= 0) {
+            m--;
+        }
+        hull[m++] = pts[i];
+    }
+    if (n > 1) {
+        m--;
+    }
+    return m;
+}
+```
+
+复杂度 `O(n log n)`，主要花在排序上。输入有重复点时要先去重，否则会出现零长度边。
+
+## 分块与莫队
+
+### 分块
+
+把数组切成大小约 `√n` 的块，整块打标记、零散元素暴力处理。单次区间操作 `O(√n)`，代码比线段树简单：
+
+```c title="blocks.c"
+#include <stdlib.h>
+
+typedef struct {
+    int n;
+    int bs;
+    int nb;
+    int *a;
+    int *sum;
+} Blocks;
+
+int blocks_init(Blocks *b, const int *a, int n) {
+    b->n = n;
+    b->bs = 1;
+    while (b->bs * b->bs < n) {
+        b->bs++;
+    }
+    b->nb = (n + b->bs - 1) / b->bs;
+    b->a = malloc((size_t)n * sizeof(int));
+    b->sum = calloc((size_t)b->nb, sizeof(int));
+    if (b->a == NULL || b->sum == NULL) {
+        free(b->a);
+        free(b->sum);
+        b->a = NULL;
+        b->sum = NULL;
+        return 0;
+    }
+    for (int i = 0; i < n; i++) {
+        b->a[i] = a[i];
+        b->sum[i / b->bs] += a[i];
+    }
+    return 1;
+}
+
+int blocks_query(const Blocks *b, int l, int r) {
+    int total = 0;
+    while (l <= r && l % b->bs != 0) {
+        total += b->a[l++];
+    }
+    while (l <= r && (r + 1) % b->bs != 0) {
+        total += b->a[r--];
+    }
+    while (l <= r) {
+        total += b->sum[l / b->bs];
+        l += b->bs;
+    }
+    return total;
+}
+
+void blocks_free(Blocks *b) {
+    free(b->a);
+    free(b->sum);
+    b->a = NULL;
+    b->sum = NULL;
+}
+```
+
+`blocks_query` 的边界写法是「左右两边零散元素先处理，剩余整块直接加」。
+
+### 莫队
+
+莫队用于离线区间查询：把查询按左端点所在块排序，块内按右端点排序，通过移动 `[l, r]` 两个指针增量维护答案。总移动次数约 `O(n√n)`，适合「增加/删除一个元素容易、合并两个区间困难」的统计题。
+
+::: warn
+莫队依赖「答案可以增量更新」。如果删掉一个元素后无法快速恢复答案，就不适合莫队。
+:::
+
+## 图论进阶专题
+
+### 强连通分量与缩点
+
+有向图中，任意两点互相可达的极大点集叫强连通分量（SCC）。Tarjan 用一次 DFS，配合 `dfn`（访问时间）和 `low`（能回溯到的最早时间）求 SCC。C 语言里用链式前向星存图：
+
+```c title="tarjan_scc.c"
+#include <stdbool.h>
+#include <string.h>
+
+#define MAXN 1000
+#define MAXM 5000
+
+int head[MAXN];
+int to[MAXM];
+int nxt[MAXM];
+int edge_cnt;
+
+int dfn[MAXN];
+int low[MAXN];
+int stk[MAXN];
+int comp[MAXN];
+bool on_stack[MAXN];
+int timer;
+int top;
+int comp_cnt;
+
+void add_edge(int u, int v) {
+    to[edge_cnt] = v;
+    nxt[edge_cnt] = head[u];
+    head[u] = edge_cnt++;
+}
+
+void tarjan(int u) {
+    dfn[u] = low[u] = ++timer;
+    stk[top++] = u;
+    on_stack[u] = true;
+    for (int e = head[u]; e != -1; e = nxt[e]) {
+        int v = to[e];
+        if (dfn[v] == 0) {
+            tarjan(v);
+            if (low[v] < low[u]) {
+                low[u] = low[v];
+            }
+        } else if (on_stack[v] && dfn[v] < low[u]) {
+            low[u] = dfn[v];
+        }
+    }
+    if (low[u] == dfn[u]) {
+        for (;;) {
+            int v = stk[--top];
+            on_stack[v] = false;
+            comp[v] = comp_cnt;
+            if (v == u) {
+                break;
+            }
+        }
+        comp_cnt++;
+    }
+}
+
+void tarjan_init(int n) {
+    memset(head, -1, (size_t)n * sizeof(int));
+    memset(dfn, 0, (size_t)n * sizeof(int));
+    memset(on_stack, 0, (size_t)n * sizeof(bool));
+    edge_cnt = 0;
+    timer = 0;
+    top = 0;
+    comp_cnt = 0;
+}
+```
+
+求出 SCC 后缩点，有向图就变成 DAG，可以接拓扑排序和 DP。全局数组要记得在 `tarjan_init` 里清零，`head` 要初始化成 -1。
+
+### 割点与桥
+
+无向图中，删掉一个点会让连通分量增加，这个点是割点；删掉一条边会断开，这条边是桥。同样用 `dfn`/`low` 判断：`low[v] >= dfn[u]` 时 u 是割点，`low[v] > dfn[u]` 时边 `(u, v)` 是桥。注意根节点要单独判断（至少两个子树）。
+
+### 二分图匹配
+
+二分图的最大匹配可以用匈牙利算法：对左边每个点尝试找增广路，找到就把匹配数加一：
+
+```c title="hungarian.c"
+#include <stdbool.h>
+#include <stdlib.h>
+
+static bool augment(int u, const int *const *adj, const int *deg,
+                    int *match, bool *seen) {
+    for (int i = 0; i < deg[u]; i++) {
+        int v = adj[u][i];
+        if (seen[v]) {
+            continue;
+        }
+        seen[v] = true;
+        if (match[v] == -1 ||
+            augment(match[v], adj, deg, match, seen)) {
+            match[v] = u;
+            return true;
+        }
+    }
+    return false;
+}
+
+int max_matching(int n, int m, const int *const *adj, const int *deg) {
+    int *match = malloc((size_t)m * sizeof(int));
+    bool *seen = malloc((size_t)m * sizeof(bool));
+    int result = 0;
+    if (match == NULL || seen == NULL) {
+        free(match);
+        free(seen);
+        return -1;
+    }
+    for (int v = 0; v < m; v++) {
+        match[v] = -1;
+    }
+    for (int u = 0; u < n; u++) {
+        for (int v = 0; v < m; v++) {
+            seen[v] = false;
+        }
+        if (augment(u, adj, deg, match, seen)) {
+            result++;
+        }
+    }
+    free(match);
+    free(seen);
+    return result;
+}
+```
+
+复杂度 `O(VE)`。二分图匹配能解决「任务分配」「课程安排」「棋盘覆盖」一类问题。
+
+### 网络流与最大流
+
+网络流把边看成有容量的管道，求从源点到汇点的最大流量。Dinic 的思路是「BFS 分层 + DFS 多路增广」：
+
+```text title="dinic-flow.txt"
+while BFS 能从源点到达汇点:
+    在分层图上反复 DFS 找增广路
+    每条增广路减去瓶颈容量，反向边加上
+最大流 = 所有增广流量之和
+```
+
+最大流最小割定理：最大流等于最小割容量。C 语言实现时边要成对存储，反向边的下标可以用 `i ^ 1` 取到。
+
+### 欧拉路径
+
+一笔画问题：每条边恰好走一次。存在欧拉路径的条件是「奇度顶点为 0 或 2 个」（无向图），或「至多一个点出度比入度大 1、一个点入度比出度大 1」（有向图）。求路径用 Hierholzer 算法：DFS 走到不能走，回溯时把点加入结果，最后反转。
+
+## 题型地图
+
+### 按数据范围选
+
+| 数据范围 | 优先考虑 |
+| --- | --- |
+| `n ≤ 20` | 状压 DP、枚举子集、回溯 |
+| `n ≤ 100` | Floyd、区间 DP、三重循环 |
+| `n ≤ 1000` | 二维 DP、双重循环、`O(n²)` 邻接矩阵 |
+| `n ≤ 10^5` | 排序、二分、堆、并查集、树状数组 |
+| `n ≤ 10^6` | 线性扫描、前缀和、双指针 |
+| 值域很小 | 计数排序、桶、直接数组 |
+| 多次区间查询、无修改 | 前缀和、ST 表 |
+| 多次区间查询、有修改 | 树状数组、线段树 |
+
+### 按问法选
+
+- 「是否存在」：哈希、二分、双指针。
+- 「有多少种」：DP、组合数学、容斥。
+- 「最短/最少」：BFS、Dijkstra、DP。
+- 「最大/最小」：二分答案、贪心、DP、堆。
+- 「第 k 小」：堆、快速选择、二分。
+- 「最早完成」：拓扑排序、贪心。
+- 「连通/分组」：并查集、DFS。
+- 「区间统计」：前缀和、树状数组、线段树。
+
+## 复杂度速查
+
+### 常见操作
+
+| 操作 | 数组 | 链表 | 哈希 | 堆 | 平衡树 |
+| --- | --- | --- | --- | --- | --- |
+| 随机访问 | `O(1)` | `O(n)` | — | — | — |
+| 头部插入 | `O(n)` | `O(1)` | `O(1)` | — | `O(log n)` |
+| 查找 | `O(n)` | `O(n)` | 平均 `O(1)` | `O(n)` | `O(log n)` |
+| 取最值 | `O(n)` | `O(n)` | — | `O(1)` | `O(log n)` |
+| 有序遍历 | `O(n log n)` | `O(n log n)` | — | — | `O(n)` |
+
+### 常见算法
+
+| 算法 | 时间 | 空间 |
+| --- | --- | --- |
+| 归并排序 | `O(n log n)` | `O(n)` |
+| 快速排序 | 平均 `O(n log n)` | `O(log n)` |
+| 堆排序 | `O(n log n)` | `O(1)` |
+| 二分查找 | `O(log n)` | `O(1)` |
+| BFS / DFS | `O(V + E)` | `O(V)` |
+| Dijkstra（堆） | `O((V+E) log V)` | `O(V)` |
+| Bellman-Ford | `O(VE)` | `O(V)` |
+| Floyd | `O(V³)` | `O(V²)` |
+| 并查集 | 近似 `O(1)` 每次 | `O(n)` |
+| 01 背包 | `O(nW)` | `O(W)` |
+| LCS | `O(nm)` | `O(nm)` |
+
+## 面试与调试清单
+
+### 面试流程
+
+1. **复述题意**：输入、输出、边界、数据范围，确认没理解错。
+2. **说暴力解**：先给出能跑的方案和复杂度，再谈优化。
+3. **选结构**：根据操作和范围选数据结构，说清为什么。
+4. **写代码**：先写主逻辑，再补边界；变量名要能读懂。
+5. **手动跑样例**：用一个小例子走一遍，检查下标和循环边界。
+6. **说复杂度**：时间、空间都要说，最好能指出瓶颈在哪。
+
+### C 语言调试清单
+
+- 空输入、单元素、全相同元素；数组长度为 0 时循环会不会越界。
+- 下标从 0 还是 1 开始，循环是开区间还是闭区间。
+- `int` 溢出：乘积、前缀和、中点计算；必要时用 `long long`。
+- `malloc` 返回值、数组边界、`free` 次数；用 `-fsanitize=address` 跑一遍。
+- 递归深度、是否重复访问、回溯是否恢复现场。
+- 字符串结尾的 `'\0'`、缓冲区是否够大、`strcpy` / `sprintf` 是否溢出。
+- 排序是否稳定，`qsort` 比较器是否满足严格弱序。
+- 结果是否需要取模，取模是否在每一步都做；负数取模是否要加 MOD。
+
+::: tip
+每次提交前用 `gcc -std=c11 -Wall -Wextra -fsanitize=address,undefined` 编译跑一遍小数据，大部分越界、未初始化和泄漏会在本地暴露，而不是在评测机上报错。
+:::
+
+## 常见误区
+
+- **上来就写高级结构**：数据范围小的时候，暴力更省时间也更不容易错。
+- **忽略离散化**：值域 10^9 但只有 10^5 个点，直接开数组会爆内存。
+- **线段树懒标记下推时机错**：查询和修改前都要下推，漏一处结果就错。
+- **ST 表用于带修改的题**：ST 表是静态结构，改一个点就要重建。
+- **全局数组不初始化**：链式前向星的 `head` 不置为 -1，遍历会读到垃圾地址。
+- **莫队用于无法增量更新的统计**：删除操作不可逆时，莫队不成立。
+
+## 小结
+
+- 树状数组用 lowbit 维护前缀信息，单点修改和前缀查询都是 `O(log n)`，常数小。
+- 线段树能处理区间修改与查询，懒标记把区间操作降到 `O(log n)`，难点在标记合并与下推。
+- ST 表适合静态区间最值，预处理 `O(n log n)`、查询 `O(1)`，不支持修改。
+- 扫描线把二维面积问题转成一维区间覆盖，配合线段树使用。
+- 凸包用叉积判转向，Andrew 算法排序后两遍扫描即可。
+- 分块用 `O(√n)` 的单次代价换取简单实现，莫队适合可增量更新的离线区间查询。
+- Tarjan 用 `dfn`/`low` 求强连通分量，缩点后可接拓扑排序和 DP；匈牙利算法用于二分图最大匹配。
+- 题型地图按数据范围和问法两条线定位算法；C 语言里还要盯紧溢出、越界、初始化与内存释放。
+""""",
+                    Summary: "树状数组、线段树与懒标记、ST 表与 RMQ、扫描线、凸包与计算几何入门、分块、莫队、Tarjan 与网络流入口、题型地图、复杂度速查，以及 C 语言调试清单。",
                     Index: 20),
             ]),
     ];

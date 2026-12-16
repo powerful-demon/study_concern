@@ -123,12 +123,12 @@ public sealed partial class MainWindow : Window
             var titleBar = AppWindow.TitleBar;
             titleBar.ButtonBackgroundColor = Colors.Transparent;
             titleBar.ButtonInactiveBackgroundColor = Colors.Transparent;
-            titleBar.ButtonForegroundColor = Color.FromArgb(0xFF, 0xE8, 0xE5, 0xDF);
-            titleBar.ButtonInactiveForegroundColor = Color.FromArgb(0xFF, 0x7C, 0x81, 0x8A);
-            titleBar.ButtonHoverBackgroundColor = Color.FromArgb(0x1F, 0xFF, 0xFF, 0xFF);
-            titleBar.ButtonHoverForegroundColor = Colors.White;
-            titleBar.ButtonPressedBackgroundColor = Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF);
-            titleBar.ButtonPressedForegroundColor = Colors.White;
+            titleBar.ButtonForegroundColor = Color.FromArgb(0xFF, 0x18, 0x18, 0x1B);
+            titleBar.ButtonInactiveForegroundColor = Color.FromArgb(0xFF, 0x8A, 0x8A, 0x94);
+            titleBar.ButtonHoverBackgroundColor = Color.FromArgb(0xFF, 0xE4, 0xE4, 0xE7);
+            titleBar.ButtonHoverForegroundColor = Color.FromArgb(0xFF, 0x18, 0x18, 0x1B);
+            titleBar.ButtonPressedBackgroundColor = Color.FromArgb(0xFF, 0xD3, 0xD3, 0xD8);
+            titleBar.ButtonPressedForegroundColor = Color.FromArgb(0xFF, 0x18, 0x18, 0x1B);
         }
         catch (Exception ex)
         {
@@ -189,7 +189,7 @@ public sealed partial class MainWindow : Window
                     if (!learn.SmokeOk) failed++;
                 }
 
-                // 知识库：13 本手册 / 244 章，书与小节大标题可折叠
+                // 知识库：17 本手册 / 324 章，书与小节大标题可折叠
                 if (page is KnowledgePage kb)
                 {
                     kb.RunSmokeChecks();
@@ -278,6 +278,31 @@ public sealed partial class MainWindow : Window
             Logging.Write("run.log", $"smoke reading-level FAILED: {ex.GetType().Name}: {ex.Message}");
         }
 
+        // v0.12 新增阅读方向：C++ 第 1 关（章节导读 / 关键词 / 3 道自测都要有）
+        try
+        {
+            ContentFrame.Navigate(typeof(LevelPage), "v9.cpp.01");
+            await Task.Delay(500);
+            if (ContentFrame.Content is LevelPage readingNew && readingNew.SmokeOk && readingNew.IsReadingOnly
+                && readingNew.QuizCount >= 3 && readingNew.KeywordCount > 0)
+            {
+                Logging.Write("run.log", $"smoke reading-level-new {readingNew.SmokeSummary}");
+                Logging.Write("run.log",
+                    $"smoke reading-new-quiz quiz={readingNew.QuizCount} keywords={readingNew.KeywordCount} mode=reading");
+            }
+            else
+            {
+                failed++;
+                var detail = (ContentFrame.Content as LevelPage)?.SmokeSummary ?? "(null)";
+                Logging.Write("run.log", $"smoke reading-level-new FAILED: {detail}");
+            }
+        }
+        catch (Exception ex)
+        {
+            failed++;
+            Logging.Write("run.log", $"smoke reading-level-new FAILED: {ex.GetType().Name}: {ex.Message}");
+        }
+
         // v0.11 章节导读：关键词表 / 代码骨架 / 读法 / 常见误区
         try
         {
@@ -298,6 +323,28 @@ public sealed partial class MainWindow : Window
         {
             failed++;
             Logging.Write("run.log", $"smoke chapter-guide FAILED: {ex.GetType().Name}: {ex.Message}");
+        }
+
+        // v0.12 新增章节导读：C 语言算法（关键词表 / 代码骨架 / 读法 / 常见误区）
+        try
+        {
+            ContentFrame.Navigate(typeof(ChapterPage), "v9.algo-c");
+            await Task.Delay(400);
+            if (ContentFrame.Content is ChapterPage chapterPageNew && chapterPageNew.SmokeOk)
+            {
+                Logging.Write("run.log", $"smoke chapter-guide-new {chapterPageNew.SmokeSummary}");
+            }
+            else
+            {
+                failed++;
+                Logging.Write("run.log",
+                    $"smoke chapter-guide-new FAILED: {(ContentFrame.Content as ChapterPage)?.SmokeSummary ?? "(null)"}");
+            }
+        }
+        catch (Exception ex)
+        {
+            failed++;
+            Logging.Write("run.log", $"smoke chapter-guide-new FAILED: {ex.GetType().Name}: {ex.Message}");
         }
 
         // 实验室：W4 验证 WebView2 + 本地 Monaco 真的起来了

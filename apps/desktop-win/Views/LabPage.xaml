@@ -72,7 +72,7 @@
                         <RowDefinition Height="156" />
                     </Grid.RowDefinitions>
 
-                    <Grid Grid.Row="0" Background="#FF080A0D">
+                    <Grid Grid.Row="0" Background="{StaticResource SurfaceBrush}">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
@@ -85,7 +85,7 @@
                         </Border>
                         <TextBox x:Name="NativeEditor" Grid.Row="1" AcceptsReturn="True" TextWrapping="NoWrap"
                                  FontFamily="{StaticResource MonoFont}" FontSize="13"
-                                 Background="#FF080A0D" Foreground="{StaticResource TextBrush}" BorderThickness="0"
+                                 Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextBrush}" BorderThickness="0"
                                  Padding="12,10" IsSpellCheckEnabled="False"
                                  ScrollViewer.HorizontalScrollBarVisibility="Auto"
                                  ScrollViewer.VerticalScrollBarVisibility="Auto" />

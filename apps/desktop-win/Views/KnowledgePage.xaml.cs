@@ -522,7 +522,7 @@ public sealed partial class KnowledgePage : Page
             bookExpander.IsExpanded = true;
         }
 
-        SmokeOk = books == 13 && chapters >= 240 && _sectionSlots.Count > 0
+        SmokeOk = books == 17 && chapters >= 320 && _sectionSlots.Count > 0
                   && _renderedBlocks > 0 && collapsed && bookCollapsed
                   && _currentBook is not null && _currentChapter is not null;
         SmokeSummary =

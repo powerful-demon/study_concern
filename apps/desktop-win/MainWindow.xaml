@@ -21,7 +21,7 @@
               Background="{StaticResource BgBarBrush}" Padding="16,0,146,0">
             <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                 <Border Width="13" Height="13" Background="{StaticResource AccentBrush}">
-                    <Border Width="7" Height="7" BorderBrush="#D90A0C0F" BorderThickness="1"
+                    <Border Width="7" Height="7" BorderBrush="{StaticResource SurfaceBrush}" BorderThickness="1"
                             HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <TextBlock Text="红极客栈" FontSize="13" FontWeight="SemiBold" CharacterSpacing="40"
@@ -120,10 +120,10 @@
                                Foreground="{StaticResource MutedBrush}" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <TextBlock x:Name="FooterCounts" Text="30 关 · 0 题" FontFamily="{StaticResource MonoFont}"
+                    <TextBlock x:Name="FooterCounts" Text="316 关 · 60 题" FontFamily="{StaticResource MonoFont}"
                                FontSize="11" Foreground="{StaticResource MutedBrush}" />
                     <Rectangle Width="1" Height="10" Fill="{StaticResource LineStrongBrush}" />
-                    <TextBlock Text="v0.7.0" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                    <TextBlock Text="v0.12.0" FontFamily="{StaticResource MonoFont}" FontSize="11"
                                Foreground="{StaticResource MutedBrush}" />
                 </StackPanel>
             </Grid>

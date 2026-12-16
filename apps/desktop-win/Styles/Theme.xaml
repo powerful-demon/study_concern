@@ -2,26 +2,32 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- ===== 深夜终端 tokens（与 design/hongji-inn/tokens.css 对齐） ===== -->
-    <Color x:Key="BgColor">#FF0A0C0F</Color>
-    <Color x:Key="BgRailColor">#FF0C0F13</Color>
-    <Color x:Key="BgBarColor">#FF0B0E12</Color>
-    <Color x:Key="SurfaceColor">#FF11151A</Color>
-    <Color x:Key="Surface2Color">#FF151A20</Color>
-    <Color x:Key="LineColor">#13ECE8E0</Color>
-    <Color x:Key="LineStrongColor">#29ECE8E0</Color>
-    <Color x:Key="TextColor">#FFE8E5DF</Color>
-    <Color x:Key="TextStrongColor">#FFF5F2EC</Color>
-    <Color x:Key="MutedColor">#FF8D9199</Color>
-    <Color x:Key="FaintColor">#FF7C818A</Color>
-    <Color x:Key="AccentColor">#FFC8402F</Color>
-    <Color x:Key="AccentHoverColor">#FFD74B38</Color>
-    <Color x:Key="AccentTextColor">#FFF0836C</Color>
-    <Color x:Key="AccentSoftColor">#21C8402F</Color>
-    <Color x:Key="OkColor">#FF5FA878</Color>
-    <Color x:Key="WarnColor">#FFC79A52</Color>
-    <Color x:Key="DangerColor">#FFE05A45</Color>
-    <Color x:Key="FocusColor">#FFF08A74</Color>
+    <!-- ===== 极简白 tokens（与 fstudy/docs/tokens.css 对齐：大留白 / 细线 / 黑白 + 一点蓝） ===== -->
+    <Color x:Key="BgColor">#FFFAFAF9</Color>
+    <Color x:Key="BgRailColor">#FFFAFAF9</Color>
+    <Color x:Key="BgBarColor">#FFFAFAF9</Color>
+    <Color x:Key="SurfaceColor">#FFFFFFFF</Color>
+    <Color x:Key="Surface2Color">#FFF4F4F2</Color>
+    <Color x:Key="LineColor">#FFE4E4E7</Color>
+    <Color x:Key="LineStrongColor">#FFD3D3D8</Color>
+    <Color x:Key="TextColor">#FF18181B</Color>
+    <Color x:Key="TextStrongColor">#FF09090B</Color>
+    <Color x:Key="MutedColor">#FF63636B</Color>
+    <Color x:Key="FaintColor">#FF8A8A94</Color>
+    <Color x:Key="AccentColor">#FF2563EB</Color>
+    <Color x:Key="AccentHoverColor">#FF1D4ED8</Color>
+    <Color x:Key="AccentTextColor">#FF1D4ED8</Color>
+    <Color x:Key="AccentSoftColor">#FFEEF3FF</Color>
+    <Color x:Key="OkColor">#FF15803D</Color>
+    <Color x:Key="WarnColor">#FFA45A06</Color>
+    <Color x:Key="DangerColor">#FFB42318</Color>
+    <Color x:Key="FocusColor">#FF2563EB</Color>
+    <Color x:Key="CodeBgColor">#FF15151A</Color>
+    <Color x:Key="CodeBarColor">#FF1C1C23</Color>
+    <Color x:Key="CodeLineColor">#FF2A2A33</Color>
+    <Color x:Key="CodeTextColor">#FFD9D9E0</Color>
+    <Color x:Key="CodeMutedColor">#FF87879A</Color>
+    <Color x:Key="CodeAccentColor">#FF8FC1FF</Color>
 
     <SolidColorBrush x:Key="BgBrush" Color="{StaticResource BgColor}" />
     <SolidColorBrush x:Key="BgRailBrush" Color="{StaticResource BgRailColor}" />
@@ -42,6 +48,12 @@
     <SolidColorBrush x:Key="WarnBrush" Color="{StaticResource WarnColor}" />
     <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource DangerColor}" />
     <SolidColorBrush x:Key="FocusBrush" Color="{StaticResource FocusColor}" />
+    <SolidColorBrush x:Key="CodeBgBrush" Color="{StaticResource CodeBgColor}" />
+    <SolidColorBrush x:Key="CodeBarBrush" Color="{StaticResource CodeBarColor}" />
+    <SolidColorBrush x:Key="CodeLineBrush" Color="{StaticResource CodeLineColor}" />
+    <SolidColorBrush x:Key="CodeTextBrush" Color="{StaticResource CodeTextColor}" />
+    <SolidColorBrush x:Key="CodeMutedBrush" Color="{StaticResource CodeMutedColor}" />
+    <SolidColorBrush x:Key="CodeAccentBrush" Color="{StaticResource CodeAccentColor}" />
     <SolidColorBrush x:Key="WhiteBrush" Color="#FFFFFFFF" />
 
     <!-- JetBrains Mono 未随包分发，先用系统等宽字；字体栈差异不影响布局 -->
@@ -104,7 +116,7 @@
     <Style x:Key="FlatButtonStyle" TargetType="Button">
         <Setter Property="Height" Value="32" />
         <Setter Property="Padding" Value="14,0" />
-        <Setter Property="CornerRadius" Value="3" />
+        <Setter Property="CornerRadius" Value="8" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
         <Setter Property="Background" Value="Transparent" />
@@ -146,7 +158,7 @@
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
                                 CornerRadius="{TemplateBinding CornerRadius}" />
-                        <Border x:Name="HoverLayer" Background="#14FFFFFF"
+                        <Border x:Name="HoverLayer" Background="#0D18181B"
                                 CornerRadius="{TemplateBinding CornerRadius}" Opacity="0" />
                         <ContentPresenter x:Name="Presenter"
                                           Content="{TemplateBinding Content}"

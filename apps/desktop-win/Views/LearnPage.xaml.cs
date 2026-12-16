@@ -63,6 +63,8 @@ public sealed partial class LearnPage : Page
 
             ProgressText.Text = $"{done} / {total}";
             ProgressFill.Width = total == 0 ? 0 : 180.0 * done / total;
+            EyebrowText.Text = $"CURRICULUM · {chapters.Count} CHAPTERS";
+            SubText.Text = $"C / Python / JavaScript 可运行长课 + fstudy 其余 {Math.Max(0, chapters.Count - 3)} 个方向阅读课，共 {total} 关。";
             UpdateFilterVisuals();
 
             ChaptersHost.Children.Clear();
@@ -74,7 +76,7 @@ public sealed partial class LearnPage : Page
                 ChaptersHost.Children.Add(BuildChapter(chapter, chapter.Levels.Count, visible, todayId));
             }
 
-            SmokeOk = total >= 236 && chapters.Count >= 12;
+            SmokeOk = total >= 316 && chapters.Count >= 16;
             SmokeSummary = $"{chapters.Count}章/{total}关 完成={done}/{total} 进行中={reading}";
             Logging.Write("run.log", $"LearnPage 加载完成: {SmokeSummary}");
         }
@@ -236,7 +238,7 @@ public sealed partial class LearnPage : Page
         {
             Width = 6,
             Height = 6,
-            Fill = isDone ? R("OkBrush") : isReading ? R("AccentBrush") : new SolidColorBrush(Color.FromArgb(0xFF, 0x3A, 0x40, 0x48)),
+            Fill = isDone ? R("OkBrush") : isReading ? R("AccentBrush") : R("LineStrongBrush"),
             VerticalAlignment = VerticalAlignment.Center,
         });
         state.Children.Add(Text(isDone ? "已完成" : isReading ? "进行中" : "未开始", 11, "MutedBrush", mono: true));

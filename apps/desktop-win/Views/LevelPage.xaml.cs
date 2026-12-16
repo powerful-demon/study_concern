@@ -447,6 +447,10 @@ public sealed partial class LevelPage : Page
         "v9.docker" => "docker",
         "v9.linux" => "linux",
         "v9.flutter" => "flutter",
+        "v9.cpp" => "cpp",
+        "v9.spider" => "spider",
+        "v9.algo" => "algo",
+        "v9.algo-c" => "algo-c",
         _ => null,
     };
 

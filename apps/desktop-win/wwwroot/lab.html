@@ -7,19 +7,21 @@
   <link rel="stylesheet" href="./monaco-editor/min/vs/editor/editor.main.css" />
   <style>
     :root {
-      color-scheme: dark;
-      --bg: #080a0d;
-      --bar: #0b0e12;
-      --line: rgba(236, 232, 224, 0.09);
-      --line-strong: rgba(236, 232, 224, 0.16);
-      --text: #e8e5df;
-      --strong: #f5f2ec;
-      --muted: #8d9199;
-      --faint: #7c818a;
-      --accent: #c8402f;
-      --accent-text: #f0836c;
-      --ok: #5fa878;
-      --warn: #c79a52;
+      color-scheme: light;
+      --bg: #FAFAF9;
+      --surface: #FFFFFF;
+      --bar: #FFFFFF;
+      --line: #E4E4E7;
+      --line-strong: #D3D3D8;
+      --text: #18181B;
+      --strong: #09090B;
+      --muted: #63636B;
+      --faint: #8A8A94;
+      --accent: #2563EB;
+      --accent-text: #1D4ED8;
+      --ok: #15803D;
+      --warn: #A45A06;
+      --danger: #B42318;
       --mono: "JetBrains Mono", Consolas, "Cascadia Mono", monospace;
     }
     * { box-sizing: border-box; }
@@ -27,7 +29,7 @@
       font: 13px/1.5 "Microsoft YaHei UI", "Segoe UI", sans-serif; overflow: hidden; }
     #app { display: grid; grid-template-rows: 34px minmax(0, 1fr) 34px 156px; height: 100%; }
     .bar { display: flex; align-items: center; gap: 12px; padding: 0 12px;
-      background: rgba(255,255,255,0.02); border-bottom: 1px solid var(--line); }
+      background: var(--bar); border-bottom: 1px solid var(--line); }
     .tab { font-family: var(--mono); font-size: 11px; color: var(--muted); }
     .tab[aria-selected="true"] { color: var(--text); }
     .spacer { flex: 1; }
@@ -35,15 +37,15 @@
     #editor-host { position: relative; min-height: 0; overflow: hidden; }
     #editor { position: absolute; inset: 0; }
     #fallback { width: 100%; height: 100%; border: 0; resize: none; outline: none;
-      background: #080a0d; color: #d7d3cc; padding: 12px 16px; font-family: var(--mono); font-size: 13px; }
+      background: var(--surface); color: var(--text); padding: 12px 16px; font-family: var(--mono); font-size: 13px; }
     #output-bar { border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line);
       background: var(--bar); }
     .status { display: flex; gap: 14px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
     .status .ok { color: var(--ok); }
     .status .warn { color: var(--warn); }
     #output { margin: 0; padding: 10px 14px; overflow: auto; white-space: pre-wrap; word-break: break-word;
-      font-family: var(--mono); font-size: 12.5px; line-height: 1.7; color: var(--text); background: var(--bg); }
-    #output.error { color: var(--accent-text); }
+      font-family: var(--mono); font-size: 12.5px; line-height: 1.7; color: var(--text); background: var(--surface); }
+    #output.error { color: var(--danger); }
     .output-tab { cursor: pointer; font-size: 12px; }
   </style>
 </head>
@@ -118,33 +120,33 @@ int main(void) {
   }
 
   function monacoTheme() {
-    monaco.editor.defineTheme('hongji-dark', {
-      base: 'vs-dark',
+    monaco.editor.defineTheme('hongji-light', {
+      base: 'vs',
       inherit: true,
       rules: [
-        { token: 'keyword', foreground: 'e8705c' },
-        { token: 'string', foreground: '9bc48a' },
-        { token: 'number', foreground: 'd9b26a' },
-        { token: 'comment', foreground: '8b9099' },
-        { token: 'type', foreground: '8fb8d8' },
-        { token: 'identifier', foreground: 'd7d3cc' },
-        { token: 'delimiter', foreground: 'a8a59e' }
+        { token: 'keyword', foreground: '1D4ED8' },
+        { token: 'string', foreground: '15803D' },
+        { token: 'number', foreground: 'A45A06' },
+        { token: 'comment', foreground: '71717A' },
+        { token: 'type', foreground: '7C3AED' },
+        { token: 'identifier', foreground: '18181B' },
+        { token: 'delimiter', foreground: '52525B' }
       ],
       colors: {
-        'editor.background': '#080a0d',
-        'editor.foreground': '#d7d3cc',
-        'editor.lineHighlightBackground': '#0e1116',
-        'editorLineNumber.foreground': '#5f6670',
-        'editorLineNumber.activeForeground': '#c8c5be',
-        'editorCursor.foreground': '#f0836c',
-        'editor.selectionBackground': '#2a1715',
-        'editor.inactiveSelectionBackground': '#1d1513',
-        'editorIndentGuide.background1': '#1a1f26',
-        'editorIndentGuide.activeBackground1': '#2b323b',
-        'editorWidget.background': '#11151a',
-        'editorWidget.border': '#29ece8e0',
-        'editorSuggestWidget.background': '#11151a',
-        'editorSuggestWidget.selectedBackground': '#1a2027'
+        'editor.background': '#FFFFFF',
+        'editor.foreground': '#18181B',
+        'editor.lineHighlightBackground': '#F4F4F2',
+        'editorLineNumber.foreground': '#A1A1AA',
+        'editorLineNumber.activeForeground': '#18181B',
+        'editorCursor.foreground': '#2563EB',
+        'editor.selectionBackground': '#DBEAFE',
+        'editor.inactiveSelectionBackground': '#EFF6FF',
+        'editorIndentGuide.background1': '#E4E4E7',
+        'editorIndentGuide.activeBackground1': '#D3D3D8',
+        'editorWidget.background': '#FFFFFF',
+        'editorWidget.border': '#E4E4E7',
+        'editorSuggestWidget.background': '#FFFFFF',
+        'editorSuggestWidget.selectedBackground': '#F4F4F2'
       }
     });
   }
@@ -157,7 +159,7 @@ int main(void) {
       editor = monaco.editor.create($('editor'), {
         value: initialCode,
         language: editorLanguage(currentLang),
-        theme: 'hongji-dark',
+        theme: 'hongji-light',
         automaticLayout: true,
         fontSize: 13,
         lineHeight: 22,

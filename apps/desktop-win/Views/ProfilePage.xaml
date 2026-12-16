@@ -63,7 +63,7 @@
                 <Grid Padding="0,14">
                     <StackPanel Spacing="4">
                         <TextBlock Text="清空学习进度" FontSize="13" Foreground="{StaticResource TextBrush}" />
-                        <TextBlock Text="删除关卡进度、做题记录与提交历史；30 关内容与题库保留，不可撤销。"
+                        <TextBlock Text="删除关卡进度、做题记录与提交历史；全部关卡内容与题库保留，不可撤销。"
                                    FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" />
                     </StackPanel>
                     <Button x:Name="ClearButton" Content="清空…" Style="{StaticResource QuietButtonStyle}"
@@ -113,7 +113,7 @@
 
                 <Grid Padding="0,14">
                     <TextBlock Text="关于" FontSize="13" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" />
-                    <TextBlock Text="红极客栈 · v0.7.0" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                    <TextBlock Text="红极客栈 · v0.12.0" FontFamily="{StaticResource MonoFont}" FontSize="11"
                                Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                 </Grid>
             </StackPanel>

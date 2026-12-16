@@ -29,6 +29,7 @@
 | W17 学习路径扩展 | ✅ 完成：fstudy 其余 9 个方向接入学习路径——HTML / Node.js / React / Vue / Next.js / FastAPI / Docker / Linux / Flutter 各一章，共 **176 关阅读型关卡**；学习页从 **3 章 / 60 关** 扩到 **12 章 / 236 关**（60 关可运行 + 176 关阅读），阅读关读完点「标记已读」完成；`SeedContent.Version=7`，迁移日志 `阅读章节 9 / 阅读关 176`；冒烟 `learn-page 12章/236关`、`reading-level mode=reading`、`SMOKE PASS`；详见 [学习路径扩展](docs/学习路径-v0.9.md) |
 | W18 手机客户端 | ✅ 完成：新增 **离线优先的手机端** `apps/mobile-web/`（原生 HTML/CSS/JS，无构建步骤、零依赖、不部署公网）：今日 / 学习 / 知识库 / 我的 四 Tab，12 章 236 关 + 13 本 244 章 + 60 题只读；沿用深夜终端设计，390×844，阅读器支持表格 / 提示框 / 图片；进度存 localStorage；PWA manifest + SW 按需缓存，「我的 › 离线内容」可一键下载 **561 个文件 / 约 10.8 MB**；`start.cmd` 起本机静态服务器并打印手机局域网地址；数据校验 8912 项、渲染器自测 25 项通过；另交付 **APK（WebView 壳，7.1 MB，debug 签名，无需服务器 / HTTPS）**，源码与无 Gradle 构建脚本见 [`apps/mobile-android-apk/`](apps/mobile-android-apk/README.md)；不做判题（手机无运行时），详见 [手机客户端](docs/手机客户端.md) |
 | W19 v0.11 试用反馈迭代 | ✅ 完成：按 7 天试用反馈改四件事——**① 章节导读 + 本关关键词 + 代码逐行说明**（12 章手写导读、约 200 词词表、阅读器代码块可展开逐行讲解）；**② 实验室语言菜单**（C / Python / JavaScript，显示真实运行时；C 的 Docker 镜像不可用时明确写出原因并走本机 gcc）；**③ 176 个阅读关补导读 + 528 道自测**（答对 2/3 才可标记已读，和知识库原文区分）；**④ 题库统一为算法 35 / 解法 25**，50 道通用题补齐三语言变体共 **160 个变体**（起手代码 / 4 级提示 / 判题运行时随语言切换）；100 个新增变体全量复验 100/100 PASS，旧库迁移保留 60 个 retired 关，冒烟 `SMOKE PASS`；详见 [v0.11 试用反馈迭代](docs/v0.11-试用反馈迭代.md) |
+| W20 v0.12 知识库同步 + 4 条新学习路径 + 极简白主题 | ✅ 完成：**① 知识库同步 fstudy 16 本手册 + 《红极客栈实战》= 17 本 / 324 章 / 3.88 MB**（新增 Python 爬虫 / C++ / 算法 / C 语言算法 4 本共 80 章，原 12 本逐文件无变化）；**② 新增 4 条阅读型学习路径**（`v9.cpp` / `v9.spider` / `v9.algo` / `v9.algo-c`，各 20 关共 80 关），按前面同样口径补齐章节导读（16 篇）、本关导读 + 3 道自测（256 篇 / 768 题）、关键词词表（新增 4 类 83 词）、C++ 逐行说明与迁移（`SeedContent.Version=9`），学习路径共 **16 章 / 316 关**；**③ 前端改极简白主题**（对齐 fstudy `tokens.css`：`#FAFAF9` 底 / `#FFFFFF` 卡片 / `#E4E4E7` 细线 / `#18181B` 正文 / `#2563EB` 蓝 accent；标题栏、导航、代码块、实验室 Monaco 全部浅色化）；旧 v0.11.3 库副本迁移进度 27 行与统计 8 行原样保留；冒烟 `SMOKE PASS`；产物 `HongJiInn-Setup-v0.12.0.exe`（191.2 MB，SHA256 `623A71CD…`）与 `HongJiInn-Portable-v0.12.0.zip`（194.1 MB，SHA256 `C22E8E4D…`）；详见 [v0.12 知识库同步与极简白](docs/v0.12-知识库同步与极简白.md) |
 
 ## 文档
 
@@ -41,8 +42,9 @@
 | [M0 实测记录](docs/需求文档-v0.6.md) | 见 v0.6 第 11.7 节（5 条） |
 | [14 天验收清单](docs/验收清单-14天.md) | v0.8 验收：安装、长课阅读、内置库、每日使用记录、每周检查点、已知边界 |
 | [v0.8 课程重建](docs/v0.8-课程重建.md) | **当前课程口径**：60 长课清单、77 幅图、内置第三方库、v0.7 规格差异、安装包验收证据 |
-| [知识库](docs/知识库.md) | **v0.9**：13 本 / 244 章、书目/章节/小节折叠、数据格式、扩写与打包方法 |
-| [学习路径扩展](docs/学习路径-v0.9.md) | **v0.9.1**：12 章 / 236 关（60 可运行 + 176 阅读）、阅读型关卡与迁移 |
+| [知识库](docs/知识库.md) | **v0.12**：17 本 / 324 章（fstudy 16 本 + 红极客栈实战）、书目/章节/小节折叠、数据格式、扩写与打包方法 |
+| [学习路径扩展](docs/学习路径-v0.9.md) | **v0.12**：16 章 / 316 关（60 可运行 + 256 阅读，新增 4 方向 80 关）、阅读型关卡与迁移 |
+| [v0.12 知识库同步与极简白](docs/v0.12-知识库同步与极简白.md) | **当前口径（v0.12）**：知识库同步、4 条新学习路径（导读/自测/关键词/逐行说明/迁移）、极简白主题 token、产物与验收 |
 | [手机客户端](docs/手机客户端.md) | **v0.10 阶段**：离线 PWA 的形态取舍、四 Tab、数据管线、PWA/离线、APK 壳、验证记录与已知限制 |
 | [v0.11 试用反馈迭代](docs/v0.11-试用反馈迭代.md) | **当前口径（v0.11）**：四条反馈的改法、章节导读 / 关键词 / 逐行说明、实验室语言切换、阅读自测、题库算法/解法与三语言变体、验收与已知边界 |
 | [手机 APK 壳](apps/mobile-android-apk/README.md) | WebView 壳 + 内置 PWA 资源的无 Gradle 构建、签名、安装与更新说明 |
@@ -73,7 +75,7 @@ study_concer/
 └─ .tools/                  .NET SDK + 离线 NuGet 源（gitignore，不入库）
 ```
 
-> 知识库书稿在 `apps/desktop-win/wwwroot/kb/`（13 本 / 244 章，随程序发布）；生成脚本在 `.dsh/kb-build/`（gitignored）。手机端导出脚本在 `.dsh/mobile-build/`（gitignored），产物提交在 `apps/mobile-web/data/`、`course/`、`icons/`。
+> 知识库书稿在 `apps/desktop-win/wwwroot/kb/`（17 本 / 324 章，随程序发布）；生成脚本在 `.dsh/kb-build/`（gitignored）。手机端导出脚本在 `.dsh/mobile-build/`（gitignored），产物提交在 `apps/mobile-web/data/`、`course/`、`icons/`。
 
 ## 快速开始
 
@@ -86,15 +88,15 @@ build.cmd        :: 首次约 1–2 分钟（自包含发布 + 复制 python\ / 
 run.cmd          :: 启动
 ```
 
-安装包（W19，v0.11.3，self-contained 单文件，Win10/11 自带 .NET Framework；内置 13 本知识库、Python + 常用第三方库、Node.js + express/vue/react 等，首启内容含 236 关 / 60 题 / 528 道阅读自测 / 160 个语言变体；另附免安装绿色版 zip）：
+安装包（W20，v0.12.0，self-contained 单文件，Win10/11 自带 .NET Framework；内置 17 本知识库、Python + 常用第三方库、Node.js + express/vue/react 等，首启内容含 316 关 / 60 题 / 768 道阅读自测 / 160 个语言变体；另附免安装绿色版 zip）：
 
 ```cmd
 :: 构建（需要 .tools 里的 .NET SDK + Node 22.5+）
 apps\desktop-win\installer\build-setup.cmd
-:: → apps\desktop-win\installer\dist\HongJiInn-Setup-v0.11.3.exe
-:: 双击安装到 %LOCALAPPDATA%\HongJiInn\app，首启写入 236 关 / 60 题内容库（含内置运行时与 13 本知识库）
-:: 189.8 MB（199,046,656 字节），SHA256 18F12355DE7996AC806954414E54B84BE7950D5B9056768BF3F9962A647E5ABF
-:: 免安装版：installer\dist\HongJiInn-Portable-v0.11.3.zip（192.3 MB / 201,668,732 字节，SHA256 24692A0A…；解压后双击「启动红极客栈.cmd」）
+:: → apps\desktop-win\installer\dist\HongJiInn-Setup-v0.12.0.exe
+:: 双击安装到 %LOCALAPPDATA%\HongJiInn\app，首启写入 316 关 / 60 题内容库（含内置运行时与 17 本知识库）
+:: 191.2 MB（200,504,832 字节），SHA256 623A71CDA0A6FE5F58A65737889F212B7302A01E11F27C7196FEDB85B5AEE7B3
+:: 免安装版：installer\dist\HongJiInn-Portable-v0.12.0.zip（194.1 MB / 203,503,952 字节，SHA256 C22E8E4D…；解压后双击「启动红极客栈.cmd」）
 ```
 
 手机端（W18，离线 PWA，零额外依赖，不部署公网）：

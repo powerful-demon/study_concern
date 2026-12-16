@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-06",
+  "generatedAt": "2026-12-16",
   "books": [
     {
       "id": "html",
@@ -326,6 +326,330 @@
       ]
     },
     {
+      "id": "spider",
+      "mark": "Sp",
+      "title": "Python 爬虫学习手册",
+      "subtitle": "从请求解析到并发、框架与工程化",
+      "version": "Python 3.12",
+      "updated": "2026-02",
+      "category": "language",
+      "categoryTitle": "语言",
+      "groups": [
+        {
+          "name": "起步",
+          "ids": [
+            "01",
+            "02",
+            "03"
+          ]
+        },
+        {
+          "name": "抓取与解析",
+          "ids": [
+            "04",
+            "05",
+            "06",
+            "07"
+          ]
+        },
+        {
+          "name": "动态与对抗",
+          "ids": [
+            "08",
+            "09",
+            "10"
+          ]
+        },
+        {
+          "name": "规模与框架",
+          "ids": [
+            "11",
+            "12",
+            "13"
+          ]
+        },
+        {
+          "name": "会话与工程",
+          "ids": [
+            "14",
+            "15",
+            "16",
+            "17",
+            "18"
+          ]
+        },
+        {
+          "name": "实战",
+          "ids": [
+            "19",
+            "20"
+          ]
+        }
+      ],
+      "chapters": [
+        {
+          "id": "01",
+          "file": "01-overview.md",
+          "title": "认识爬虫",
+          "desc": "爬虫是什么、能做什么、技术栈全景（请求 / 解析 / 存储 / 调度）、与搜索引擎的关系、合规边界（robots、服务条款、法律），以及一条能走通的学习路线。",
+          "level": "入门",
+          "minutes": 16,
+          "tags": [
+            "概念",
+            "技术栈",
+            "合规"
+          ]
+        },
+        {
+          "id": "02",
+          "file": "02-environment.md",
+          "title": "环境、工具与调试",
+          "desc": "虚拟环境与依赖管理、requests 与解析库安装、浏览器 DevTools 抓包、curl 转代码、日志与断点调试、常见报错排查。",
+          "level": "入门",
+          "minutes": 18,
+          "tags": [
+            "环境",
+            "DevTools",
+            "调试"
+          ]
+        },
+        {
+          "id": "03",
+          "file": "03-http.md",
+          "title": "HTTP 协议与抓包基础",
+          "desc": "请求与响应结构、方法语义、状态码、请求头与响应头、Cookie 与 Session、编码与压缩、HTTPS 与 TLS、HTTP/2 与 HTTP/3 的差异。",
+          "level": "基础",
+          "minutes": 26,
+          "tags": [
+            "HTTP",
+            "Cookie",
+            "抓包"
+          ]
+        },
+        {
+          "id": "04",
+          "file": "04-requests.md",
+          "title": "requests 精讲",
+          "desc": "GET 与 POST、参数与表单、自定义请求头、会话复用、Cookie 处理、超时与重试、代理设置、文件上传下载、流式响应与断点续传。",
+          "level": "核心",
+          "minutes": 28,
+          "tags": [
+            "requests",
+            "Session",
+            "重试"
+          ]
+        },
+        {
+          "id": "05",
+          "file": "05-parsing-html.md",
+          "title": "HTML 解析：BeautifulSoup 与 lxml",
+          "desc": "解析器选择、BeautifulSoup 的查找与遍历、CSS 选择器、lxml 与 XPath 入门、编码问题、容错处理、解析性能对比。",
+          "level": "核心",
+          "minutes": 26,
+          "tags": [
+            "BeautifulSoup",
+            "lxml",
+            "选择器"
+          ]
+        },
+        {
+          "id": "06",
+          "file": "06-parsing-structured.md",
+          "title": "XPath、正则与 JSON 提取",
+          "desc": "XPath 轴与函数、正则表达式的实用写法、JSON 与 JSONPath、页面内嵌 JSON 的提取、文本清洗与字段规范化。",
+          "level": "核心",
+          "minutes": 26,
+          "tags": [
+            "XPath",
+            "正则",
+            "JSON"
+          ]
+        },
+        {
+          "id": "07",
+          "file": "07-storage.md",
+          "title": "数据清洗与存储",
+          "desc": "字段清洗与类型转换、CSV 与 JSON 落盘、SQLite 与 MySQL 入库、MongoDB 文档存储、去重策略、增量与断点。",
+          "level": "核心",
+          "minutes": 26,
+          "tags": [
+            "存储",
+            "去重",
+            "增量"
+          ]
+        },
+        {
+          "id": "08",
+          "file": "08-browser.md",
+          "title": "浏览器自动化：Playwright 与 Selenium",
+          "desc": "什么时候必须用浏览器、Playwright 的定位与等待、Selenium 的差异、处理 iframe 与弹窗、执行 JS 与截图、性能与资源控制。",
+          "level": "进阶",
+          "minutes": 28,
+          "tags": [
+            "Playwright",
+            "Selenium",
+            "动态渲染"
+          ]
+        },
+        {
+          "id": "09",
+          "file": "09-reverse.md",
+          "title": "接口分析与逆向入门",
+          "desc": "从 Network 面板找真实接口、请求参数与签名规律、动态加载与分页参数、加密参数的分析思路、JS 调试断点、常见混淆的识别。",
+          "level": "进阶",
+          "minutes": 28,
+          "tags": [
+            "抓包",
+            "逆向",
+            "签名"
+          ]
+        },
+        {
+          "id": "10",
+          "file": "10-captcha.md",
+          "title": "验证码与风控识别",
+          "desc": "验证码类型全景、图形码与滑块的行为特征、设备指纹与 TLS 指纹的概念、识别与应对的合规边界、何时应该改用官方接口。",
+          "level": "进阶",
+          "minutes": 24,
+          "tags": [
+            "验证码",
+            "风控",
+            "指纹"
+          ]
+        },
+        {
+          "id": "11",
+          "file": "11-concurrency.md",
+          "title": "并发与异步爬虫",
+          "desc": "线程池与进程池的取舍、asyncio 与 aiohttp/httpx、并发数与限速、任务队列与失败重试、GIL 对爬虫的影响、压测与稳定性。",
+          "level": "进阶",
+          "minutes": 28,
+          "tags": [
+            "asyncio",
+            "并发",
+            "限速"
+          ]
+        },
+        {
+          "id": "12",
+          "file": "12-scrapy.md",
+          "title": "Scrapy 框架",
+          "desc": "项目结构、Spider 与 Item、Pipeline、Downloader Middleware、Settings 调优、CrawlSpider 规则、与 requests 方案的分工。",
+          "level": "进阶",
+          "minutes": 30,
+          "tags": [
+            "Scrapy",
+            "Pipeline",
+            "中间件"
+          ]
+        },
+        {
+          "id": "13",
+          "file": "13-distributed.md",
+          "title": "分布式与调度",
+          "desc": "为什么需要分布式、scrapy-redis 的组成、任务队列与去重集合、多机部署、调度与优先级、失败重入与幂等设计。",
+          "level": "进阶",
+          "minutes": 26,
+          "tags": [
+            "分布式",
+            "Redis",
+            "调度"
+          ]
+        },
+        {
+          "id": "14",
+          "file": "14-login.md",
+          "title": "登录态与会话管理",
+          "desc": "表单登录与验证码、Cookie 与 JWT、扫码登录流程、OAuth 与第三方登录、Cookie 池维护、登录态失效的检测与恢复。",
+          "level": "进阶",
+          "minutes": 26,
+          "tags": [
+            "登录",
+            "Cookie 池",
+            "JWT"
+          ]
+        },
+        {
+          "id": "15",
+          "file": "15-proxy.md",
+          "title": "代理池与 IP 管理",
+          "desc": "代理类型与协议、代理池的采集与校验、隧道代理与独享 IP、代理失效检测、请求分散策略、成本与合规。",
+          "level": "进阶",
+          "minutes": 24,
+          "tags": [
+            "代理",
+            "IP 池",
+            "限流"
+          ]
+        },
+        {
+          "id": "16",
+          "file": "16-anti-crawl.md",
+          "title": "反爬机制识别与合规应对",
+          "desc": "常见反爬手段（频率限制、UA 校验、Referer、签名、蜜罐）、识别方法、合理降速与退避、robots 与服务条款、法律边界与数据合规。",
+          "level": "工程",
+          "minutes": 26,
+          "tags": [
+            "反爬",
+            "合规",
+            "退避"
+          ]
+        },
+        {
+          "id": "17",
+          "file": "17-pipeline.md",
+          "title": "数据管道与监控",
+          "desc": "采集流程分层、增量与全量、断点续爬、失败重试与死信、数据校验、日志与指标、告警与值班、数据质量评估。",
+          "level": "工程",
+          "minutes": 26,
+          "tags": [
+            "管道",
+            "监控",
+            "断点"
+          ]
+        },
+        {
+          "id": "18",
+          "file": "18-deploy.md",
+          "title": "部署与运维",
+          "desc": "Docker 化爬虫、定时任务（cron / APScheduler）、常驻进程与守护、资源限制、日志轮转、多环境配置、上线与回滚。",
+          "level": "工程",
+          "minutes": 24,
+          "tags": [
+            "Docker",
+            "定时任务",
+            "运维"
+          ]
+        },
+        {
+          "id": "19",
+          "file": "19-pitfalls.md",
+          "title": "经典陷阱与面试题",
+          "desc": "编码与乱码、请求头缺失、Cookie 失效、反爬误判、内存泄漏、重复抓取、时间与时区、异步踩坑，以及高频面试题。",
+          "level": "实战",
+          "minutes": 26,
+          "tags": [
+            "陷阱",
+            "面试",
+            "调试"
+          ]
+        },
+        {
+          "id": "20",
+          "file": "20-summary.md",
+          "title": "避坑与速查",
+          "desc": "一页纸速查：requests 常用参数、解析选择器对照、Scrapy 命令与目录、代理与并发配置、合规检查清单。",
+          "level": "实战",
+          "minutes": 20,
+          "tags": [
+            "速查",
+            "清单",
+            "对照"
+          ]
+        }
+      ]
+    },
+    {
       "id": "c",
       "mark": "C",
       "title": "C 语言学习手册",
@@ -645,6 +969,325 @@
             "踩坑",
             "面试",
             "速查"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cpp",
+      "mark": "C++",
+      "title": "C++ 学习手册",
+      "subtitle": "从语言核心到现代 C++ 与工程实践",
+      "version": "C++23",
+      "updated": "2026-02",
+      "category": "language",
+      "categoryTitle": "语言",
+      "groups": [
+        {
+          "name": "起步",
+          "ids": [
+            "01",
+            "02",
+            "03"
+          ]
+        },
+        {
+          "name": "语言核心",
+          "ids": [
+            "04",
+            "05",
+            "06",
+            "07"
+          ]
+        },
+        {
+          "name": "泛型与 STL",
+          "ids": [
+            "08",
+            "09",
+            "10"
+          ]
+        },
+        {
+          "name": "内存、并发与 I/O",
+          "ids": [
+            "11",
+            "12",
+            "13",
+            "14",
+            "15"
+          ]
+        },
+        {
+          "name": "现代 C++ 与工程",
+          "ids": [
+            "16",
+            "17",
+            "18",
+            "19",
+            "20"
+          ]
+        }
+      ],
+      "chapters": [
+        {
+          "id": "01",
+          "file": "01-overview.md",
+          "title": "认识 C++",
+          "desc": "C++ 的定位与设计哲学、从 C++98 到 C++23 的标准演进、编译模型（预处理 / 编译 / 链接）、适合什么与不适合什么，以及一条能走通的学习路线。",
+          "level": "入门",
+          "minutes": 16,
+          "tags": [
+            "概念",
+            "C++23",
+            "编译模型"
+          ]
+        },
+        {
+          "id": "02",
+          "file": "02-environment.md",
+          "title": "环境、工具链与构建",
+          "desc": "编译器选型（GCC / Clang / MSVC）、CMake 项目骨架、vcpkg 与 Conan 依赖管理、编译选项与警告、调试器（gdb / lldb）与格式化。",
+          "level": "入门",
+          "minutes": 20,
+          "tags": [
+            "CMake",
+            "编译器",
+            "调试"
+          ]
+        },
+        {
+          "id": "03",
+          "file": "03-basics.md",
+          "title": "基础语法与类型",
+          "desc": "基本类型与字面量、auto 与类型推断、const 与 constexpr、运算符与类型转换、枚举、引用与 const 正确性、作用域与生命周期。",
+          "level": "基础",
+          "minutes": 26,
+          "tags": [
+            "类型",
+            "const",
+            "auto"
+          ]
+        },
+        {
+          "id": "04",
+          "file": "04-control.md",
+          "title": "流程控制、函数与命名空间",
+          "desc": "条件与循环、函数声明与定义、重载与默认参数、内联与链接性、递归、命名空间与匿名命名空间、作用域解析与 ADL。",
+          "level": "核心",
+          "minutes": 24,
+          "tags": [
+            "函数",
+            "重载",
+            "命名空间"
+          ]
+        },
+        {
+          "id": "05",
+          "file": "05-memory.md",
+          "title": "指针、引用与内存模型",
+          "desc": "指针与引用、栈与堆、new/delete 与裸指针的风险、数组与指针算术、内存对齐、对象生命周期与 RAII 的动机、悬垂指针与未定义行为。",
+          "level": "核心",
+          "minutes": 28,
+          "tags": [
+            "指针",
+            "内存",
+            "RAII"
+          ]
+        },
+        {
+          "id": "06",
+          "file": "06-oop.md",
+          "title": "类与对象",
+          "desc": "类与成员、构造与析构、成员初始化列表、拷贝与移动、运算符重载、静态成员、友元、this 指针、const 成员函数与 mutable。",
+          "level": "核心",
+          "minutes": 28,
+          "tags": [
+            "类",
+            "构造/析构",
+            "运算符重载"
+          ]
+        },
+        {
+          "id": "07",
+          "file": "07-inheritance.md",
+          "title": "继承与多态",
+          "desc": "继承与访问控制、虚函数与动态分派、vtable 原理、虚析构、override / final、抽象类与接口、多重继承与菱形问题、组合优于继承。",
+          "level": "核心",
+          "minutes": 28,
+          "tags": [
+            "继承",
+            "多态",
+            "虚函数"
+          ]
+        },
+        {
+          "id": "08",
+          "file": "08-templates.md",
+          "title": "模板与泛型编程",
+          "desc": "函数模板、类模板、模板特化与偏特化、可变参数模板、SFINAE 与 type traits、C++20 concepts 与约束、模板设计原则。",
+          "level": "进阶",
+          "minutes": 28,
+          "tags": [
+            "模板",
+            "concepts",
+            "SFINAE"
+          ]
+        },
+        {
+          "id": "09",
+          "file": "09-containers.md",
+          "title": "STL 容器",
+          "desc": "vector、list、deque、array、map / unordered_map、set / unordered_set、容器适配器（stack / queue / priority_queue）、迭代器失效与选择建议。",
+          "level": "核心",
+          "minutes": 28,
+          "tags": [
+            "vector",
+            "map",
+            "迭代器失效"
+          ]
+        },
+        {
+          "id": "10",
+          "file": "10-algorithms.md",
+          "title": "STL 算法、迭代器与 Lambda",
+          "desc": "算法分类（排序 / 查找 / 变换 / 数值）、迭代器类别、Lambda 表达式与捕获、函数对象与 std::function、C++20 ranges、algorithm 与手写循环的取舍。",
+          "level": "核心",
+          "minutes": 26,
+          "tags": [
+            "算法",
+            "Lambda",
+            "ranges"
+          ]
+        },
+        {
+          "id": "11",
+          "file": "11-smart-pointers.md",
+          "title": "智能指针与 RAII",
+          "desc": "RAII 的资源管理思想、unique_ptr、shared_ptr 与引用计数、weak_ptr 与循环引用、make_unique / make_shared、自定义删除器、所有权语义的设计。",
+          "level": "进阶",
+          "minutes": 26,
+          "tags": [
+            "unique_ptr",
+            "shared_ptr",
+            "RAII"
+          ]
+        },
+        {
+          "id": "12",
+          "file": "12-move.md",
+          "title": "移动语义与右值引用",
+          "desc": "左值与右值、值类别（lvalue / prvalue / xvalue）、移动构造与移动赋值、std::move 与转发、完美转发、返回值优化与拷贝消除、noexcept 的影响。",
+          "level": "进阶",
+          "minutes": 28,
+          "tags": [
+            "移动语义",
+            "右值引用",
+            "完美转发"
+          ]
+        },
+        {
+          "id": "13",
+          "file": "13-exceptions.md",
+          "title": "异常与错误处理",
+          "desc": "throw / try / catch、异常安全等级、noexcept、栈展开与 RAII、标准异常体系、错误码与 std::optional / expected、异常与性能的权衡。",
+          "level": "进阶",
+          "minutes": 24,
+          "tags": [
+            "异常",
+            "noexcept",
+            "错误处理"
+          ]
+        },
+        {
+          "id": "14",
+          "file": "14-concurrency.md",
+          "title": "并发与多线程",
+          "desc": "std::thread、互斥量（mutex / lock_guard / unique_lock）、条件变量、原子操作与内存模型、std::async / future、线程池、竞态与死锁排查。",
+          "level": "进阶",
+          "minutes": 30,
+          "tags": [
+            "线程",
+            "mutex",
+            "原子操作"
+          ]
+        },
+        {
+          "id": "15",
+          "file": "15-io.md",
+          "title": "I/O、字符串与文件",
+          "desc": "iostream 与格式化、文件流、字符串（std::string 与 string_view）、std::format（C++20）、std::filesystem、序列化与二进制 I/O、流状态与错误处理。",
+          "level": "核心",
+          "minutes": 26,
+          "tags": [
+            "iostream",
+            "string",
+            "filesystem"
+          ]
+        },
+        {
+          "id": "16",
+          "file": "16-modern.md",
+          "title": "现代 C++ 新特性",
+          "desc": "C++11/14/17/20/23 的核心特性地图：auto 与 range-for、Lambda、constexpr、结构化绑定、if constexpr、modules、coroutines、concepts、ranges、span。",
+          "level": "进阶",
+          "minutes": 28,
+          "tags": [
+            "C++11",
+            "C++20",
+            "C++23"
+          ]
+        },
+        {
+          "id": "17",
+          "file": "17-metaprogramming.md",
+          "title": "模板元编程与编译期计算",
+          "desc": "type traits 与条件编译、constexpr 函数与编译期求值、模板元编程基础、CRTP 与静态多态、策略式设计、concepts 替代 SFINAE 的写法。",
+          "level": "进阶",
+          "minutes": 26,
+          "tags": [
+            "元编程",
+            "constexpr",
+            "CRTP"
+          ]
+        },
+        {
+          "id": "18",
+          "file": "18-performance.md",
+          "title": "性能优化与内存",
+          "desc": "性能测量与 profiling、缓存与局部性、内存对齐、分配器与内存池、内联与编译优化、移动与零拷贝、字符串与容器的性能陷阱。",
+          "level": "工程",
+          "minutes": 26,
+          "tags": [
+            "性能",
+            "缓存",
+            "profiling"
+          ]
+        },
+        {
+          "id": "19",
+          "file": "19-pitfalls.md",
+          "title": "工程实践与常见陷阱",
+          "desc": "未定义行为、悬垂引用与迭代器失效、对象切片、ODR 违背、隐式转换与原始指针、内存泄漏与 double free、常见编译报错，以及高频面试题。",
+          "level": "实战",
+          "minutes": 28,
+          "tags": [
+            "UB",
+            "陷阱",
+            "面试"
+          ]
+        },
+        {
+          "id": "20",
+          "file": "20-summary.md",
+          "title": "速查与总结",
+          "desc": "一页纸速查：类型与转换、容器选择、算法速查、智能指针与 RAII、并发原语、标准版本特性对照、编译命令与 CMake 片段。",
+          "level": "实战",
+          "minutes": 20,
+          "tags": [
+            "速查",
+            "清单",
+            "对照"
           ]
         }
       ]
@@ -1622,6 +2265,654 @@
             "踩坑",
             "面试",
             "速查"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "algo",
+      "mark": "Al",
+      "title": "算法学习手册",
+      "subtitle": "从复杂度分析到图论与动态规划",
+      "version": "Python 3.12",
+      "updated": "2026-03",
+      "category": "algorithm",
+      "categoryTitle": "算法与计算机基础",
+      "groups": [
+        {
+          "name": "起步",
+          "ids": [
+            "01",
+            "02",
+            "03"
+          ]
+        },
+        {
+          "name": "基础算法",
+          "ids": [
+            "04",
+            "05",
+            "06",
+            "07"
+          ]
+        },
+        {
+          "name": "数据结构",
+          "ids": [
+            "08",
+            "09",
+            "10",
+            "11"
+          ]
+        },
+        {
+          "name": "图论",
+          "ids": [
+            "12",
+            "13",
+            "14"
+          ]
+        },
+        {
+          "name": "算法设计",
+          "ids": [
+            "15",
+            "16",
+            "17"
+          ]
+        },
+        {
+          "name": "字符串、数学与进阶",
+          "ids": [
+            "18",
+            "19",
+            "20"
+          ]
+        }
+      ],
+      "chapters": [
+        {
+          "id": "01",
+          "file": "01-overview.md",
+          "title": "认识算法与学习路线",
+          "desc": "算法与数据结构的关系、时间与空间的直觉、刷题和工程的差别、常见的七类题型、从零到能独立解题的四阶段路线，以及一份不焦虑的练习节奏。",
+          "level": "入门",
+          "minutes": 16,
+          "tags": [
+            "概念",
+            "学习方法",
+            "路线图"
+          ]
+        },
+        {
+          "id": "02",
+          "file": "02-complexity.md",
+          "title": "复杂度分析",
+          "desc": "大 O 与 Ω / Θ、常见量级的增长曲线、循环与递归的复杂度计算、均摊分析、空间复杂度与递归栈、用数据范围反推可接受算法、常数与剪枝的现实影响。",
+          "level": "入门",
+          "minutes": 24,
+          "tags": [
+            "大O",
+            "均摊",
+            "估算"
+          ]
+        },
+        {
+          "id": "03",
+          "file": "03-recursion.md",
+          "title": "递归、分治与递推",
+          "desc": "递归三要素、调用栈与栈溢出、递归树、记忆化搜索、分治的拆分与合并、归并排序与快速选择、递推与自底向上、分治复杂度主定理。",
+          "level": "基础",
+          "minutes": 26,
+          "tags": [
+            "递归",
+            "分治",
+            "记忆化"
+          ]
+        },
+        {
+          "id": "04",
+          "file": "04-sorting.md",
+          "title": "排序算法",
+          "desc": "冒泡、选择、插入与希尔排序，归并排序，快速排序的分区与随机化，堆排序，计数 / 桶 / 基数排序，稳定性与比较次数，以及工程中怎么选。",
+          "level": "基础",
+          "minutes": 32,
+          "tags": [
+            "排序",
+            "快排",
+            "归并"
+          ]
+        },
+        {
+          "id": "05",
+          "file": "05-binary-search.md",
+          "title": "二分查找与二分答案",
+          "desc": "二分的单调性前提、三种区间写法与死循环、lower_bound 与 upper_bound、旋转数组、二分答案（最小化最大值）、浮点二分与精度、二分前的排序成本。",
+          "level": "基础",
+          "minutes": 24,
+          "tags": [
+            "二分",
+            "lower_bound",
+            "二分答案"
+          ]
+        },
+        {
+          "id": "06",
+          "file": "06-two-pointers.md",
+          "title": "双指针与滑动窗口",
+          "desc": "对撞指针、快慢指针、同向双指针、定长与变长滑动窗口、窗口内计数与最值、最长无重复子串、最小覆盖子串、双指针正确性的单调性论证。",
+          "level": "基础",
+          "minutes": 26,
+          "tags": [
+            "双指针",
+            "滑动窗口",
+            "单调性"
+          ]
+        },
+        {
+          "id": "07",
+          "file": "07-hash.md",
+          "title": "哈希表与集合",
+          "desc": "散列函数与冲突处理、负载因子与扩容、Python dict 与 C++ unordered_map 的实现差异、前缀和加哈希、两数之和与分组、设计题（LRU / 时间轮）与哈希的安全边界。",
+          "level": "基础",
+          "minutes": 24,
+          "tags": [
+            "哈希",
+            "冲突",
+            "前缀和"
+          ]
+        },
+        {
+          "id": "08",
+          "file": "08-linked-list.md",
+          "title": "链表",
+          "desc": "单链表、双链表与循环链表、哨兵节点、反转与区间反转、合并有序链表、快慢指针找中点与判环、相交链表、用双向链表加哈希实现 LRU、链表的缓存不友好。",
+          "level": "核心",
+          "minutes": 26,
+          "tags": [
+            "链表",
+            "快慢指针",
+            "LRU"
+          ]
+        },
+        {
+          "id": "09",
+          "file": "09-stack-queue.md",
+          "title": "栈、队列与单调结构",
+          "desc": "栈与队列的实现与互相模拟、括号匹配、表达式求值、单调栈（下一个更大元素 / 柱状图最大矩形）、单调队列（滑动窗口最大值）、双端队列与优先队列接口。",
+          "level": "核心",
+          "minutes": 28,
+          "tags": [
+            "栈",
+            "单调栈",
+            "单调队列"
+          ]
+        },
+        {
+          "id": "10",
+          "file": "10-tree.md",
+          "title": "树与二叉树",
+          "desc": "树的术语与存储、前中后序与层序遍历（递归和迭代）、BST 的性质与增删查、平衡树（AVL / 红黑树）的动机、树形 DP、最近公共祖先、Morris 遍历与树的序列化。",
+          "level": "核心",
+          "minutes": 32,
+          "tags": [
+            "二叉树",
+            "BST",
+            "遍历"
+          ]
+        },
+        {
+          "id": "11",
+          "file": "11-heap.md",
+          "title": "堆与优先队列",
+          "desc": "完全二叉树与堆序、上浮与下沉、线性建堆、堆排序、TopK 与第 k 大、多路归并与合并 K 个链表、双堆求中位数、优先队列在调度与图算法里的应用。",
+          "level": "核心",
+          "minutes": 26,
+          "tags": [
+            "堆",
+            "TopK",
+            "优先队列"
+          ]
+        },
+        {
+          "id": "12",
+          "file": "12-graph-basics.md",
+          "title": "图论基础与遍历",
+          "desc": "图的表示（邻接矩阵 / 邻接表 / 链式前向星）、BFS 与 DFS、连通分量、拓扑排序（Kahn 与 DFS）、二分图染色、网格搜索与岛屿问题、有向图环检测。",
+          "level": "核心",
+          "minutes": 30,
+          "tags": [
+            "图",
+            "BFS",
+            "DFS"
+          ]
+        },
+        {
+          "id": "13",
+          "file": "13-shortest-path.md",
+          "title": "最短路径",
+          "desc": "Dijkstra 与堆优化、Bellman-Ford 处理负权、SPFA 的适用与退化、Floyd-Warshall 多源最短路、0-1 BFS、A* 启发式搜索、路径还原与最短路计数。",
+          "level": "进阶",
+          "minutes": 32,
+          "tags": [
+            "Dijkstra",
+            "最短路",
+            "负权"
+          ]
+        },
+        {
+          "id": "14",
+          "file": "14-mst-unionfind.md",
+          "title": "最小生成树与并查集",
+          "desc": "并查集（路径压缩与按秩合并）、Kruskal 与 Prim、瓶颈生成树、次小生成树概念、带权并查集、连通性维护、等价类与「朋友圈」类问题。",
+          "level": "进阶",
+          "minutes": 28,
+          "tags": [
+            "并查集",
+            "Kruskal",
+            "Prim"
+          ]
+        },
+        {
+          "id": "15",
+          "file": "15-backtracking.md",
+          "title": "回溯与剪枝",
+          "desc": "回溯的决策树模型、排列 / 组合 / 子集模板、排序去重、N 皇后、数独、分割回文串、可行性剪枝与最优性剪枝、迭代加深与搜索顺序优化。",
+          "level": "进阶",
+          "minutes": 30,
+          "tags": [
+            "回溯",
+            "剪枝",
+            "决策树"
+          ]
+        },
+        {
+          "id": "16",
+          "file": "16-greedy.md",
+          "title": "贪心算法",
+          "desc": "贪心的适用条件与反例、交换论证、区间调度与会议室、跳跃游戏、加油站、Huffman 编码、任务调度、以及「什么时候不能贪心」的判断清单。",
+          "level": "进阶",
+          "minutes": 26,
+          "tags": [
+            "贪心",
+            "交换论证",
+            "区间"
+          ]
+        },
+        {
+          "id": "17",
+          "file": "17-dp.md",
+          "title": "动态规划",
+          "desc": "状态定义与无后效性、线性 DP、01 / 完全 / 多重 / 分组背包、LIS 与 LCS、编辑距离、区间 DP、树形 DP、状压 DP、数位 DP、记忆化搜索与单调队列优化。",
+          "level": "进阶",
+          "minutes": 38,
+          "tags": [
+            "DP",
+            "背包",
+            "状态转移"
+          ]
+        },
+        {
+          "id": "18",
+          "file": "18-strings.md",
+          "title": "字符串算法",
+          "desc": "字符串哈希与冲突、KMP 与前缀函数、Z 函数、Trie 与 AC 自动机入口、Manacher 回文、最小表示法、Python 字符串的不可变性与工程性能细节。",
+          "level": "进阶",
+          "minutes": 30,
+          "tags": [
+            "KMP",
+            "Trie",
+            "哈希"
+          ]
+        },
+        {
+          "id": "19",
+          "file": "19-bit-math.md",
+          "title": "位运算与数学",
+          "desc": "位运算技巧（lowbit / 枚举子集 / 异或）、快速幂与矩阵快速幂、GCD 与扩展欧几里得、素数筛、组合数与逆元、容斥原理、常见数学建模与溢出处理。",
+          "level": "进阶",
+          "minutes": 30,
+          "tags": [
+            "位运算",
+            "数论",
+            "组合数学"
+          ]
+        },
+        {
+          "id": "20",
+          "file": "20-advanced.md",
+          "title": "高级数据结构与面试地图",
+          "desc": "树状数组、线段树与懒标记、ST 表与 RMQ、扫描线、凸包与计算几何入门、分块与莫队概念、题型地图、复杂度速查，以及面试与调试清单。",
+          "level": "实战",
+          "minutes": 34,
+          "tags": [
+            "线段树",
+            "树状数组",
+            "面试"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "algo-c",
+      "mark": "C",
+      "title": "C 语言算法学习手册",
+      "subtitle": "手写模板与工程细节",
+      "version": "C11",
+      "updated": "2026-03",
+      "category": "algorithm",
+      "categoryTitle": "算法与计算机基础",
+      "groups": [
+        {
+          "name": "起步",
+          "ids": [
+            "01",
+            "02",
+            "03"
+          ]
+        },
+        {
+          "name": "基础算法",
+          "ids": [
+            "04",
+            "05",
+            "06",
+            "07"
+          ]
+        },
+        {
+          "name": "数据结构",
+          "ids": [
+            "08",
+            "09",
+            "10",
+            "11"
+          ]
+        },
+        {
+          "name": "图论",
+          "ids": [
+            "12",
+            "13",
+            "14"
+          ]
+        },
+        {
+          "name": "算法设计",
+          "ids": [
+            "15",
+            "16",
+            "17"
+          ]
+        },
+        {
+          "name": "字符串、数学与进阶",
+          "ids": [
+            "18",
+            "19",
+            "20"
+          ]
+        }
+      ],
+      "chapters": [
+        {
+          "id": "01",
+          "file": "01-overview.md",
+          "title": "认识算法与 C 实现",
+          "desc": "算法与数据结构的关系、时间与空间的直觉、刷题和工程的差别，以及用 C 语言实现算法必须掌握的数组退化、指针、结构体、malloc/free、qsort、整数溢出与调试手段，附四阶段学习路线。",
+          "level": "入门",
+          "minutes": 18,
+          "tags": [
+            "概念",
+            "C 基础",
+            "学习方法"
+          ]
+        },
+        {
+          "id": "02",
+          "file": "02-complexity.md",
+          "title": "复杂度分析",
+          "desc": "大 O 与 Ω / Θ、常见量级的增长曲线、循环与递归的复杂度计算、均摊分析、空间复杂度与递归栈、用数据范围反推可接受算法，以及 C 语言里的 int 溢出与内存估算。",
+          "level": "入门",
+          "minutes": 26,
+          "tags": [
+            "大O",
+            "均摊",
+            "溢出"
+          ]
+        },
+        {
+          "id": "03",
+          "file": "03-recursion.md",
+          "title": "递归、分治与递推",
+          "desc": "递归三要素、调用栈与栈溢出、递归树、记忆化搜索、分治的拆分与合并、归并排序与快速选择、递推与自底向上、C 语言的递归深度限制与调试。",
+          "level": "基础",
+          "minutes": 28,
+          "tags": [
+            "递归",
+            "分治",
+            "记忆化"
+          ]
+        },
+        {
+          "id": "04",
+          "file": "04-sorting.md",
+          "title": "排序算法",
+          "desc": "冒泡、选择、插入与希尔排序，归并排序，快速排序的分区与随机化，堆排序，计数 / 桶 / 基数排序，稳定性与比较次数，qsort 的比较器与结构体排序。",
+          "level": "基础",
+          "minutes": 34,
+          "tags": [
+            "排序",
+            "快排",
+            "qsort"
+          ]
+        },
+        {
+          "id": "05",
+          "file": "05-binary-search.md",
+          "title": "二分查找与二分答案",
+          "desc": "二分的单调性前提、三种区间写法与死循环、手写 lower_bound 与 upper_bound、旋转数组、二分答案（最小化最大值）、浮点二分与精度、C 语言里的 mid 防溢出与下标细节。",
+          "level": "基础",
+          "minutes": 26,
+          "tags": [
+            "二分",
+            "lower_bound",
+            "二分答案"
+          ]
+        },
+        {
+          "id": "06",
+          "file": "06-two-pointers.md",
+          "title": "双指针与滑动窗口",
+          "desc": "对撞指针、快慢指针、同向双指针、定长与变长滑动窗口、窗口内计数与最值、最长无重复子串、最小覆盖子串，以及 C 语言字符串和数组下的双指针写法。",
+          "level": "基础",
+          "minutes": 28,
+          "tags": [
+            "双指针",
+            "滑动窗口",
+            "单调性"
+          ]
+        },
+        {
+          "id": "07",
+          "file": "07-hash.md",
+          "title": "哈希表与集合",
+          "desc": "散列函数与冲突处理、负载因子与扩容、C 语言手写开放寻址与链地址哈希表、前缀和加哈希、两数之和与分组、LRU 的哈希部分，以及键类型与内存释放的注意事项。",
+          "level": "基础",
+          "minutes": 30,
+          "tags": [
+            "哈希",
+            "手写实现",
+            "前缀和"
+          ]
+        },
+        {
+          "id": "08",
+          "file": "08-linked-list.md",
+          "title": "链表",
+          "desc": "单链表、双链表与循环链表、哑节点、反转与区间反转、合并有序链表、快慢指针找中点与判环、相交链表、用双向链表加哈希实现 LRU，以及 C 语言下的 malloc/free 与内存错误。",
+          "level": "核心",
+          "minutes": 30,
+          "tags": [
+            "链表",
+            "快慢指针",
+            "malloc"
+          ]
+        },
+        {
+          "id": "09",
+          "file": "09-stack-queue.md",
+          "title": "栈、队列与单调结构",
+          "desc": "用数组手写栈与循环队列、括号匹配、表达式求值、单调栈（下一个更大元素 / 柱状图最大矩形）、单调队列（滑动窗口最大值），以及 C 语言里栈深度、越界与空判断。",
+          "level": "核心",
+          "minutes": 30,
+          "tags": [
+            "栈",
+            "单调栈",
+            "循环队列"
+          ]
+        },
+        {
+          "id": "10",
+          "file": "10-tree.md",
+          "title": "树与二叉树",
+          "desc": "树的术语与存储、前中后序与层序遍历（递归和迭代）、BST 的性质与增删查、平衡树（AVL / 红黑树）概念、树形 DP、最近公共祖先，以及 C 语言结构体节点与队列辅助数组。",
+          "level": "核心",
+          "minutes": 34,
+          "tags": [
+            "二叉树",
+            "BST",
+            "结构体"
+          ]
+        },
+        {
+          "id": "11",
+          "file": "11-heap.md",
+          "title": "堆与优先队列",
+          "desc": "完全二叉树与堆序、上浮与下沉、线性建堆、堆排序、TopK 与第 k 大、多路归并与合并 K 个链表、双堆求中位数，以及 C 语言手写最小堆和堆的边界。",
+          "level": "核心",
+          "minutes": 28,
+          "tags": [
+            "堆",
+            "TopK",
+            "手写堆"
+          ]
+        },
+        {
+          "id": "12",
+          "file": "12-graph-basics.md",
+          "title": "图论基础与遍历",
+          "desc": "图的表示（邻接矩阵 / 邻接表 / 链式前向星）、BFS 与 DFS、连通分量、拓扑排序（Kahn 与 DFS）、二分图染色、网格搜索、有向图环检测，以及 C 语言手写邻接表。",
+          "level": "核心",
+          "minutes": 32,
+          "tags": [
+            "图",
+            "邻接表",
+            "BFS"
+          ]
+        },
+        {
+          "id": "13",
+          "file": "13-shortest-path.md",
+          "title": "最短路径",
+          "desc": "Dijkstra 与堆优化、Bellman-Ford 处理负权、SPFA 的适用与退化、Floyd-Warshall 多源最短路、0-1 BFS、A* 启发式与路径还原，以及 dist 数组初始化与 INF 的选取。",
+          "level": "进阶",
+          "minutes": 34,
+          "tags": [
+            "Dijkstra",
+            "最短路",
+            "负权"
+          ]
+        },
+        {
+          "id": "14",
+          "file": "14-mst-unionfind.md",
+          "title": "最小生成树与并查集",
+          "desc": "并查集（路径压缩与按秩合并）、Kruskal 与 Prim、瓶颈生成树、带权并查集、连通性维护，以及 C 语言的边排序、结构体数组与原地算法。",
+          "level": "进阶",
+          "minutes": 30,
+          "tags": [
+            "并查集",
+            "Kruskal",
+            "Prim"
+          ]
+        },
+        {
+          "id": "15",
+          "file": "15-backtracking.md",
+          "title": "回溯与剪枝",
+          "desc": "回溯的决策树模型、排列 / 组合 / 子集模板、排序去重、N 皇后、数独、分割回文串、可行性剪枝与最优性剪枝，以及 C 语言全局状态与现场恢复。",
+          "level": "进阶",
+          "minutes": 32,
+          "tags": [
+            "回溯",
+            "剪枝",
+            "决策树"
+          ]
+        },
+        {
+          "id": "16",
+          "file": "16-greedy.md",
+          "title": "贪心算法",
+          "desc": "贪心的适用条件与反例、交换论证、区间调度与会议室、跳跃游戏、加油站、Huffman 编码、任务调度，以及 C 语言里区间排序与 struct 比较函数。",
+          "level": "进阶",
+          "minutes": 28,
+          "tags": [
+            "贪心",
+            "交换论证",
+            "区间"
+          ]
+        },
+        {
+          "id": "17",
+          "file": "17-dp.md",
+          "title": "动态规划",
+          "desc": "状态定义与无后效性、线性 DP、01 / 完全 / 多重 / 分组背包、LIS 与 LCS、编辑距离、区间 DP、树形 DP、状压 DP、数位 DP、记忆化搜索，以及 C 语言二维数组的内存布局与溢出。",
+          "level": "进阶",
+          "minutes": 40,
+          "tags": [
+            "DP",
+            "背包",
+            "状态转移"
+          ]
+        },
+        {
+          "id": "18",
+          "file": "18-strings.md",
+          "title": "字符串算法",
+          "desc": "字符串哈希、KMP 与前缀函数、Z 函数、Trie 与 AC 自动机入口、Manacher 回文、最小表示法，以及 C 语言字符串的结束符、长度计算、缓冲区与字符串复制。",
+          "level": "进阶",
+          "minutes": 32,
+          "tags": [
+            "KMP",
+            "Trie",
+            "strlen"
+          ]
+        },
+        {
+          "id": "19",
+          "file": "19-bit-math.md",
+          "title": "位运算与数学",
+          "desc": "位运算技巧（lowbit / 枚举子集 / 异或）、快速幂与矩阵快速幂、GCD 与扩展欧几里得、素数筛、组合数与逆元、容斥原理，以及 C 语言的整数溢出、long long 与取模。",
+          "level": "进阶",
+          "minutes": 32,
+          "tags": [
+            "位运算",
+            "数论",
+            "long long"
+          ]
+        },
+        {
+          "id": "20",
+          "file": "20-advanced.md",
+          "title": "高级数据结构与面试地图",
+          "desc": "树状数组、线段树与懒标记、ST 表与 RMQ、扫描线、凸包与计算几何入门、分块、莫队、Tarjan 与网络流入口、题型地图、复杂度速查，以及 C 语言调试清单。",
+          "level": "实战",
+          "minutes": 36,
+          "tags": [
+            "线段树",
+            "树状数组",
+            "面试"
           ]
         }
       ]

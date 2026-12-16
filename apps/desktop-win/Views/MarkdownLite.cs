@@ -574,7 +574,7 @@ internal static class MarkdownLite
             FontFamily = Mono,
             FontSize = 12.5,
             LineHeight = 21,
-            Foreground = new SolidColorBrush(Color.FromArgb(0xFF, 0xD7, 0xD3, 0xCC)),
+            Foreground = R("CodeTextBrush"),
             IsTextSelectionEnabled = true,
             TextWrapping = TextWrapping.NoWrap,
         };
@@ -590,7 +590,7 @@ internal static class MarkdownLite
 
         panel.Children.Add(new Border
         {
-            Background = new SolidColorBrush(Color.FromArgb(0xFF, 0x08, 0x0A, 0x0D)),
+            Background = R("CodeBgBrush"),
             BorderBrush = R("LineStrongBrush"),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(4),

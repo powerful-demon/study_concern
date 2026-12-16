@@ -1,12 +1,13 @@
 # apps/desktop-win · 红极客栈 Windows 桌面端
 
-W19 进度（v0.11.3）：今日 / 学习 / 章节导读 / 阅读器 / 知识库 / 实验室 / 题集 / 判题结果 / 我的页面可用；
+W20 进度（v0.12.0）：今日 / 学习 / 章节导读 / 阅读器 / 知识库 / 实验室 / 题集 / 判题结果 / 我的页面可用；
 判题服务（W5）与内容工作台入口（W6）已接入；approved 关卡进入学习路径；
-**学习路径 12 章 236 关**：C / Python / JavaScript 60 关可运行长课 + HTML / Node.js / React / Vue / Next.js / FastAPI / Docker / Linux / Flutter 176 关阅读课；旧 60 短关 `retired` 保留、进度不动；
-**v0.11 试用反馈迭代**：每章有手写导读（目标 / 关键词 / 代码骨架 / 读法 / 误区），每关有本关关键词与代码逐行说明；176 个阅读关各配 3 道自测（答对 2/3 才能标记已读）；实验室可切 C / Python / JavaScript；
-**知识库**：13 本手册 / 244 章（fstudy 12 本 + 《红极客栈实战》8 章），左侧书目/章节与右侧 H2 小节均可折叠，内容随包离线；
+**学习路径 16 章 316 关**：C / Python / JavaScript 60 关可运行长课 + fstudy 13 个方向 256 关阅读课（新增 C++ / Python 爬虫 / 算法 / C 语言算法 4 章 80 关）；旧 60 短关 `retired` 保留、进度不动；
+**v0.11 试用反馈迭代**：每章有手写导读（目标 / 关键词 / 代码骨架 / 读法 / 误区），每关有本关关键词与代码逐行说明；256 个阅读关各配 3 道自测（共 768 题，答对 2/3 才能标记已读）；实验室可切 C / Python / JavaScript；
+**知识库**：17 本手册 / 324 章（fstudy 16 本 + 《红极客栈实战》8 章；新增 Python 爬虫 / C++ / 算法 / C 语言算法 4 本 80 章），左侧书目/章节与右侧 H2 小节均可折叠，内容随包离线；
 题集 **60 题（算法 35 + 解法 25）**，50 道通用题补齐 **C / Python / JavaScript 三种变体（共 160 个变体）**，按 16 个专题分组；题目详情 4 级提示按当前语言切换，今日页错题可点进题目详情；
-**安装包**（`installer/dist/HongJiInn-Setup-v0.11.3.exe`，189.8 MB；另附 `HongJiInn-Portable-v0.11.3.zip` 免安装绿色版，192.3 MB）内置 **Python 3.12 + requests/SQLAlchemy/Flask/pytest/bs4/rich 等**与 **Node.js 26 + express/lodash/zod/react/vue/typescript**，可静默安装、写入首启内容库、卸载保留数据；首启库含 236 关 / 60 题 / 528 自测 / 160 变体；
+**安装包**（`installer/dist/HongJiInn-Setup-v0.12.0.exe`，191.2 MB；另附 `HongJiInn-Portable-v0.12.0.zip` 免安装绿色版，194.1 MB）内置 **Python 3.12 + requests/SQLAlchemy/Flask/pytest/bs4/rich 等**与 **Node.js 26 + express/lodash/zod/react/vue/typescript**，可静默安装、写入首启内容库、卸载保留数据；首启库含 316 关 / 60 题 / 768 自测 / 160 变体；
+**v0.12 极简白主题**：对齐 fstudy `tokens.css`（`#FAFAF9` 底 / `#FFFFFF` 卡片 / `#E4E4E7` 细线 / `#18181B` 正文 / `#2563EB` 蓝 accent），`App.xaml` 切 `RequestedTheme=Light`，标题栏/导航/代码块/实验室 Monaco（`hongji-light`）全部浅色化；
 「我的」页接通 Markdown 导出、本地统计开关、清空学习进度（内容保留）与模型配置状态。
 Docker / WebView2 不可用时仍显式降级，界面写明原因；Docker gcc:13 不可用时实验室菜单直接列原因并切到本机 gcc（v0.11.3 修复：体检判定 Docker 不可用时实验室 C 运行直接走本机 gcc，不再把 `docker run` 的 `failed to connect to the docker API` 当运行结果返回；`smoke.cmd` 新增 `smoke lab-c-run` 探针）。
 
@@ -294,6 +295,15 @@ build.cmd
 - **冒烟**：`smoke learn-page 12章/236关`、`smoke reading-level id=v9.html.01 … mode=reading`；`smoke.cmd` 新增 `learn-page 12` 与 `smoke reading-level` 断言。
 - **实测**：开发冒烟 `reading-level` 首开 v9.html.01（正文 3292 字、36 块、3 表、3 提示框）、`course-levels 60/60`、`SMOKE PASS`；测试库 approved 236 关 / 13 个 chapter（algo 0 关）/ `seed_content_version=7`。
 - **边界**：9 个方向没有可运行示例，完成靠用户点「标记已读」；正文直接来自 fstudy 原文，未做红极客栈长课改编；如要做「长课 + 实验」，需为 Node/FastAPI 补 runnable demo，Docker/Linux/Flutter 还要新运行时。详见 `docs\学习路径-v0.9.md`。
+
+## W20：v0.12 知识库同步 / 4 条新学习路径 / 极简白主题
+
+- **知识库同步**：fstudy/docs 现为 16 本技术手册 + 红极客栈实战 = **17 本 / 324 章 / 3.88 MB**（325 文件）。新增 `spider`、`cpp`、`algo`、`algo-c` 4 本（共 80 章）；原 12 本 `content/*.md` 逐文件哈希无差异。`build_kb.py` 的 `CATEGORIES` 对齐 fstudy 首页（新增「算法与计算机基础」组），`MARKS` 补 `Sp` / `C++` / `Al` / `C`；`KnowledgePage` 冒烟 `books=17 chapters=324`。
+- **新增学习路径**：4 章（`v9.cpp` / `v9.spider` / `v9.algo` / `v9.algo-c`，sort_order 14–17，各 20 关），学习路径合计 **16 章 / 316 关**（60 可运行 + 256 阅读）。`SeedReadingContent.cs` 重新生成（Version=8，3.18 MB）；`SeedReadingGuides.cs` 256 篇导读 + 768 道自测（新增 80 篇 / 240 题，校验 bad=0）；`SeedChapterGuides.cs` 新增 4 篇手写章节导读（共 16 篇）；`KeywordGlossary.cs` 新增 4 类 83 词（cpp 20 / spider 18 / algo 21 / algo-c 24）；`CodeExplainer.cs` 新增 17 条 `cpp` 规则并归一化 `cpp`/`c++`；`LevelPage.CategoryOf` 映射 4 个新章节。
+- **迁移**：`SeedContent.Version=9`；用户 v0.11.3 库副本迁移实测进度 27 行（7 done + 20 reading）、`daily_usage` 8 行与 `retired` 旧关原样保留；新增 80 关 / 240 题；`seed_content_version=9`。
+- **极简白主题**：`Styles/Theme.xaml` 全量换浅色 token（Bg `#FAFAF9`、Surface `#FFFFFF`、Surface2 `#F4F4F2`、Line `#E4E4E7`、LineStrong `#D3D3D8`、Text `#18181B`、Muted `#63636B`、Accent `#2563EB`、AccentText `#1D4ED8`、AccentSoft `#EEF3FF`、Ok `#15803D`、Warn `#A45A06`、Danger `#B42318`）；新增 Code 主题画刷（`#15151A` 代码底 / `#1C1C23` 栏 / `#D9D9E0` 文字 / `#8FC1FF` 强调）；`App.xaml` `RequestedTheme="Light"`；`MainWindow` 标题栏按钮配色浅色；`LevelPage` 代码块改 Code 画刷；`LabPage` / `wwwroot/lab.html` Monaco 改 `hongji-light`（base vs）与浅色输出区；`MarkdownLite` 代码块与 `TodayPage` / `LearnPage` / `ProblemsPage` 硬编码深色全部清理。
+- **冒烟**：`MainWindow` 新增 `reading-level-new`（`v9.cpp.01`，关键词=6 自测=3）与 `chapter-guide-new`（`v9.algo-c`，levels=20 keywords=8 route=3 primer=yes）；`smoke.cmd` 断言更新为 `learn-page 16`、`smoke kb books=17 chapters=324`、新增两条新内容探针；全量冒烟退出码 0（20:29:04–20:31:36，`SMOKE PASS`）。
+- **产物**：`HongJiInn-Setup-v0.12.0.exe` 200,504,832 字节（191.2 MB），SHA256 `623A71CDA0A6FE5F58A65737889F212B7302A01E11F27C7196FEDB85B5AEE7B3`；`HongJiInn-Portable-v0.12.0.zip` 203,503,952 字节（194.1 MB），SHA256 `C22E8E4D58FFC110BC06D88E2C4229CD9AE9ADE65488210DC31F66609C20DB26`；payload 11,957 文件 / 绿色版 11,958 文件；静默安装、覆盖安装保留 DB、绿色版启动均实测通过；旧 v0.11.3 产物已从 dist 删除。详见 `docs\v0.12-知识库同步与极简白.md`。
 
 ## 踩过的坑
 

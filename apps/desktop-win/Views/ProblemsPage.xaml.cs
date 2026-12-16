@@ -277,7 +277,7 @@ public sealed partial class ProblemsPage : Page
         {
             Width = 6,
             Height = 6,
-            Fill = solved ? R("OkBrush") : attempted ? R("WarnBrush") : new SolidColorBrush(Color.FromArgb(0xFF, 0x3A, 0x40, 0x48)),
+            Fill = solved ? R("OkBrush") : attempted ? R("WarnBrush") : R("LineStrongBrush"),
             VerticalAlignment = VerticalAlignment.Center,
         });
         state.Children.Add(Text(

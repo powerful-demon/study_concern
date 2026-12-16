@@ -1,4 +1,4 @@
-// 红极客栈 v0.11.3 安装程序（W17）。
+// 红极客栈 v0.12.0 安装程序（W17 → W20）。
 //
 // 编译方式见 installer\build-setup.ps1：用 Windows 自带的 .NET Framework 4.8 csc 编译，
 // 把 payload.zip 作为嵌入资源打进同一个 exe；Windows 10/11 自带 Framework，目标机器
@@ -6,7 +6,7 @@
 //
 // 安装内容：
 //   - 程序文件 → %LOCALAPPDATA%\HongJiInn\app
-//   - 首启内容库（12 章 236 关 + 60 题 + 528 道阅读自测 + 160 个语言变体）→ %LOCALAPPDATA%\HongJiInn\hongji.db（已存在则保留）
+//   - 首启内容库（16 章 316 关 + 60 题 + 768 道阅读自测 + 160 个语言变体）→ %LOCALAPPDATA%\HongJiInn\hongji.db（已存在则保留）
 //   - 开始菜单 / 桌面快捷方式（失败只警告，不阻断）
 // 只有「加入 docker-users」这一步会请求 UAC（可选）。
 //
@@ -16,7 +16,8 @@
 //   2) 不再整目录删除旧版程序（锁文件会让安装直接失败），改为覆盖安装；
 //   3) 解压支持 \\?\ 长路径，并给被占用文件 3 次重试；
 //   4) 安装前检查磁盘空间；64 位进程运行，避免 190 MB 安装包在 32 位地址空间里 OOM。
-// v0.11.3：安装器逻辑不变，只更新内置应用（修复实验室 C 运行在 Docker 守护进程未启动时未降级本机 gcc）。
+// v0.12.0：安装器逻辑不变，只更新内置应用与知识库（同步 fstudy 16 本手册 + 红极客栈实战 = 17 本；
+//   新增 C++ / Python 爬虫 / 算法 / C 语言算法 4 条学习路径共 80 关；前端改为极简白主题）。
 
 using System;
 using System.Collections.Generic;
@@ -33,7 +34,7 @@ namespace HongJiInn.Setup
     {
         private const string AppExeName = "HongJiInn.Desktop.exe";
         private const string PayloadResourceName = "payload.zip";
-        private const string Version = "0.11.3";
+        private const string Version = "0.12.0";
         private const long RequiredFreeBytes = 800L * 1024 * 1024;
 
         private static string _logPath = "";
@@ -199,7 +200,7 @@ namespace HongJiInn.Setup
         {
             Console.WriteLine("==============================================");
             Console.WriteLine("  红极客栈 HongJi Inn · v" + Version + " 安装程序");
-            Console.WriteLine("  12 章 236 关 · 60 题 · 知识库 13 本 · 内置 Python + Node.js + 第三方库 · 本机判题 · 不需要预装 .NET");
+            Console.WriteLine("  16 章 316 关 · 60 题 · 知识库 17 本 · 内置 Python + Node.js + 第三方库 · 本机判题 · 不需要预装 .NET");
             Console.WriteLine("==============================================");
             Console.WriteLine();
         }
@@ -351,7 +352,7 @@ namespace HongJiInn.Setup
 
             Directory.CreateDirectory(dataDir);
             File.Copy(seed, target);
-            Console.WriteLine("已写入首启内容库（236 关 / 60 题 / 528 道阅读自测 / 160 个语言变体）: " + target);
+            Console.WriteLine("已写入首启内容库（316 关 / 60 题 / 768 道阅读自测 / 160 个语言变体）: " + target);
             Log("seed copied: " + target);
         }
 

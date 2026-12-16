@@ -16,6 +16,7 @@ public static class CodeExplainer
     private sealed record Rule(string[] Langs, Regex Pattern, string Note);
 
     private static readonly string[] CLike = ["c"];
+    private static readonly string[] Cpp = ["cpp"];
     private static readonly string[] Py = ["python"];
     private static readonly string[] Js = ["javascript"];
     private static readonly string[] Html = ["html"];
@@ -26,6 +27,25 @@ public static class CodeExplainer
 
     private static readonly Rule[] Rules =
     [
+        // ── C++（v0.12）─────────────────────────────────────
+        new(Cpp, Rx(@"^\s*#include\s*[<""](?<x>[^>""]+)"), "引入头文件 {x}：预处理阶段把声明复制进来，C++ 标准库头文件不再带 .h。"),
+        new(Cpp, Rx(@"\bstd::"), "std:: 是标准库命名空间，cout/vector/string/unique_ptr 都在里面。"),
+        new(Cpp, Rx(@"\b(class|struct)\s+(?<x>\w+)"), "定义类型 {x}：class 默认私有、struct 默认公有；构造函数初始化、析构函数清理。"),
+        new(Cpp, Rx(@"\btemplate\s*<"), "模板声明：把类型作为参数，编译器按实际类型生成代码。"),
+        new(Cpp, Rx(@"\b(virtual|override|final)\b"), "虚函数多态：基类指针按实际对象类型调用；override 让编译器检查是否真的重写。"),
+        new(Cpp, Rx(@"\b(unique_ptr|shared_ptr|weak_ptr|make_unique|make_shared)\b"), "智能指针自动管理堆对象生命周期：unique_ptr 独占、shared_ptr 引用计数、weak_ptr 打破循环引用。"),
+        new(Cpp, Rx(@"\b(move|forward)\s*[<(]"), "std::move 把对象转成右值引用以触发移动构造/赋值；它本身不移动任何东西。"),
+        new(Cpp, Rx(@"\b(constexpr|consteval|constinit)\b"), "编译期求值：constexpr 变量/函数可在编译期算出来，constinit 只保证静态初始化。"),
+        new(Cpp, Rx(@"\b(auto|decltype)\b"), "类型推断：auto 由初始化表达式推导类型，decltype 取表达式的静态类型。"),
+        new(Cpp, Rx(@"\[\s*[=&]?\s*\]\s*\("), "Lambda 表达式：方括号里是捕获列表（[=] 按值、[&] 按引用），圆括号是参数。"),
+        new(Cpp, Rx(@"\b(try|catch|throw|noexcept)\b"), "异常处理：throw 抛出、try/catch 捕获；noexcept 声明函数不抛异常，影响移动与容器优化。"),
+        new(Cpp, Rx(@"\b(std::thread|std::mutex|lock_guard|unique_lock|std::atomic)\b"), "并发原语：thread 起线程、mutex 保护共享数据、atomic 做原子操作；注意加锁顺序防死锁。"),
+        new(Cpp, Rx(@"\b(cout|cerr|cin)\b"), "标准流：cout 输出、cerr 错误输出、cin 输入；`<<` / `>>` 是流运算符。"),
+        new(Cpp, Rx(@"\b(vector|string|map|unordered_map|set|array|deque|list)\s*<"), "STL 容器：vector 动态数组、map 有序映射、unordered_map 哈希表；按访问/插入需求选。"),
+        new(Cpp, Rx(@"\b(for|while)\s*\("), "循环：按条件重复执行；range-for 写成 `for (auto& x : v)` 遍历容器。"),
+        new(Cpp, Rx(@"\b(if|else|switch)\b"), "条件分支：按条件选择执行路径；switch 的每个 case 末尾通常要 break。"),
+        new(Cpp, Rx(@"^return\b"), "返回结果给调用者；main 返回 0 表示正常结束。"),
+
         // ── C ──────────────────────────────────────────────
         new(CLike, Rx(@"^#include\s*[<""](?<x>[^>""]+)"), "引入头文件 {x}：预处理阶段把它的声明复制进来，后面的代码才能用里面声明的类型和函数。"),
         new(CLike, Rx(@"^#define\s+(?<x>\w+)"), "宏定义 {x}：预处理阶段做文本替换，没有类型检查；能用 const 或函数就别用宏。"),
@@ -168,7 +188,8 @@ public static class CodeExplainer
     private static readonly Dictionary<string, string> CategoryOf = new(StringComparer.OrdinalIgnoreCase)
     {
         ["c"] = "c",
-        ["cpp"] = "c",
+        ["cpp"] = "cpp",
+        ["c++"] = "cpp",
         ["python"] = "python",
         ["javascript"] = "javascript",
         ["js"] = "javascript",
@@ -204,6 +225,7 @@ public static class CodeExplainer
             "jsx" => "javascript",
             "tsx" => "javascript",
             "node" => "javascript",
+            "c++" => "cpp",
             "sh" => "bash",
             "shell" => "bash",
             "dockerfile" => "docker",
@@ -245,7 +267,7 @@ public static class CodeExplainer
     {
         // 只把「整行注释」当作讲解：行尾注释常常在说别的事（比如打印结果），
         // 拿它解释这一行会误导初学者。
-        if (lang is "c" or "javascript")
+        if (lang is "c" or "cpp" or "javascript")
         {
             if (text.StartsWith("//", StringComparison.Ordinal) && text.Length > 3)
                 return Clean(text[2..]);
@@ -300,7 +322,7 @@ public static class CodeExplainer
 
     private static string? GlossaryNote(string text, string category)
     {
-        if (!ScriptLangs.Contains(category) && category is not ("html" or "linux" or "docker" or "flutter"))
+        if (!ScriptLangs.Contains(category) && category is not ("cpp" or "html" or "linux" or "docker" or "flutter"))
             return null;
         var hits = KeywordGlossary.Detect(text, category, 2);
         if (hits.Count == 0) return null;

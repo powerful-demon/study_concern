@@ -133,8 +133,8 @@ if errorlevel 1 (
   if not defined HONGJI_NOPAUSE pause
   exit /b 1
 )
-rem v0.9: in-app knowledge base (13 books / 244 chapters), book & section headings collapsible.
-findstr /c:"smoke kb books=13 chapters=244" "%RUNLOG%" >nul 2>&1
+rem v0.12: in-app knowledge base synced to fstudy (16 manuals + app handbook = 17 books / 324 chapters).
+findstr /c:"smoke kb books=17 chapters=324" "%RUNLOG%" >nul 2>&1
 if errorlevel 1 (
   echo [x] knowledge base book/chapter count log missing
   if not defined HONGJI_NOPAUSE pause
@@ -146,10 +146,23 @@ if errorlevel 1 (
   if not defined HONGJI_NOPAUSE pause
   exit /b 1
 )
-rem v0.9: 9 extra fstudy directions as reading levels (176), 12 chapters / 236 levels total.
+rem v0.9/v0.12: 13 fstudy directions as reading levels (256), 16 chapters / 316 levels total.
 findstr /c:"smoke reading-level id=v9.html.01" "%RUNLOG%" >nul 2>&1
 if errorlevel 1 (
   echo [x] reading-level log missing
+  if not defined HONGJI_NOPAUSE pause
+  exit /b 1
+)
+rem v0.12: new reading directions (C++ / Python spider / algorithm / C algorithm) have lead, keywords and quizzes.
+findstr /c:"smoke reading-level-new id=v9.cpp.01" "%RUNLOG%" >nul 2>&1
+if errorlevel 1 (
+  echo [x] new reading-level log missing
+  if not defined HONGJI_NOPAUSE pause
+  exit /b 1
+)
+findstr /c:"smoke reading-new-quiz quiz=3" "%RUNLOG%" >nul 2>&1
+if errorlevel 1 (
+  echo [x] new reading quiz / keyword log missing
   if not defined HONGJI_NOPAUSE pause
   exit /b 1
 )
@@ -164,6 +177,12 @@ rem v0.11: chapter guide page (keywords + primer + route + pitfalls).
 findstr /c:"smoke chapter-guide chapter=c" "%RUNLOG%" >nul 2>&1
 if errorlevel 1 (
   echo [x] chapter guide log missing
+  if not defined HONGJI_NOPAUSE pause
+  exit /b 1
+)
+findstr /c:"smoke chapter-guide-new chapter=v9.algo-c levels=20" "%RUNLOG%" >nul 2>&1
+if errorlevel 1 (
+  echo [x] new chapter guide log missing
   if not defined HONGJI_NOPAUSE pause
   exit /b 1
 )
@@ -187,9 +206,9 @@ if errorlevel 1 (
   if not defined HONGJI_NOPAUSE pause
   exit /b 1
 )
-findstr /c:"learn-page 12" "%RUNLOG%" >nul 2>&1
+findstr /c:"learn-page 16" "%RUNLOG%" >nul 2>&1
 if errorlevel 1 (
-  echo [x] 12-chapter learn page log missing
+  echo [x] 16-chapter learn page log missing
   if not defined HONGJI_NOPAUSE pause
   exit /b 1
 )
