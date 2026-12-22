@@ -1,6 +1,6 @@
 # 红极客栈（HongJi Inn）
 
-一个帮大一学生把「今天学什么」变成「今天跑通了什么」的 **离线学习桌面应用**：学习路径、可运行动手实验、真编译判题、技术知识库和阅读自测全部装在一个本机应用里。Windows 桌面端使用 **WinUI 3 + .NET 8 + SQLite**，另附离线 Web / 手机端（PWA + APK）；不依赖服务端，学习数据只保存在本机。
+一个帮学习者把「今天学什么」变成「今天跑通了什么」的 **离线学习桌面应用**：学习路径、可运行动手实验、真编译判题、技术知识库和阅读自测全部装在一个本机应用里。Windows 桌面端使用 **WinUI 3 + .NET 8 + SQLite**，另附离线 Web / 手机端（PWA + APK）；不依赖服务端，学习数据只保存在本机。
 
 [![GitHub release](https://img.shields.io/github/v/release/powerful-demon/study_concern?label=release)](https://github.com/powerful-demon/study_concern/releases/latest)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0078D6)](#下载安装)
