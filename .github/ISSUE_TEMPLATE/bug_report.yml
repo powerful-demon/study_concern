@@ -1,0 +1,62 @@
+name: 问题反馈
+description: 报告使用中遇到的问题（安装、阅读、自测、实验室、判题等）
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈。提交前请先确认使用的是最新 Release，并尽量附上日志文件内容。
+  - type: input
+    id: version
+    attributes:
+      label: 应用版本
+      description: 状态栏或「我的」页显示的版本号
+      placeholder: "v0.12.0"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows 版本
+      placeholder: "Windows 11 23H2 x64"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 做了什么、点了哪里
+      placeholder: |
+        1. 打开...
+        2. 点击...
+        3. 看到...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望结果
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际结果
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志（可选）
+      description: 位于 `%LOCALAPPDATA%\HongJiInn\logs\run.log`、`setup.log`（安装问题）
+      render: text
+  - type: dropdown
+    id: judge
+    attributes:
+      label: 实验室/判题环境
+      options:
+        - 本机 gcc 降级（Docker 未启动）
+        - Docker 容器
+        - 未涉及判题
+        - 不确定
