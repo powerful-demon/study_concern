@@ -22,6 +22,10 @@ public static class PythonRunner
         ["PYTHONDONTWRITEBYTECODE"] = "1",
     };
 
+    /// <summary>内置 Python 的 tempfile 等模块同样使用独立的 workDir\tmp，不依赖继承的 TEMP/TMP。</summary>
+    private static IReadOnlyDictionary<string, string> EnvironmentFor(string workDir) =>
+        ProcessRunner.CreateLocalRuntimeEnvironment(workDir, PythonEnv);
+
     /// <summary>在 workDir 里写 main.py，先做语法检查，再跑一次（stdin 可选）。</summary>
     public static async Task<RunResult> RunAsync(
         string code,
@@ -45,7 +49,7 @@ public static class PythonRunner
 
         await WarmupAsync(python, workDir, code);
         var run = await ProcessRunner.RunAsync(
-            python, new[] { "-B", "main.py" }, workDir, stdin, timeoutMs, "python", PythonEnv);
+            python, new[] { "-B", "main.py" }, workDir, stdin, timeoutMs, "python", EnvironmentFor(workDir));
         run.Note = RuntimeNote;
         return run;
     }
@@ -68,7 +72,7 @@ public static class PythonRunner
 
         var script = "import " + string.Join(", ", modules);
         await ProcessRunner.RunAsync(
-            python, new[] { "-B", "-W", "ignore", "-c", script }, workDir, null, 15000, "python", PythonEnv);
+            python, new[] { "-B", "-W", "ignore", "-c", script }, workDir, null, 15000, "python", EnvironmentFor(workDir));
     }
 
     /// <summary>语法/导入阶段检查；返回 null 表示通过，否则返回带输出的 error 结果。</summary>
@@ -77,7 +81,7 @@ public static class PythonRunner
         const string compileScript =
             "import py_compile; py_compile.compile('main.py', doraise=True)";
         var compile = await ProcessRunner.RunAsync(
-            python, new[] { "-B", "-c", compileScript }, workDir, null, timeoutMs, "python", PythonEnv);
+            python, new[] { "-B", "-c", compileScript }, workDir, null, timeoutMs, "python", EnvironmentFor(workDir));
         if (compile.TimedOut)
         {
             return new RunResult(124,
@@ -109,7 +113,7 @@ public static class PythonRunner
     public static async Task<RunResult> RunCaseAsync(string python, string workDir, string? stdin)
     {
         var run = await ProcessRunner.RunAsync(
-            python, new[] { "-B", "main.py" }, workDir, stdin, JudgeService.TimeoutMs, "python", PythonEnv);
+            python, new[] { "-B", "main.py" }, workDir, stdin, JudgeService.TimeoutMs, "python", EnvironmentFor(workDir));
         run.Note = RuntimeNote;
         return run;
     }

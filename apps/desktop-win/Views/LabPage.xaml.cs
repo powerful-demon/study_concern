@@ -950,14 +950,15 @@ public sealed partial class LabPage : Page
         var gcc = ProcessRunner.FindGcc() ?? "gcc";
         var workDir = Path.GetDirectoryName(sourceFile)!;
         var exe = Path.Combine(workDir, "main.exe");
+        var compilerEnv = ProcessRunner.CreateLocalCompilerEnvironment(workDir);
 
         var compile = await ProcessRunner.RunAsync(
             gcc, new[] { "-std=c11", "-O2", "-Wall", "main.c", "-o", "main.exe" },
-            workDir, null, 10000);
+            workDir, null, 10000, environment: compilerEnv);
         compile.Mode = "local";
         if (compile.ExitCode != 0) return compile;
 
-        var run = await ProcessRunner.RunAsync(exe, Array.Empty<string>(), workDir, null, 5000);
+        var run = await ProcessRunner.RunAsync(exe, Array.Empty<string>(), workDir, null, 5000, environment: compilerEnv);
         run.Mode = "local";
         return run;
     }

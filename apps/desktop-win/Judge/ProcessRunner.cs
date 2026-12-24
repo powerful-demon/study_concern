@@ -148,6 +148,35 @@ public static class ProcessRunner
         }
     }
 
+    /// <summary>
+    /// 给本机 gcc 一个随工作目录创建、调用进程确定可写的临时目录。
+    /// 不依赖继承的 TEMP/TMP：部分 Windows 会话里父进程能写用户临时目录，
+    /// 编译器子进程却会报 "Cannot create temporary file ...: Permission denied"。
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> CreateLocalCompilerEnvironment(string workDir) =>
+        CreateLocalRuntimeEnvironment(workDir);
+
+    /// <summary>
+    /// 本机运行时（gcc、内置 Node.js、内置 Python、编译出的本机程序）共用的子进程环境：
+    /// 保留节点/解释器的原有设置，同时把 TEMP/TMP/TMPDIR 指向 workDir\tmp。
+    /// Windows 的 Node os.tmpdir() 也会读 TEMP/TMP，权限异常时会 EPERM（例如 js.node-02 的 mkdtempSync）。
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> CreateLocalRuntimeEnvironment(
+        string workDir, IReadOnlyDictionary<string, string>? overrides = null)
+    {
+        var tempDir = Path.Combine(Path.GetFullPath(workDir), "tmp");
+        Directory.CreateDirectory(tempDir);
+        var environment = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (overrides is not null)
+        {
+            foreach (var (key, value) in overrides) environment[key] = value;
+        }
+        environment["TEMP"] = tempDir;
+        environment["TMP"] = tempDir;
+        environment["TMPDIR"] = tempDir;
+        return environment;
+    }
+
     /// <summary>本机 gcc：优先 PATH，再找 MSYS2 / MinGW 常见安装位置。</summary>
     public static string? FindGcc() => FindExecutable(
         "gcc.exe",

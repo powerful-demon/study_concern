@@ -123,7 +123,7 @@
                     <TextBlock x:Name="FooterCounts" Text="316 关 · 60 题" FontFamily="{StaticResource MonoFont}"
                                FontSize="11" Foreground="{StaticResource MutedBrush}" />
                     <Rectangle Width="1" Height="10" Fill="{StaticResource LineStrongBrush}" />
-                    <TextBlock Text="v0.12.0" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                    <TextBlock Text="v0.12.1" FontFamily="{StaticResource MonoFont}" FontSize="11"
                                Foreground="{StaticResource MutedBrush}" />
                 </StackPanel>
             </Grid>

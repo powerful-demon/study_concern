@@ -1,4 +1,4 @@
-// 红极客栈 v0.12.0 安装程序（W17 → W20）。
+// 红极客栈 v0.12.1 安装程序（W17 → W20）。
 //
 // 编译方式见 installer\build-setup.ps1：用 Windows 自带的 .NET Framework 4.8 csc 编译，
 // 把 payload.zip 作为嵌入资源打进同一个 exe；Windows 10/11 自带 Framework，目标机器
@@ -18,6 +18,8 @@
 //   4) 安装前检查磁盘空间；64 位进程运行，避免 190 MB 安装包在 32 位地址空间里 OOM。
 // v0.12.0：安装器逻辑不变，只更新内置应用与知识库（同步 fstudy 16 本手册 + 红极客栈实战 = 17 本；
 //   新增 C++ / Python 爬虫 / 算法 / C 语言算法 4 条学习路径共 80 关；前端改为极简白主题）。
+// v0.12.1：安装器逻辑不变；修复已归档（retired）旧关被计入完成数；修复本机 gcc 与内置 Node/Python 执行时
+//   继承不可用临时目录导致编译/运行失败的问题（统一改用隔离工作目录下的可写 tmp），语言变体等其余内容不变。
 
 using System;
 using System.Collections.Generic;
@@ -34,7 +36,7 @@ namespace HongJiInn.Setup
     {
         private const string AppExeName = "HongJiInn.Desktop.exe";
         private const string PayloadResourceName = "payload.zip";
-        private const string Version = "0.12.0";
+        private const string Version = "0.12.1";
         private const long RequiredFreeBytes = 800L * 1024 * 1024;
 
         private static string _logPath = "";

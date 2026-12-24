@@ -106,19 +106,20 @@ public static class CourseLevelSelfTest
         await File.WriteAllTextAsync(src, chapter.DemoCode + "\n", new System.Text.UTF8Encoding(false));
         var exe = Path.Combine(dir, "main.exe");
         var sw = Stopwatch.StartNew();
+        var compilerEnv = ProcessRunner.CreateLocalCompilerEnvironment(dir);
         var compile = await ProcessRunner.RunAsync(
             gcc, new[] { "-std=c2x", "-O0", "-w", "main.c", "-o", "main.exe", "-lm" },
-            dir, null, 20000);
+            dir, null, 20000, environment: compilerEnv);
         if (compile.ExitCode != 0)
         {
             var fallback = await ProcessRunner.RunAsync(
                 gcc, new[] { "-std=c11", "-O0", "-w", "main.c", "-o", "main.exe", "-lm" },
-                dir, null, 20000);
+                dir, null, 20000, environment: compilerEnv);
             if (fallback.ExitCode != 0)
                 return (false, fallback.Text, sw.ElapsedMilliseconds);
         }
 
-        var run = await ProcessRunner.RunAsync(exe, Array.Empty<string>(), dir, null, 10000);
+        var run = await ProcessRunner.RunAsync(exe, Array.Empty<string>(), dir, null, 10000, environment: compilerEnv);
         sw.Stop();
         var ok = !run.TimedOut && run.ExitCode == 0 && Normalize(run.Stdout) == Normalize(chapter.DemoExpected);
         return (ok, run.Stdout, sw.ElapsedMilliseconds);

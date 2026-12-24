@@ -337,12 +337,22 @@ public static class Database
         return (index > 0 ? ids[index - 1] : null, index < ids.Count - 1 ? ids[index + 1] : null);
     }
 
-    /// <summary>已完成关卡数。</summary>
+    /// <summary>
+    /// 已完成关卡数。口径与学习页、导出明细一致：只统计现行（approved / published）关卡；
+    /// 已归档（retired）旧关的 done 记录仍保留在 progress_level 中，但不计入完成数。
+    /// </summary>
     public static int GetDoneLevelCount()
     {
         using var conn = Open();
         using var cmd = conn.CreateCommand();
-        cmd.CommandText = "SELECT COUNT(*) FROM progress_level WHERE user_id = $u AND status = 'done'";
+        cmd.CommandText = """
+            SELECT COUNT(*)
+            FROM progress_level p
+            JOIN level l ON l.id = p.level_id
+            WHERE p.user_id = $u
+              AND p.status = 'done'
+              AND l.status IN ('approved', 'published')
+            """;
         cmd.Parameters.AddWithValue("$u", DefaultUserId);
         return Convert.ToInt32(cmd.ExecuteScalar());
     }

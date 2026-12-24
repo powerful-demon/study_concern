@@ -9,12 +9,12 @@
 
 ## 下载安装
 
-**最新正式版：v0.12.0** → [GitHub Releases](https://github.com/powerful-demon/study_concern/releases/latest)
+**当前版本：v0.12.1** → [GitHub Releases](https://github.com/powerful-demon/study_concern/releases/latest)（历史版本页面；v0.12.1 本地构建产物见下表）
 
 | 文件 | 说明 | 大小 | SHA256 |
 | --- | --- | --- | --- |
-| `HongJiInn-Setup-v0.12.0.exe` | Windows 10/11 x64 安装包，双击安装到 `%LOCALAPPDATA%\HongJiInn\app` | 191.2 MB | `623A71CDA0A6FE5F58A65737889F212B7302A01E11F27C7196FEDB85B5AEE7B3` |
-| `HongJiInn-Portable-v0.12.0.zip` | 免安装绿色版，解压后双击「启动红极客栈.cmd」 | 194.1 MB | `C22E8E4D58FFC110BC06D88E2C4229CD9AE9ADE65488210DC31F66609C20DB26` |
+| `HongJiInn-Setup-v0.12.1.exe` | Windows 10/11 x64 安装包，双击安装到 `%LOCALAPPDATA%\HongJiInn\app` | 191.2 MB | `6F0384231F07C707ED88E01BC2422E37FE5E9A985DEBA9375731F791452FDE7B` |
+| `HongJiInn-Portable-v0.12.1.zip` | 免安装绿色版，解压后双击「启动红极客栈.cmd」 | 194.1 MB | `04C1B81DFD7B26C0616E2706851FB68051FC3569302E2571E10BAFE2D24D4280` |
 | `SHA256SUMS.txt` | 两个安装包的校验和 | — | — |
 | `安装说明.txt` | 安装、覆盖升级与卸载说明 | — | — |
 
@@ -80,7 +80,7 @@ run.cmd          :: 启动桌面端
 
 ```cmd
 apps\desktop-win\installer\build-setup.cmd
-:: → HongJiInn-Setup-v0.12.0.exe
+:: → HongJiInn-Setup-v0.12.1.exe
 ```
 
 覆盖安装时检测到已有学习数据会保留 `hongji.db`；详细安装/卸载说明见 [安装说明](apps/desktop-win/installer/README.md) 与 `assets/安装说明.txt`。
@@ -152,7 +152,7 @@ node services\admin\selftest.mjs    :: 自检 41/41
 - 桌面端只提供 **Windows x64** 构建；没有 macOS/Linux 原生客户端。
 - 手机端数据仍是 **v0.10 导出**（12 章 236 关 / 13 本 244 章），未同步 v0.11/v0.12 的导读、自测、新书与新路径；手机端不运行代码、不判题。
 - 干净 Windows 上的 SmartScreen、卸载、完整首启验收仍需按 [14 天验收清单](docs/验收清单-14天.md) 复跑；Docker 守护进程真正运行时的 `gcc:13` 路径未在受限环境验证，Docker 不可用时自动降级本机 gcc。
-- 今日页与学习页的完成数口径存在差异（今日页计入已归档 `retired` 旧关），属于 v0.11 遗留，详见 [v0.12 升级体验报告](docs/v0.12-升级体验报告.md)。
+- v0.12.1 已修复今日页、学习页与 Markdown 导出的完成数口径：只统计现行 `approved` / `published` 关，保留但不计入已归档 `retired` 旧关的完成记录；修复证据见 [未完成事项分析](docs/未完成事项分析-v0.12.md)。
 - 《红极客栈实战》知识库为 8 章，未随 v0.12 扩充。
 
 ## 反馈与问题

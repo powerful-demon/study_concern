@@ -22,6 +22,10 @@ public static class NodeRunner
         ["NODE_PATH"] = Path.Combine(AppContext.BaseDirectory, "node", "node_modules"),
     };
 
+    /// <summary>TEMP/TMP 指向每次运行的 workDir\tmp：Node 的 os.tmpdir() 与 mkdtempSync 也继承它。</summary>
+    private static IReadOnlyDictionary<string, string> EnvironmentFor(string workDir) =>
+        ProcessRunner.CreateLocalRuntimeEnvironment(workDir, NodeEnv);
+
     /// <summary>在 workDir 里写 main.js，先做语法检查，再跑一次（stdin 可选）。</summary>
     public static async Task<RunResult> RunAsync(
         string code,
@@ -44,7 +48,7 @@ public static class NodeRunner
         if (compile is not null) return compile;
 
         var run = await ProcessRunner.RunAsync(
-            node, new[] { "main.js" }, workDir, stdin, timeoutMs, "node", NodeEnv);
+            node, new[] { "main.js" }, workDir, stdin, timeoutMs, "node", EnvironmentFor(workDir));
         run.Note = RuntimeNote;
         return run;
     }
@@ -53,7 +57,7 @@ public static class NodeRunner
     public static async Task<RunResult?> CompileAsync(string node, string workDir, int timeoutMs)
     {
         var compile = await ProcessRunner.RunAsync(
-            node, new[] { "--check", "main.js" }, workDir, null, timeoutMs, "node", NodeEnv);
+            node, new[] { "--check", "main.js" }, workDir, null, timeoutMs, "node", EnvironmentFor(workDir));
         if (compile.TimedOut)
         {
             return new RunResult(124,
@@ -85,7 +89,7 @@ public static class NodeRunner
     public static async Task<RunResult> RunCaseAsync(string node, string workDir, string? stdin)
     {
         var run = await ProcessRunner.RunAsync(
-            node, new[] { "main.js" }, workDir, stdin, JudgeService.TimeoutMs, "node", NodeEnv);
+            node, new[] { "main.js" }, workDir, stdin, JudgeService.TimeoutMs, "node", EnvironmentFor(workDir));
         run.Note = RuntimeNote;
         return run;
     }

@@ -57,7 +57,7 @@ public sealed partial class LearnPage : Page
         {
             var chapters = Database.GetChaptersWithLevels();
             var total = chapters.Sum(c => c.Levels.Count);
-            var done = chapters.Sum(c => c.Levels.Count(l => l.Progress == "done"));
+            var done = Database.GetDoneLevelCount();
             var reading = chapters.Sum(c => c.Levels.Count(l => l.Progress == "reading"));
             var todayId = Database.GetTodayLevel()?.Id;
 

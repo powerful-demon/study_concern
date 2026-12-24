@@ -1,10 +1,10 @@
-# installer · 红极客栈 v0.12.0 安装包（W11–W20）
+# installer · 红极客栈 v0.12.1 安装包（W11–W20）
 
 一个**单文件 exe 安装程序**：用 Windows 自带 .NET Framework 4.8 编译，目标机器不需要预装 .NET 8 / SDK / Node / Python / npm。W13 起内置 **Python 3.12 + pandas + FastAPI**，W14 起再内置 **Node.js 26**，W15 起再内置两套第三方库（Python 的 requests / SQLAlchemy / Flask / pytest / bs4 / rich 等，Node 的 express / lodash / zod / react / vue / typescript），W16 起再内置知识库（W20 起 **17 本 / 324 章**）；W17 起学习路径扩到阅读课（W20 起 **16 章 / 316 关**：60 关可运行 + 256 关阅读）。双击后按控制台向导安装到当前用户目录。
 
-当前产物（2026-12-16 v0.12.0 构建）：`HongJiInn-Setup-v0.12.0.exe`，**191.2 MB（200,504,832 字节）**，
-SHA256 `623A71CDA0A6FE5F58A65737889F212B7302A01E11F27C7196FEDB85B5AEE7B3`；
-另附 `HongJiInn-Portable-v0.12.0.zip` 免安装绿色版（194.1 MB / 203,503,952 字节，SHA256 `C22E8E4D58FFC110BC06D88E2C4229CD9AE9ADE65488210DC31F66609C20DB26`，解压后双击「启动红极客栈.cmd」）。
+当前产物（2026-12-24 v0.12.1 构建）：`HongJiInn-Setup-v0.12.1.exe`，**191.2 MB（200,505,344 字节）**，
+SHA256 `6F0384231F07C707ED88E01BC2422E37FE5E9A985DEBA9375731F791452FDE7B`；
+另附 `HongJiInn-Portable-v0.12.1.zip` 免安装绿色版（194.1 MB / 203,504,732 字节，SHA256 `04C1B81DFD7B26C0616E2706851FB68051FC3569302E2571E10BAFE2D24D4280`，解压后双击「启动红极客栈.cmd」）。
 
 ## 产物
 
@@ -12,7 +12,7 @@ SHA256 `623A71CDA0A6FE5F58A65737889F212B7302A01E11F27C7196FEDB85B5AEE7B3`；
 apps\desktop-win\installer\build-python-runtime.cmd   :: 首次构建前：组装内置 Python（186.3 MB / 7,711 文件）
 apps\desktop-win\installer\build-node-runtime.cmd     :: 首次构建前：组装内置 Node.js（100.3 MB / 3 文件）
 apps\desktop-win\installer\build-node-libs.cmd        :: 首次构建前：npm ci 安装 Node 第三方库（56.6 MB / 3,284 文件）
-apps\desktop-win\installer\build-setup.cmd            :: → dist\HongJiInn-Setup-v0.12.0.exe + SHA256SUMS.txt
+apps\desktop-win\installer\build-setup.cmd            :: → dist\HongJiInn-Setup-v0.12.1.exe + SHA256SUMS.txt
 ```
 
 安装包内嵌：
@@ -73,7 +73,14 @@ apps\desktop-win\installer\build-setup.cmd            :: → dist\HongJiInn-Setu
 
 ## 已验证 / 未验证
 
-- 已在本沙箱验证（最终包 v0.12.0 `623A71CD…`）：
+- 已在当前 Windows 环境验证（v0.12.1，2026-12-24）：
+  - 修复回归：数据库回归合成迁移场景 19 条断言、连同真实 v0.11.3 旧库副本共 31 条断言通过（真实旧库副本只操作临时副本，done 7 行保留，完成数由有偏差的计数统一为 6/316）；新增判题环境回归 9 条断言通过，覆盖“继承不可用临时目录时 gcc 失败、传入隔离临时目录后编译运行成功、运行时变量保留与旧 TEMP override 被拒绝”。
+  - Release 重新编译成功，0 Warning / 0 Error；同次 publish 的完整 GUI 冒烟返回 0、`SMOKE PASS`（222.5 s）：知识库 17 本/324 章、学习页 16 章/316 关及完成数 0/316、题库页 60 题、C/Python/JS 判题自测分别 30/15/15 全通过且错解均被拦住，Python 关卡示例 15/15、Node 关卡示例 15/15（含曾受不可用临时目录影响的 `js.node-02`）、变体 3/3、长课 60/60。冒烟日志显示 Docker daemon 未运行后明确降级本机 gcc，因此本次验证的是本机路径。
+  - 本版 Setup 用 `-SkipPublish` 重新编译安装器壳，并把上述已通过冒烟的 publish 与新 `hongji.db` 打进单文件 exe：payload 191.2 MB / 11,957 文件；csc 编译成功并覆盖更新 `dist\HongJiInn-Setup-v0.12.1.exe`。本版 Portable 从同一 publish 重建：11954 个 publish 文件 + seed/data/启动脚本/说明 = stage 11958 文件、580,388,156 字节，tar 打包成功并覆盖更新 `dist\HongJiInn-Portable-v0.12.1.zip`。
+  - 静默安装到全新临时程序目录与独立数据目录（`--silent --force --dir ... --data-dir ... --no-shortcut --no-launch --no-docker-prompt`）：退出码 0、耗时 15.7 s；写入 11,957 个文件，在数据目录生成首启 `hongji.db`（6,168,576 字节）。安装后的 `HongJiInn.Desktop.exe` SHA256 `CA5AF4FB94B3F20E7DCD51AF82EEC8DBDF13DC243A7463A88B5A6C7B43861434`、`HongJiInn.Desktop.dll` SHA256 `7D91E59192E0A743173712A758C0EF3E8B2E016F5B00467ACB4E58651F7A1025`，均与已通过全量冒烟的 publish 一致。
+  - 安装后全量冒烟：直接启动上述安装目录中的 `HongJiInn.Desktop.exe`，使用独立临时数据库副本 `installed-smoke.db`，10:22:16.181–10:29:09.171（413.0 s）后正常退出，`app\out\run.log` 最终为 `SMOKE PASS`。学习页 `16章/316关 完成=0/316`、知识库 17/324、C/Python/JS 判题自测 30/15/15、Python/Node 关卡示例 15/15（含 `js.node-02`）、变体 3/3、长课 60/60、内容 `approved=316` 均通过。Docker daemon 未运行，走本机 gcc 降级路径。
+  - 当前产物 SHA256 与 `dist\SHA256SUMS.txt` 一致：Setup `6F0384231F07C707ED88E01BC2422E37FE5E9A985DEBA9375731F791452FDE7B`（200,505,344 字节），Portable `04C1B81DFD7B26C0616E2706851FB68051FC3569302E2571E10BAFE2D24D4280`（203,504,732 字节）。详细修复与验证见 `docs/未完成事项分析-v0.12.md` 2.1、2.2。
+- 历史验证（v0.12.0，2026-12-16，最终包 SHA256 `623A71CD…`）：
   - 静默安装到全新临时目录：退出码 0，写入 **11,957 个文件**（app 11,957 文件 / 547.6 MB，知识库 17 本）；首启库 `levels=316 approved（16 章：60 可运行 + 256 阅读）/ 60 retired（旧短关）/ problems=60 / tests=300 / hints=240 / level_quiz=768 / lead_md=256 / problem_variant=160 / progress=0 / submission=0 / daily_usage=0 / seed_content_version=9 / seed_problem_version=5`；安装后的 `HongJiInn.Desktop.dll` 与 publish 哈希一致；
   - 覆盖安装（同一目录再次 `--force`，学习库已存在）：退出码 0，11,957 个文件写入，输出「检测到已有学习数据，保留」，`hongji.db` 前后 SHA256 一致；
   - 免安装绿色版：解压 11,958 个文件，双击「启动红极客栈.cmd」后窗口标题「红极客栈」、Responding=True，`data\hongji.db` 就位（clean seed 316/768/256、0 进度、seed 版本 9/5）；
@@ -81,7 +88,7 @@ apps\desktop-win\installer\build-setup.cmd            :: → dist\HongJiInn-Setu
   - 异常路径（不存在的 Z: 盘）：安装器逻辑沿用 v0.11.2，`--dir Z:\bad\app` 返回 1 并写 `setup.log` `FATAL`（`DirectoryNotFoundException`）；
   - 全量冒烟（fresh DB 副本）：退出码 0，`SMOKE PASS`；`smoke kb books=17 chapters=324`、`learn-page 16章/316关`、`reading-level-new v9.cpp.01 关键词=6 自测=3`、`chapter-guide-new v9.algo-c`、`content approved=316`、判题自测 C 30/30 / Python 15/15 / JS 15/15 / 变体 3/3、长课 60/60；
   - 详细记录见 `docs/v0.12-知识库同步与极简白.md` 与 `docs/v0.11-试用反馈迭代.md` 第六节 6.3。
-- 历史包：v0.11.0 的「双击一闪就关」由 v0.11.1 修复；v0.11.1 的「默认目录访问被拒绝」由 v0.11.2 修复（自动换 `app-0.11.2` / `app-<时间戳>`）；v0.11.2 的「实验室 C 运行在 Docker 守护进程未启动时未降级本机 gcc」由 v0.11.3 修复；v0.12.0 同步 17 本知识库、新增 4 条学习路径 80 关并改为极简白主题；v0.9.1 / v0.9.0 / v0.8.0 / v0.7.0 仅作历史，不要当当前交付。
+- 历史包：v0.11.0 的「双击一闪就关」由 v0.11.1 修复；v0.11.1 的「默认目录访问被拒绝」由 v0.11.2 修复（自动换 `app-0.11.2` / `app-<时间戳>`）；v0.11.2 的「实验室 C 运行在 Docker 守护进程未启动时未降级本机 gcc」由 v0.11.3 修复；v0.12.0 同步 17 本知识库、新增 4 条学习路径 80 关并改为极简白主题；v0.12.1 修复 retired 关完成记录误计数，以及本机 gcc / 内置 Node.js / 内置 Python 继承不可用临时目录导致的执行失败；v0.9.1 / v0.9.0 / v0.8.0 / v0.7.0 仅作历史，不要当当前交付。
 - **未验证**：干净 Windows（没有 .NET / Python / Node / npm / SDK）上的双击安装、SmartScreen 提示（安装包未签名）、WebView2 Evergreen 运行时缺失时的降级体验、`docker-users` 的 UAC 加组、Monaco 语言切换（沙箱 WebView2 0x8000FFFF）；这些需要在一台干净机器上按验收清单执行。
 - 安装包没有代码签名：Windows SmartScreen 可能提示「未知发布者」，选择「仍要运行」即可（自用工具）；Node.js 以 MIT 许可证随包分发，许可证在 `app\node\licenses\`；Python 第三方库的许可证由 `build-python-runtime.ps1` 收集到 `python\licenses\`。
 - 本沙箱无法启动自解压 GUI 安装包（7z SFX / IExpress 都会挂起），所以安装器壳选型为 .NET Framework 控制台 exe；这也是它能在沙箱里端到端验证的原因。

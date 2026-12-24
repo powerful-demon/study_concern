@@ -434,10 +434,11 @@ public static class JudgeService
         if (gcc is null)
             return Error(problemId, "找不到本机 gcc", sw.ElapsedMilliseconds, "none", note);
 
+        var compilerEnv = ProcessRunner.CreateLocalCompilerEnvironment(workDir);
         var compile = await ProcessRunner.RunAsync(
             gcc,
             new[] { "-std=c11", "-O2", "-Wall", "-fdiagnostics-color=never", "main.c", "-o", "main.exe" },
-            workDir, null, CompileTimeoutMs);
+            workDir, null, CompileTimeoutMs, environment: compilerEnv);
         if (compile.TimedOut)
             return Error(problemId, $"编译超时（{CompileTimeoutMs / 1000} s）", sw.ElapsedMilliseconds, "local", note);
         if (compile.ExitCode != 0)
@@ -462,7 +463,8 @@ public static class JudgeService
         foreach (var test in tests)
         {
             var caseSw = Stopwatch.StartNew();
-            var run = await ProcessRunner.RunAsync(exe, Array.Empty<string>(), workDir, test.Input, TimeoutMs);
+            var run = await ProcessRunner.RunAsync(
+                exe, Array.Empty<string>(), workDir, test.Input, TimeoutMs, environment: compilerEnv);
             caseSw.Stop();
 
             var passed = !run.TimedOut && run.ExitCode == 0
