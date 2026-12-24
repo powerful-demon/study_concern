@@ -42,7 +42,7 @@ import java.util.Map;
  * 都按同源 https 处理；运行时不访问网络。界面与数据来自 apps/mobile-web。
  *
  * 兼容性兜底（Android 6 / 旧 System WebView）：
- *  - WebView 创建失败（WebView 被停用、厂商 ROM 缺 WebView）时显示原生深色说明，不闪退；
+ *  - WebView 创建失败（WebView 被停用、厂商 ROM 缺 WebView）时显示原生浅色说明，不闪退；
  *  - UA 里 Chrome < 49 时提示更新 Android System WebView（页面依赖 CSS 变量，49 起支持）；
  *  - API 26+ 处理 onRenderProcessGone，渲染进程被系统回收时给出重载入口，不崩溃；
  *  - API 30+ 显式 setDecorFitsSystemWindows(true)，避免新系统强制 edge-to-edge 压住顶栏。
@@ -51,14 +51,15 @@ public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final String START_URL = "https://" + HOST + "/index.html";
 
-    private static final int COLOR_BG = 0xff0a0c0f;
-    private static final int COLOR_SURFACE = 0xff151a20;
-    private static final int COLOR_TEXT = 0xffe8e5df;
-    private static final int COLOR_STRONG = 0xfff5f2ec;
-    private static final int COLOR_MUTED = 0xff8d9199;
-    private static final int COLOR_FAINT = 0xff7c818a;
-    private static final int COLOR_ACCENT = 0xffc8402f;
-    private static final int COLOR_ACCENT_TEXT = 0xfff0836c;
+    private static final int COLOR_BG = 0xfffafaf9;
+    private static final int COLOR_SURFACE = 0xffffffff;
+    private static final int COLOR_TEXT = 0xff243044;
+    private static final int COLOR_STRONG = 0xff0f172a;
+    private static final int COLOR_MUTED = 0xff64748b;
+    private static final int COLOR_FAINT = 0xff94a3b8;
+    private static final int COLOR_ACCENT = 0xff2563eb;
+    private static final int COLOR_ACCENT_TEXT = 0xff1d4ed8;
+    private static final int COLOR_LINE = 0xffd6dce5;
 
     /** 页面 CSS 变量从 Chrome 49 起支持，低于此版本只提示更新，不做假降级。 */
     private static final int MIN_CHROME_MAJOR = 49;
@@ -88,12 +89,18 @@ public class MainActivity extends Activity {
         attachWebView(savedInstanceState);
     }
 
-    /** 状态栏 / 导航栏统一深色；API 30+ 明确让内容避开系统栏。 */
+    /** 状态栏 / 导航栏统一浅色底、深色图标；API 30+ 明确让内容避开系统栏。 */
     private void applySystemBars() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             getWindow().setStatusBarColor(COLOR_BG);
             getWindow().setNavigationBarColor(COLOR_BG);
         }
+        int flags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        }
+        View decor = getWindow().getDecorView();
+        decor.setSystemUiVisibility(decor.getSystemUiVisibility() | flags);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             // Android 11+ 默认可能按 edge-to-edge 布局；显式关闭，顶栏不会被状态栏压住。
             getWindow().setDecorFitsSystemWindows(true);
@@ -128,6 +135,9 @@ public class MainActivity extends Activity {
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             settings.setForceDark(WebSettings.FORCE_DARK_OFF);
+        }
+        if (Build.VERSION.SDK_INT >= 33) {
+            settings.setAlgorithmicDarkeningAllowed(false);
         }
 
         view.setWebViewClient(createClient());
@@ -360,7 +370,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** 原生深色说明页：WebView 不可用或需要用户处理时使用，不依赖网页资源。 */
+    /** 原生浅色说明页：WebView 不可用或需要用户处理时使用，不依赖网页资源。 */
     private void showScreen(String title, String body, String note,
                             String primaryLabel, View.OnClickListener primaryAction,
                             String secondaryLabel, View.OnClickListener secondaryAction) {
@@ -442,7 +452,8 @@ public class MainActivity extends Activity {
 
         GradientDrawable background = new GradientDrawable();
         background.setColor(primary ? COLOR_ACCENT : COLOR_SURFACE);
-        background.setCornerRadius(dp(4));
+        if (!primary) background.setStroke(dp(1), COLOR_LINE);
+        background.setCornerRadius(dp(12));
         button.setBackground(background);
         button.setOnClickListener(listener);
         return button;

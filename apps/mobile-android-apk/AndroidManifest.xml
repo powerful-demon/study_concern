@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.hongjiinn.app"
-    android:versionCode="3"
-    android:versionName="0.10.2">
+    android:versionCode="4"
+    android:versionName="0.13.0">
 
     <!-- WebView 加载虚拟 https 域名所需；应用不会真正访问外网 -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -15,7 +15,7 @@
         android:icon="@mipmap/ic_launcher"
         android:label="红极客栈"
         android:supportsRtl="true"
-        android:theme="@android:style/Theme.Material.NoActionBar"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:usesCleartextTraffic="false">
 
         <activity

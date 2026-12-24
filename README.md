@@ -9,13 +9,25 @@
 
 ## 下载安装
 
-**最新正式版：v0.12.1** → [GitHub Releases](https://github.com/powerful-demon/study_concern/releases/latest)
+**最新正式版：v0.13.0（手机版）** → [GitHub Release v0.13.0](https://github.com/powerful-demon/study_concern/releases/latest)
+
+| 文件 | 说明 | 大小 | SHA256 |
+| --- | --- | --- | --- |
+| `HongJiInn-Mobile-v0.13.0.apk` | Android 手机离线版（Android 5.0+ / API 23+，无需服务器；桌面端与网页端同源内容的重新打包） | 8.59 MB | `11C0BA1885DAD499E766674F2B7C2FC135DEFFA2B2D09ECE5632F9B750C5B591` |
+| `INSTALL-v0.13.0.txt` | 手机 APK 安装、覆盖升级、校验与排查说明 | — | 见 Release 附件 |
+| `SHA256SUMS.txt` | v0.13.0 附件的校验和 | — | 见 Release 附件 |
+
+> 手机版包含 **16 章 / 316 关**、**17 本 / 324 章**、**60 题 / 160 语言变体**（只读）、**768 道阅读自测**、77 幅课程图与 721 个离线文件（约 14 MB）；采用与桌面 v0.12 对齐的极简白 UI，新增阅读自测闸门、只读题集与离线内容包。详细更新见 [v0.13.0 手机版升级说明](docs/v0.13.0-手机版升级说明.md)。
+
+### Windows 桌面版
+
+**桌面最新正式版：v0.12.1** → [GitHub Release v0.12.1](https://github.com/powerful-demon/study_concern/releases/tag/v0.12.1)
 
 | 文件 | 说明 | 大小 | SHA256 |
 | --- | --- | --- | --- |
 | `HongJiInn-Setup-v0.12.1.exe` | Windows 10/11 x64 安装包，双击安装到 `%LOCALAPPDATA%\HongJiInn\app` | 191.2 MB | `6F0384231F07C707ED88E01BC2422E37FE5E9A985DEBA9375731F791452FDE7B` |
 | `HongJiInn-Portable-v0.12.1.zip` | 免安装绿色版，解压后双击「启动红极客栈.cmd」 | 194.1 MB | `04C1B81DFD7B26C0616E2706851FB68051FC3569302E2571E10BAFE2D24D4280` |
-| `SHA256SUMS.txt` | 两个安装包的校验和 | — | — |
+| `SHA256SUMS.txt` | 桌面两个安装包的校验和 | — | — |
 | `安装说明.txt` | 安装、覆盖升级与卸载说明 | — | — |
 
 安装包内置 **17 本 / 324 章知识库**、**16 章 / 316 关学习路径**（60 关可运行 + 256 关阅读）、**60 题题库**、**768 道阅读自测** 与 **160 个语言变体**，以及内置 Python 3.12（pandas / FastAPI / requests 等）与 Node.js 26。首启写入内容库，之后可完全离线使用。
@@ -39,7 +51,7 @@
 - **题集**：60 题（算法 35 / 解法 25），300 个用例、240 条提示、160 个语言变体；错题回到今日页。
 - **极简白主题（v0.12）**：对齐 fstudy 设计 token（`#FAFAF9` 底、`#FFFFFF` 卡片、`#2563EB` 蓝 accent），代码块保留深色卡片。
 - **本机数据**：SQLite 保存进度、错题与统计；「我的」页支持 Markdown 导出、清空进度、本地统计开关与环境体检；不收集数据、不上传。
-- **手机端**：`apps/mobile-web/` 提供离线 PWA（今日 / 学习 / 知识库 / 我的，只读 + 进度存 localStorage），可另打包 Android WebView APK。
+- **手机端 v0.13.0**：`apps/mobile-web/` 提供离线 PWA（今日 / 学习 / 知识库 / 我的 + 只读题集，进度存 localStorage），与桌面 v0.12.1 内容基线同步；极简白 UI，阅读关自测答对 2/3 才可标记已读（可重做，通过记录保留），题集支持题型/语言筛选、三语言起手代码与 4 级提示，721 个离线文件；`apps/mobile-android-apk/` 打包为内置全量资源的 Android WebView APK（v0.13.0，无需服务器）。手机端不运行代码、不判题、不展示参考答案。
 
 ## 仓库结构
 
@@ -50,6 +62,7 @@
 │  ├─ mobile-web/           离线 Web / 手机端 PWA（原生 HTML/CSS/JS，零依赖）
 │  ├─ mobile-android-apk/   Android WebView 壳（无 Gradle 构建，内置 PWA 资源）
 │  └─ mobile-android/       v2 原生客户端占位
+├─ tools/mobile-build/     手机端导出（export.py）、数据/渲染/E2E 验证脚本（Pillow、Edge 无头）
 ├─ docs/                    需求、领域模型、课程/知识库/迭代文档、截图
 ├─ design/hongji-inn/       设计原型与规范
 ├─ services/                本机内容工作台（W6，Node + SQLite，仅 127.0.0.1）
@@ -58,7 +71,7 @@
 └─ infra/                   compose 占位与端口约定
 ```
 
-知识库书稿在 `apps/desktop-win/wwwroot/kb/`（随程序发布）；手机端已提交的离线数据在 `apps/mobile-web/data/`、`course/`、`icons/`。
+知识库书稿在 `apps/desktop-win/wwwroot/kb/`（随程序发布）；手机端已提交的离线数据在 `apps/mobile-web/data/`、`course/`、`icons/`，APK 壳内资源在 `apps/mobile-android-apk/app/src/main/assets/www/`（由 `tools/sync-assets.mjs` 同步）。
 
 ## 从源码运行
 
@@ -98,8 +111,10 @@ start.cmd        :: http://localhost:4173，并打印手机可访问的局域网
 
 ```cmd
 cd apps\mobile-android-apk
-build.cmd        :: → dist\HongJiInn-Mobile-v0.10.2.apk
+build.cmd        :: → dist\HongJiInn-Mobile-v0.13.0.apk（versionCode 4）
 ```
+
+手机端内容更新：`python -m pip install pillow` 后运行 `python tools\mobile-build\export.py` 重新导出，再运行 `python tools\mobile-build\verify-data.py`、`node tools\mobile-build\verify-renderer.cjs` 与 `node tools\mobile-build\e2e.cjs`（Edge 无头，默认 390×844；可用 `EDGE_PATH` 指定浏览器）验证。`build.ps1` 含中文，编辑时务必保留 **UTF-8 BOM**。
 
 ### 内容工作台（开发用）
 
@@ -113,17 +128,19 @@ node services\admin\selftest.mjs    :: 自检 41/41
 
 | 文档 | 说明 |
 | --- | --- |
+| [v0.13.0 手机版升级说明](docs/v0.13.0-手机版升级说明.md) | **当前手机版口径**：内容回补、极简白重设计、自测闸门、只读题集、v2 迁移、APK 与验证证据 |
 | [v0.12 知识库同步与极简白](docs/v0.12-知识库同步与极简白.md) | **当前口径（v0.12）**：17 本 324 章知识库、4 条新学习路径、导读/自测/关键词/逐行说明、极简白主题、产物与验收 |
 | [知识库](docs/知识库.md) | 知识库数据格式、分组、扩写与打包方法 |
 | [学习路径扩展](docs/学习路径-v0.9.md) | 学习路径 16 章 / 316 关、阅读型关卡与迁移 |
 | [v0.11 试用反馈迭代](docs/v0.11-试用反馈迭代.md) | 章节导读 / 关键词 / 逐行说明、实验室语言切换、阅读自测、三语言变体 |
 | [v0.8 课程重建](docs/v0.8-课程重建.md) | 60 关长课清单、77 幅图、内置第三方库、v0.7 规格差异 |
-| [手机客户端](docs/手机客户端.md) | 离线 PWA 的形态取舍、四 Tab、数据管线、PWA/离线、APK 壳与已知限制 |
-| [手机 APK 壳](apps/mobile-android-apk/README.md) | WebView 壳 + 内置 PWA 资源的构建、签名、安装与更新 |
+| [手机客户端](docs/手机客户端.md) | 当前手机版 v0.13.0 的形态取舍、四 Tab + 只读题集、自测规则、数据管线、PWA/离线、APK 壳与已知限制 |
+| [手机 APK 壳](apps/mobile-android-apk/README.md) | v0.13.0 APK 的 WebView 壳 + 内置 PWA 资源、签名、安装与更新 |
+| [未完成事项分析（v0.12）](docs/未完成事项分析-v0.12.md) | v0.12.1 收口修复、桌面剩余需求欠账与验收边界；手机版欠账已在 v0.13.0 关闭，真机验证仍待补 |
 | [领域模型](docs/领域模型.md) | SQLite 表结构、状态机 |
 | [需求文档 v0.7](docs/需求文档-v0.7.md) / [v0.6](docs/需求文档-v0.6.md) | 历史需求与冻结版全量需求 |
 | [14 天验收清单](docs/验收清单-14天.md) | 安装、长课阅读、内置库、每日记录与每周检查点 |
-| [项目进展记录](docs/项目进展.md) | W1–W20 阶段状态、历史验收项与 W9 题库明细 |
+| [项目进展记录](docs/项目进展.md) | W1–W21 阶段状态、历史验收项与 W9 题库明细 |
 | [桌面端 README](apps/desktop-win/README.md) | 桌面端构建、冒烟、内容管线与安装包细节 |
 | [安装器 README](apps/desktop-win/installer/README.md) | 安装包版本历史、产物计数与验证记录 |
 
@@ -150,7 +167,7 @@ node services\admin\selftest.mjs    :: 自检 41/41
 ## 已知限制
 
 - 桌面端只提供 **Windows x64** 构建；没有 macOS/Linux 原生客户端。
-- 手机端数据仍是 **v0.10 导出**（12 章 236 关 / 13 本 244 章），未同步 v0.11/v0.12 的导读、自测、新书与新路径；手机端不运行代码、不判题。
+- 手机端 v0.13.0 数据已同步到桌面 **v0.12.1 基线**（16 章 316 关 / 17 本 324 章 / 60 题 160 变体 / 768 自测 / 77 图），Web 106 断言 E2E 与 APK 静态/签名/逐字节资源核对通过；**尚未在 Android 真机或模拟器安装实测**（本机无设备），iOS Safari 真机未实测。手机端只读、不运行代码、不判题、不展示参考答案；进度仅存本机、不跨设备同步。
 - 干净 Windows 上的 SmartScreen、卸载、完整首启验收仍需按 [14 天验收清单](docs/验收清单-14天.md) 复跑；Docker 守护进程真正运行时的 `gcc:13` 路径未在受限环境验证，Docker 不可用时自动降级本机 gcc。
 - v0.12.1 已修复今日页、学习页与 Markdown 导出的完成数口径：只统计现行 `approved` / `published` 关，保留但不计入已归档 `retired` 旧关的完成记录；修复证据见 [未完成事项分析](docs/未完成事项分析-v0.12.md)。
 - 《红极客栈实战》知识库为 8 章，未随 v0.12 扩充。

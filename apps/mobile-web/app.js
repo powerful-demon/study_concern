@@ -120,6 +120,7 @@
     return map[lang] || (lang ? lang.toUpperCase() : '');
   }
   function diffLabel(diff) { return { easy: '简单', medium: '中等', hard: '困难' }[diff] || diff; }
+  function kindLabel(kind) { return kind === 'solution' ? '解法题' : '算法题'; }
   function pct(part, total) { return total > 0 ? Math.min(100, Math.round((part / total) * 100)) : 0; }
 
   function icon(name, cls) {
@@ -131,13 +132,13 @@
   /* ---------- 本地进度 ---------- */
 
   var STORE_KEY = 'hongji.mobile.v1';
-  var OFFLINE_CACHE = 'hongji-mobile-v1.4.0'; // 与 sw.js 的 VERSION 保持一致
+  var OFFLINE_CACHE = 'hongji-mobile-v1.5.0'; // 与 sw.js 的 VERSION 保持一致
   var OFFLINE = { manifest: null, total: 0, cached: 0, busy: false };
   var memoryStore = null;
   var storageOk = true;
 
   function freshStore() {
-    return { v: 1, levels: {}, kb: {}, days: {}, createdAt: nowIso(), updatedAt: nowIso() };
+    return { v: 2, levels: {}, kb: {}, quizzes: {}, days: {}, createdAt: nowIso(), updatedAt: nowIso() };
   }
 
   function normalizeStore(raw) {
@@ -153,10 +154,16 @@
       var rec = s.kb[id];
       kb[id] = typeof rec === 'string' ? { s: 'done', t: rec } : rec;
     });
+    var quizzes = {};
+    Object.keys(dict(s.quizzes)).forEach(function (id) {
+      var q = s.quizzes[id];
+      if (q && typeof q === 'object' && !Array.isArray(q)) quizzes[id] = q;
+    });
     return {
-      v: 1,
+      v: 2,
       levels: levels,
       kb: kb,
+      quizzes: quizzes,
       days: dict(s.days),
       createdAt: s.createdAt || nowIso(),
       updatedAt: s.updatedAt || nowIso()
@@ -208,6 +215,32 @@
     }
     touchDay();
     saveStore();
+  }
+
+  /* 阅读关自测：至少答对 2 题才通过；通过的记录保留最好成绩，重做失败不会抹掉已通过状态。 */
+  function quizRecord(id) {
+    var rec = store.quizzes[id];
+    return rec && typeof rec === 'object' ? rec : null;
+  }
+
+  function quizPassed(id) {
+    var rec = quizRecord(id);
+    return !!(rec && rec.passed);
+  }
+
+  function setQuizResult(id, correct, total) {
+    var prev = quizRecord(id) || {};
+    var rec = {
+      passed: !!(prev.passed || correct >= 2),
+      bestCorrect: Math.max(Number(prev.bestCorrect) || 0, correct),
+      lastCorrect: correct,
+      total: total,
+      updatedAt: nowIso()
+    };
+    store.quizzes[id] = rec;
+    touchDay();
+    saveStore();
+    return rec;
   }
 
   function kbState(key) {
@@ -804,12 +837,83 @@
 
   /* ---------- 阅读器：关卡 ---------- */
 
+  var currentLevel = null;
+  var quizSession = null;
+
+  function levelGateRequired(id) {
+    var level = levelCache[id];
+    if (level) return level.kind === 'reading' && (level.quizzes || []).length > 0;
+    var meta = levelIndex[id];
+    return !!(meta && meta.kind === 'reading');
+  }
+
+  function quizHTML(level) {
+    var qs = level.quizzes || [];
+    if (!levelGateRequired(level.id) || !qs.length || !quizSession || quizSession.levelId !== level.id) return '';
+    var session = quizSession;
+    var submitted = !!session.submitted;
+    var rec = quizRecord(level.id);
+    var passedNow = submitted && session.correct >= 2;
+    var banner;
+    if (submitted) {
+      banner = '<div class="quiz-banner ' + (passedNow ? 'passed' : 'failed') + '" role="status">' +
+        '<strong>' + (passedNow ? '本次自测通过' : '还差一点') + '</strong>' +
+        '<span>答对 ' + session.correct + ' / ' + qs.length + ' 题' +
+        (passedNow ? '，现在可以标记已读。' : '。至少答对 2 题才能标记已读，可以看解析后重做。') + '</span></div>';
+    } else if (rec && rec.passed) {
+      banner = '<div class="quiz-banner passed" role="status"><strong>自测已通过</strong>' +
+        '<span>历史最好成绩 ' + rec.bestCorrect + ' / ' + qs.length + '，可以标记已读；也可以重做巩固。</span></div>';
+    } else {
+      banner = '<div class="quiz-banner" role="status"><strong>读完后自测一下</strong>' +
+        '<span>共 ' + qs.length + ' 题，至少答对 2 题才能标记已读。提交后会显示答案与解析。</span></div>';
+    }
+    var cards = qs.map(function (q, qi) {
+      var picked = session.selected[qi];
+      var options = (q.options || []).map(function (opt, oi) {
+        var cls = 'quiz-option';
+        var mark = '';
+        if (submitted) {
+          if (oi === q.answer) { cls += ' correct'; mark = '<span class="quiz-mark" aria-label="正确答案">✓</span>'; }
+          else if (oi === picked) { cls += ' wrong'; mark = '<span class="quiz-mark" aria-label="你的选择，错误">✕</span>'; }
+        } else if (oi === picked) {
+          cls += ' selected';
+        }
+        return '<button class="' + cls + '" type="button" role="radio" aria-checked="' + (oi === picked) +
+          '" data-action="quiz-choose" data-q="' + qi + '" data-o="' + oi + '"' +
+          (submitted ? ' disabled' : '') + '>' +
+          '<span class="quiz-letter">' + String.fromCharCode(65 + oi) + '</span>' +
+          '<span class="quiz-option-text">' + esc(opt) + '</span>' + mark + '</button>';
+      }).join('');
+      return '<article class="quiz-card' + (submitted ? (picked === q.answer ? ' is-correct' : ' is-wrong') : '') +
+        '" data-quiz="' + qi + '">' +
+        '<p class="quiz-question"><span class="quiz-no">' + (qi + 1) + '</span><span>' + esc(q.question) + '</span></p>' +
+        '<div class="quiz-options" role="radiogroup" aria-label="第 ' + (qi + 1) + ' 题">' + options + '</div>' +
+        (submitted ? '<div class="quiz-why"><strong>解析</strong><span>' + esc(q.why || '暂无解析') + '</span></div>' : '') +
+        '</article>';
+    }).join('');
+    var footer = submitted
+      ? '<button class="btn btn-ghost quiz-submit" type="button" data-action="quiz-retry">重做自测</button>'
+      : '<button class="btn btn-primary quiz-submit" type="button" data-action="quiz-submit">提交自测</button>';
+    return '<div class="quiz-head"><div><p class="section-title">读完自测</p>' +
+      '<p class="quiz-rule">单选 · ' + qs.length + ' 题 · 答对 2 题通过</p></div>' +
+      (rec && rec.passed ? '<span class="chip chip-ok">已通过</span>' : '<span class="chip">未通过</span>') + '</div>' +
+      banner + cards + '<div class="quiz-actions">' + footer + '</div>';
+  }
+
+  function updateQuizPanel(level) {
+    var panel = document.getElementById('quiz-panel');
+    if (panel && level) panel.innerHTML = quizHTML(level);
+    if (level) refreshLevelMark(level.id);
+  }
+
   function markActionBar(kind, id, isDone) {
+    var locked = kind === 'level' && !isDone && levelGateRequired(id);
     var label = isDone ? '✓ 已标记已读 · 点按取消' : '标记已读';
-    var cls = isDone ? 'btn-ghost' : 'btn-primary';
+    if (locked) label = '先完成自测（答对 2 题）';
+    var cls = (isDone || locked) ? 'btn-ghost' : 'btn-primary';
     var action = kind === 'level' ? 'mark-level' : 'mark-kb';
     return '<button class="btn btn-block ' + cls + '" type="button" data-action="' + action +
-      '" data-id="' + attr(id) + '">' + label + '</button>';
+      '" data-id="' + attr(id) + '"' + (locked ? ' disabled aria-disabled="true"' : '') + '>' + label + '</button>';
   }
 
   function levelSkeleton() {
@@ -837,7 +941,7 @@
     }
     setTopbar({
       back: true, tab: 'learn', eyebrow: meta.chapterTitle, title: meta.title,
-      meta: st === 'done' ? '已读' : '阅读中', readbar: true,
+      meta: st === 'done' ? '已读' : (quizPassed(meta.id) ? '自测已通过' : '阅读中'), readbar: true,
       actions: markActionBar('level', meta.id, st === 'done')
     });
     viewEl.innerHTML = levelSkeleton();
@@ -849,6 +953,13 @@
       var next = inlineMeta >= 0 && inlineMeta < allLevels.length - 1 ? allLevels[inlineMeta + 1] : null;
       var isDone = levelState(level.id) === 'done';
       var runnable = level.runnable;
+      currentLevel = level;
+      quizSession = {
+        levelId: level.id,
+        selected: (level.quizzes || []).map(function () { return -1; }),
+        submitted: false,
+        correct: 0
+      };
 
       var note = level.kind === 'runnable'
         ? '<div class="read-note"><p class="read-note-title">' + icon('terminal') +
@@ -872,14 +983,19 @@
           '<div class="reader-meta"><span class="chip ' + (level.kind === 'runnable' ? 'chip-accent' : '') + '">' +
             (level.kind === 'runnable' ? '可运行 · ' + esc(langLabel(level.lang)) : '阅读课') + '</span>' +
             '<span class="chip">' + minsText(level.mins) + '</span>' +
-            '<span class="chip">' + level.chars + ' 字</span>' +
-            (isDone ? '<span class="chip chip-ok">已读</span>' : '') +
+            '<span class="chip">' + (level.chars || (levelIndex[level.id] && levelIndex[level.id].chars) || 0) + ' 字</span>' +
+            (!isDone && quizPassed(level.id) ? '<span class="chip chip-ok chip-quiz">自测已通过</span>' : '') +
+            (isDone ? '<span class="chip chip-ok chip-read">已读</span>' : '') +
           '</div>' +
         '</header>' +
+        (level.lead_md ? '<section class="level-lead"><p class="lead-label">导读</p>' +
+          MD.render(level.lead_md) + '</section>' : '') +
         note +
         MD.render(level.body_md) +
+        '<section class="quiz-section" id="quiz-panel" aria-label="读完自测">' + quizHTML(level) + '</section>' +
         navPair(prev, next);
       afterRender();
+      refreshLevelMark(level.id);
     }).catch(function (err) {
       if (token !== renderToken) return;
       console.error(err);
@@ -998,41 +1114,103 @@
   /* ---------- 题集（只读） ---------- */
 
   var problemLang = 'all';
+  var problemKind = 'all';
+  var problemVariantLang = {};
 
   function renderProblems() {
     setTopbar({ back: true, tab: 'today', eyebrow: '题集 · 只读', title: '题集', meta: DATA.meta.counts.problems + ' 题' });
+    var kinds = [
+      ['all', '全部', DATA.meta.counts.problems],
+      ['algorithm', '算法题', DATA.meta.counts.algorithmProblems],
+      ['solution', '解法题', DATA.meta.counts.solutionProblems]
+    ];
     viewEl.innerHTML =
-      '<p class="note" style="margin:0 0 16px">手机端不运行代码、不判题。这里可以看到题面、难度与逐级提示；' +
-        '练习与提交请用桌面端。</p>' +
-      '<div class="cats" role="group" aria-label="按语言筛选">' +
+      '<p class="note" style="margin:0 0 16px">手机端不运行代码、不判题、不提供参考代码。可以按题型筛选，' +
+        '查看题面、难度以及各语言变体的起手代码与逐级提示；练习与提交请用桌面端。</p>' +
+      '<div class="filter-group"><span class="filter-label">题型</span>' +
+        '<div class="cats" role="group" aria-label="按题型筛选" data-filter="kind">' +
+        kinds.map(function (item) {
+          return '<button class="cat" type="button" data-action="problem-kind" data-kind="' + item[0] +
+            '" aria-pressed="' + (problemKind === item[0]) + '">' + item[1] +
+            '<span class="cat-count">' + item[2] + '</span></button>';
+        }).join('') + '</div></div>' +
+      '<div class="filter-group"><span class="filter-label">语言</span>' +
+        '<div class="cats" role="group" aria-label="按语言筛选" data-filter="lang">' +
         [['all', '全部'], ['c', 'C'], ['python', 'Python'], ['javascript', 'JavaScript']].map(function (item) {
           return '<button class="cat" type="button" data-action="problem-lang" data-lang="' + item[0] +
             '" aria-pressed="' + (problemLang === item[0]) + '">' + item[1] + '</button>';
         }).join('') +
-      '</div>' +
+      '</div></div>' +
       '<div id="problem-list">' + problemListHTML() + '</div>';
     afterRender();
   }
 
   function problemListHTML() {
     var list = DATA.problems.problems.filter(function (p) {
-      return problemLang === 'all' || p.lang === problemLang;
+      var kindOk = problemKind === 'all' || (p.kind || 'algorithm') === problemKind;
+      var variants = p.variants && p.variants.length ? p.variants : [{ lang: p.lang }];
+      var langOk = problemLang === 'all' || variants.some(function (v) { return v.lang === problemLang; });
+      return kindOk && langOk;
     });
     var order = { easy: 0, medium: 1, hard: 2 };
     list = list.slice().sort(function (a, b) {
       var d = (order[a.difficulty] || 9) - (order[b.difficulty] || 9);
       return d !== 0 ? d : a.title.localeCompare(b.title, 'zh-CN');
     });
-    if (!list.length) return '<div class="empty"><p class="empty-title">这一类还没有题目</p></div>';
+    if (!list.length) return '<div class="empty"><p class="empty-title">当前筛选下还没有题目</p>' +
+      '<p class="empty-text">换一个题型或语言试试。</p></div>';
     return list.map(function (p) {
+      var variants = p.variants && p.variants.length ? p.variants : [{ lang: p.lang, hints: p.hints || [] }];
+      var langs = variants.map(function (v) { return langLabel(v.lang); }).join(' / ');
+      var hintCount = variants.reduce(function (max, v) {
+        return Math.max(max, (v.hints || []).length);
+      }, 0);
       return '<a class="problem-row" href="#/problem/' + encodeURIComponent(p.id) + '">' +
         '<span class="diff ' + attr(p.difficulty) + '">' + diffLabel(p.difficulty) + '</span>' +
         '<span class="problem-main"><span class="problem-title">' + esc(p.title) + '</span>' +
-        '<span class="problem-meta"><span>' + esc(langLabel(p.lang)) + '</span>' +
+        '<span class="problem-meta"><span class="kind-tag">' + kindLabel(p.kind) + '</span>' +
+          '<span>' + esc(langs) + '</span>' +
           (p.topics || []).slice(0, 2).map(function (t) { return '<span>#' + esc(t) + '</span>'; }).join('') +
-          '<span>' + (p.hints || []).length + ' 级提示</span></span></span>' +
+          '<span>' + hintCount + ' 级提示</span></span></span>' +
         '<span class="row-chevron">' + icon('chevron') + '</span></a>';
     }).join('');
+  }
+
+  function problemVariant(p) {
+    var variants = p.variants && p.variants.length ? p.variants :
+      [{ lang: p.lang, starter: p.starter_code || p.starter || '', hints: p.hints || [] }];
+    var wanted = problemVariantLang[p.id] || p.lang;
+    var chosen = variants.filter(function (v) { return v.lang === wanted; })[0] || variants[0];
+    return { variants: variants, chosen: chosen };
+  }
+
+  function variantPanelHTML(p) {
+    var state = problemVariant(p);
+    var variants = state.variants;
+    var v = state.chosen;
+    var hints = (v.hints || []).map(function (h) {
+      return typeof h === 'string' ? { text: h } : h;
+    });
+    return '<div class="variant-tabs" role="group" aria-label="选择语言变体">' +
+        variants.map(function (item) {
+          var active = item.lang === v.lang;
+          return '<button class="variant-tab" type="button" data-action="problem-variant" data-lang="' +
+            attr(item.lang) + '" aria-pressed="' + active + '">' + esc(langLabel(item.lang)) + '</button>';
+        }).join('') +
+      '</div>' +
+      '<div class="variant-label">' + esc(langLabel(v.lang)) + ' · 起手代码（只读）</div>' +
+      ((v.starter || '').trim()
+        ? '<div class="code-block"><div class="code-lang"><span class="name">' +
+          esc(langLabel(v.lang)) + '</span></div><pre><code>' + esc(v.starter) + '</code></pre></div>'
+        : '<p class="note">这一个语言变体没有提供起手代码，仍可查看下面的提示。</p>') +
+      '<div class="variant-label">' + esc(langLabel(v.lang)) + ' · 逐级提示</div>' +
+      '<div class="hints variant-hints">' +
+        (hints.length ? hints.map(function (h, i) {
+          return '<details class="hint"><summary><span class="lvl">LV ' + (h.level || i + 1) +
+            '</span>提示 ' + (i + 1) + '<span class="chev" style="margin-left:auto">' +
+            icon('chevron') + '</span></summary><p>' + esc(h.text) + '</p></details>';
+        }).join('') : '<p class="note">这个语言变体暂时没有提示。</p>') +
+      '</div>';
   }
 
   function renderProblem(route) {
@@ -1046,34 +1224,33 @@
       return;
     }
     setTopbar({
-      back: true, tab: 'today', eyebrow: '题集 · 只读 · ' + langLabel(p.lang),
-      title: p.title, meta: diffLabel(p.difficulty)
+      back: true, tab: 'today', eyebrow: '题集 · 只读 · ' + kindLabel(p.kind),
+      title: p.title, meta: kindLabel(p.kind) + ' · ' + diffLabel(p.difficulty)
     });
+    var pstate = problemVariant(p);
     viewEl.innerHTML =
       '<header class="reader-head">' +
-        '<p class="reader-eyebrow">' + esc(langLabel(p.lang)) + ' · ' + diffLabel(p.difficulty) + '</p>' +
+        '<p class="reader-eyebrow">' + kindLabel(p.kind) + ' · ' + diffLabel(p.difficulty) + '</p>' +
         '<h2 class="reader-title">' + esc(p.title) + '</h2>' +
-        '<div class="reader-meta">' + (p.topics || []).map(function (t) {
+        '<div class="reader-meta"><span class="chip chip-accent">' + kindLabel(p.kind) + '</span>' +
+          '<span class="chip">' + pstate.variants.length + ' 个语言变体</span>' +
+          (p.topics || []).map(function (t) {
           return '<span class="chip">#' + esc(t) + '</span>';
-        }).join('') + '<span class="chip">' + (p.hints || []).length + ' 级提示</span>' +
+        }).join('') +
         (p.sourceType === 'adapted' ? '<span class="chip">改编题</span>' : '') + '</div>' +
       '</header>' +
       '<div class="read-note"><p class="read-note-title">' + icon('alert') +
-        '手机端只读</p><p>这道题需要编译器与判题环境，手机端不提供运行与提交。可以看题面和提示，' +
-        '动手请回桌面端。</p></div>' +
+        '手机端只读</p><p>这道题需要编译器与判题环境，手机端不提供运行、判题与提交，' +
+        '也不会展示参考代码或错误题解。可以看题面、起手代码和逐级提示，动手请回桌面端。</p></div>' +
       MD.render(p.statement_md) +
       (p.originUrl && /^https?:\/\//.test(p.originUrl)
         ? '<p class="note">原题来源：<a href="' + attr(p.originUrl) +
           '" target="_blank" rel="noopener noreferrer">' + esc(p.originUrl) + '</a>' +
           (p.originNote ? ' · ' + esc(p.originNote) : '') + '</p>'
         : '') +
-      '<section class="hints"><h2 class="section-title">提示（从浅到深）</h2>' +
-        (p.hints || []).map(function (h, i) {
-          return '<details class="hint"><summary><span class="lvl">LV ' + (h.level || i + 1) +
-            '</span>提示 ' + (i + 1) + '<span class="chev" style="margin-left:auto">' +
-            icon('chevron') + '</span></summary><p>' + esc(h.text) + '</p></details>';
-        }).join('') +
-      '</section>' +
+      '<section class="variant-section"><div class="section-head"><div><h2 class="section-title">语言变体 · 起手代码与提示</h2>' +
+        '<p class="section-sub">选择一个变体查看只读起手代码与逐级提示；不展示参考答案。</p></div></div>' +
+        '<div id="variant-panel">' + variantPanelHTML(p) + '</div></section>' +
       '<p class="note">回到 <a href="#/problems">题集列表</a> 看其他题。</p>';
     afterRender();
   }
@@ -1153,9 +1330,12 @@
 
   function openOfflineSheet() {
     if (SHELL) {
+      var c = DATA.meta.counts;
       openSheet({
         title: '离线内容',
-        html: '<p>全部内容已经随 APK 打包：236 关正文、244 章知识库、77 幅课程图和 60 道题，断网也能读，不需要再下载。</p>' +
+        html: '<p>全部内容已经随 APK 打包：' + c.levels + ' 关正文（含 ' + c.quizzes + ' 道自测题）、' +
+          c.kbChapters + ' 章知识库、' + c.courseImages + ' 幅课程图和 ' + c.problems + ' 道题（' +
+          c.variants + ' 个语言变体提示），断网也能读，不需要再下载。</p>' +
           '<p style="margin-top:8px">阅读进度仍只保存在这台设备的应用数据里，不会上传。</p>',
         actions: [{ label: '知道了', cls: 'btn-ghost', action: 'close-sheet' }]
       });
@@ -1176,11 +1356,11 @@
         openSheet({
           title: '离线内容',
           html: '<p>手机版会自动缓存读过的关卡和章节；也可以一次把全部 ' + OFFLINE.total +
-            ' 个文件（约 10.8 MB）存到本机，之后断网整站可读。</p>' +
+            ' 个文件（约 14 MB）存到本机，之后断网整站可读。</p>' +
             '<div style="margin-top:16px"><div class="progress-line"><span id="offline-bar" style="width:' +
             Math.round((OFFLINE.cached / OFFLINE.total) * 100) + '%"></span></div>' +
             '<div class="progress-meta"><span id="offline-progress-text">已缓存 ' + OFFLINE.cached + ' / ' +
-            OFFLINE.total + '</span><span>约 10.8 MB</span></div></div>' +
+            OFFLINE.total + '</span><span>约 14 MB</span></div></div>' +
             (supported ? '' : '<p class="note" style="margin-top:14px">当前页面不是安全上下文：浏览器只在 ' +
               '<strong>localhost</strong> 或 HTTPS 下提供离线缓存。局域网 HTTP 可以阅读和记进度，但不能下载离线包。</p>'),
           actions: actions
@@ -1361,18 +1541,22 @@
         aboutRow('手机版', 'v' + m.appVersion) +
         aboutRow('桌面端基线', m.desktopVersion) +
         aboutRow('内容版本', 'SeedContent ' + m.seedContentVersion) +
+        aboutRow('题库版本', 'SeedProblem ' + m.seedProblemVersion) +
         aboutRow('数据生成', m.generatedAt.slice(0, 10)) +
       '</div>' +
       '<div class="list-group"><div class="list-group-title">内容</div>' +
         aboutRow('学习路径', m.counts.chapters + ' 章 / ' + m.counts.levels + ' 关') +
         aboutRow('可运行 / 阅读', m.counts.runnable + ' / ' + m.counts.reading) +
+        aboutRow('阅读关自测', m.counts.quizzes + ' 题 · 答对 2 题通过') +
         aboutRow('知识库', m.counts.books + ' 本 / ' + m.counts.kbChapters + ' 章') +
-        aboutRow('题集', m.counts.problems + ' 题') +
+        aboutRow('题集', m.counts.problems + ' 题（算法 ' + m.counts.algorithmProblems +
+          ' / 解法 ' + m.counts.solutionProblems + '）') +
+        aboutRow('语言变体', m.counts.variants + ' 个 · 只读起手代码与提示') +
         aboutRow('课程插图', m.counts.courseImages + ' 幅') +
       '</div>' +
       '<div class="list-group"><div class="list-group-title">说明</div>' +
         '<div class="about-row"><span>手机端定位</span><span class="v">只读 · 阅读与进度</span></div>' +
-        '<div class="about-row"><span>不支持</span><span class="v">运行代码 / 判题</span></div>' +
+        '<div class="about-row"><span>不支持</span><span class="v">运行代码 / 判题 / 参考代码</span></div>' +
         '<div class="about-row"><span>运行形态</span><span class="v">' +
           (SHELL ? 'APK · 资源内置' : '本机静态服务器') + '</span></div>' +
         '<div class="about-row"><span>网络</span><span class="v">' + (navigator.onLine ? '在线' : '离线') + '</span></div>' +
@@ -1432,17 +1616,21 @@
 
   function refreshLevelMark(id) {
     var done = levelState(id) === 'done';
+    var passed = quizPassed(id);
+    var locked = !done && !passed && levelGateRequired(id);
     var btn = $('[data-action="mark-level"]', actionsBar);
     if (btn) {
-      btn.className = 'btn btn-block ' + (done ? 'btn-ghost' : 'btn-primary');
-      btn.textContent = done ? '✓ 已标记已读 · 点按取消' : '标记已读';
+      btn.className = 'btn btn-block ' + ((done || locked) ? 'btn-ghost' : 'btn-primary');
+      btn.disabled = locked;
+      btn.setAttribute('aria-disabled', String(locked));
+      btn.textContent = done ? '✓ 已标记已读 · 点按取消' : (locked ? '先完成自测（答对 2 题）' : '标记已读');
     }
-    topMetaEl.textContent = done ? '已读' : '阅读中';
-    $$('.reader-meta .chip-ok', viewEl).forEach(function (chip) { chip.remove(); });
-    if (done) {
-      var meta = $('.reader-meta', viewEl);
-      if (meta) meta.insertAdjacentHTML('beforeend', '<span class="chip chip-ok">已读</span>');
-    }
+    topMetaEl.textContent = done ? '已读' : (passed ? '自测已通过' : '阅读中');
+    $$('.reader-meta .chip-read, .reader-meta .chip-quiz', viewEl).forEach(function (chip) { chip.remove(); });
+    var meta = $('.reader-meta', viewEl);
+    if (!meta) return;
+    if (done) meta.insertAdjacentHTML('beforeend', '<span class="chip chip-ok chip-read">已读</span>');
+    else if (passed) meta.insertAdjacentHTML('beforeend', '<span class="chip chip-ok chip-quiz">自测已通过</span>');
   }
 
   function refreshKbMark(key) {
@@ -1543,9 +1731,19 @@
       return;
     }
 
+    if (action === 'problem-kind') {
+      problemKind = btn.getAttribute('data-kind') || 'all';
+      $$('.cats[data-filter="kind"] .cat', viewEl).forEach(function (c) {
+        c.setAttribute('aria-pressed', String(c.getAttribute('data-kind') === problemKind));
+      });
+      var klist = $('#problem-list');
+      if (klist) klist.innerHTML = problemListHTML();
+      return;
+    }
+
     if (action === 'problem-lang') {
       problemLang = btn.getAttribute('data-lang') || 'all';
-      $$('.cat', viewEl).forEach(function (c) {
+      $$('.cats[data-filter="lang"] .cat', viewEl).forEach(function (c) {
         c.setAttribute('aria-pressed', String(c.getAttribute('data-lang') === problemLang));
       });
       var plist = $('#problem-list');
@@ -1553,9 +1751,62 @@
       return;
     }
 
+    if (action === 'problem-variant') {
+      if (!currentRoute || currentRoute.name !== 'problem') return;
+      var p = problemIndex[currentRoute.id];
+      var panel = $('#variant-panel');
+      var lang = btn.getAttribute('data-lang');
+      if (!p || !panel || !lang) return;
+      problemVariantLang[p.id] = lang;
+      panel.innerHTML = variantPanelHTML(p);
+      return;
+    }
+
+    if (action === 'quiz-choose') {
+      if (!currentLevel || !quizSession || quizSession.submitted) return;
+      var qIndex = Number(btn.getAttribute('data-q'));
+      var oIndex = Number(btn.getAttribute('data-o'));
+      if (!quizSession.selected || qIndex < 0 || qIndex >= quizSession.selected.length) return;
+      quizSession.selected[qIndex] = oIndex;
+      updateQuizPanel(currentLevel);
+      return;
+    }
+
+    if (action === 'quiz-submit') {
+      if (!currentLevel || !quizSession || quizSession.submitted) return;
+      var questions = currentLevel.quizzes || [];
+      if (quizSession.selected.some(function (v) { return v < 0; })) {
+        toast('还有题目没有作答，每题选一个答案再提交');
+        return;
+      }
+      var correct = questions.reduce(function (sum, q, i) {
+        return sum + (quizSession.selected[i] === q.answer ? 1 : 0);
+      }, 0);
+      quizSession.submitted = true;
+      quizSession.correct = correct;
+      setQuizResult(currentLevel.id, correct, questions.length);
+      updateQuizPanel(currentLevel);
+      toast(correct >= 2 ? '自测通过（答对 ' + correct + ' / ' + questions.length + '），现在可以标记已读了' :
+        '这次答对 ' + correct + ' / ' + questions.length + '，至少答对 2 题才能标记已读');
+      return;
+    }
+
+    if (action === 'quiz-retry') {
+      if (!currentLevel || !quizSession) return;
+      quizSession.selected = (currentLevel.quizzes || []).map(function () { return -1; });
+      quizSession.submitted = false;
+      quizSession.correct = 0;
+      updateQuizPanel(currentLevel);
+      return;
+    }
+
     if (action === 'mark-level') {
       var levelId = btn.getAttribute('data-id');
       var wasDone = levelState(levelId) === 'done';
+      if (!wasDone && levelGateRequired(levelId) && !quizPassed(levelId)) {
+        toast('先完成本关自测并至少答对 2 题，再标记已读');
+        return;
+      }
       setLevelState(levelId, wasDone ? 'reading' : 'done');
       refreshLevelMark(levelId);
       toast(wasDone ? '已取消已读' : '已标记已读，进度存在本机');
@@ -1577,7 +1828,7 @@
       openSheet({
         title: '清空学习进度？',
         html: '会清掉这台设备上的 <strong>' + done + '</strong> 关阅读记录和 <strong>' +
-          kbDoneCount + '</strong> 章知识库已读标记。课程内容、下载的离线数据都不受影响。',
+          kbDoneCount + '</strong> 章知识库已读标记，以及全部阅读关自测记录。课程内容、下载的离线数据都不受影响。',
         actions: [
           { label: '取消', cls: 'btn-ghost', action: 'close-sheet' },
           { label: '清空进度', cls: 'btn-danger', action: 'confirm-reset' }

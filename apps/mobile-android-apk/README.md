@@ -1,56 +1,57 @@
 # 红极客栈 · 手机版 APK（WebView 壳）
 
-把 [`apps/mobile-web`](../mobile-web/README.md) 的离线 PWA 原样包进一个最小 Android WebView 壳，产出**无需服务器、断网可读**的 APK。
+把 [`apps/mobile-web`](../mobile-web/README.md) 的离线 PWA 包进一个最小 Android WebView 壳，产出**无需服务器、断网可读**的 APK。
 
-- 包名：`com.hongjiinn.app`；版本：`0.10.2`（versionCode 3）；minSdk 23 / targetSdk 34。
-- 兼容：Android 11+ 安装要求 `resources.arsc` 未压缩且 4 字节对齐（v0.10.1 及更早不满足，会报 -124，已修复）；Android System WebView **Chrome 49+**（页面用 CSS 变量）；49–86 有 Grid/flex gap/inset 的 CSS 降级，44–48 有 JS 垫片，低于 49 由原生层提示更新。
+## 当前产物：v0.13.0（2026-12-24）
+
+- 包名：`com.hongjiinn.app`；`versionName 0.13.0`、`versionCode 4`；minSdk 23 / targetSdk 34，compileSdk 34。
+- 产物：`dist/HongJiInn-Mobile-v0.13.0.apk`（gitignored 构建产物；发布时上传到 GitHub Release）。
+- **大小：9,010,626 字节（8.59 MB）**。
+- **SHA256：`11C0BA1885DAD499E766674F2B7C2FC135DEFFA2B2D09ECE5632F9B750C5B591`**。
+- 签名：本机 debug keystore，v1 + v2 + v3 全部通过；证书 SHA-256 `6b887bc0e3b3999d0d162df7f515d235d7073456fcd0480105d1c2b9da92843f`。
+- 内置内容：手机版 v1.5.0（内容基线 v0.12.1）——16 章 / 316 关、17 本 / 324 章、60 题 / 160 语言变体、768 道阅读自测；「今日 / 学习 / 知识库 / 我的」极简白 UI；本地自测闸门与 v2 进度；课程插图 77 幅。离线清单 721 个文件 / 14,033,134 字节全部在包内。
+- 静态结构：`apksigner verify` v1/v2/v3 通过；`aapt2 dump badging` 为 `versionCode='4' versionName='0.13.0'`、label「红极客栈」；`check-apk.mjs --require-aligned` 通过：**743 个 zip 条目 / 732 个 `assets/www` 文件 / dex 存在 / 0 个反斜杠路径 / CRC 全通过 / `resources.arsc` method=0（Stored）且 dataOffset=22268 四字节对齐**。
+- 包内资源对照：除 `index.html` 注入 `window.__HJ_SHELL__ = true` 与 `shell.css` 链接外，731 个资源（含 `data/**`、`course/**`、`icons/**`、`tokens.css`、`app.css`、`app.js`、`markdown.js`）与 `apps/mobile-web` **逐字节一致**；`meta.json` 的 `appVersion` 为 `0.13.0`、`desktopVersion` 为 `v0.12.1`，计数 316/60/256/768/17/324/60/160/35/25/77；离线清单 721；`shell.css` 存在且 shell 标记正确。
+- **未做真机安装/启动实测**：本机没有可用 Android 设备或模拟器；能力验证通过真实 Edge 对同源 Web 资产的 106 断言 E2E 完成，APK 侧完成签名、结构、资源一致性与 badging 静态验证。
+
+## 壳能力
+
 - 不引 AndroidX / Compose / Gradle / Capacitor；只用 Android 框架 API + SDK build-tools 构建。
-- 资源全部在 `app/src/main/assets/www`，运行时由 `shouldInterceptRequest` 从内存/资产读，不访问网络。
-- 页面按 `https://appassets.androidplatform.net/` 同源处理，`fetch`、`localStorage`、相对路径都正常。
+- 资源全部在 `app/src/main/assets/www`，运行时由 `shouldInterceptRequest` 从资产读，不访问网络；页面按 `https://appassets.androidplatform.net/` 同源处理，`fetch`、`localStorage`、相对路径都正常。
 - 只读：不运行代码、不判题；内容与 `apps/mobile-web` 同源同步。
+- **壳模式差异**：不注册 Service Worker（内容已在 APK 内）；「我的」页显示 APK 内置离线；隐藏「添加到主屏」与「下载离线内容」入口，离线内容一栏显示「已内置」；`shell/shell.css` 把安全区 54/34px 改为 0，状态栏/导航栏由 Activity 占位；固定栏实色、关闭毛玻璃。
+- 返回键先走 WebView 历史再退出；外链交给系统浏览器；应用只有 `INTERNET` 权限用于 WebView 虚拟 https 域名，实际不发起网络请求，文件/内容访问关闭。
+- 保留旧版 WebView 兼容硬化：JS 垫片（Chrome 44–48）、CSS `@supports` 降级（Chrome 49–86）、原生层 WebView 创建失败说明 / Chrome < 49 更新提示 / API 26+ `onRenderProcessGone` / API 30+ `setDecorFitsSystemWindows(true)`；Chrome < 49 不支持 CSS 变量，只能提示更新 WebView。新浅色主题同样依赖 CSS 变量。
+
+## 兼容性与安装
+
+- **Android 11+ 安装要求 `resources.arsc` 未压缩（Stored）且 4 字节对齐**。v0.10.1 及更早因 aapt2 输出被二次重打包压成 Deflate 而报「安装失败(-124)」。v0.10.2 起不再整包重打包：`tools/check-apk.mjs --fix-names` 在 ZIP 中原地把条目名的 `\` 改成 `/`（长度相同、不动压缩数据/偏移），再 `zipalign` / `apksigner`，并在 link 后、zipalign 后、签名后各校验一次。v0.13.0 已再次通过（method 0、dataOffset 22268 aligned）。
+- **安装（手机）**：把 `HongJiInn-Mobile-v0.13.0.apk` 传到手机 → 文件管理器点开并允许「安装未知应用」→ 桌面出现「红极客栈」图标 → 打开即用，不需要电脑服务器，飞机模式也能读。
+- **升级**：使用同一个 debug keystore 签名，`versionCode` 从 v0.10.2 的 3 提升到 v0.13.0 的 4，可覆盖安装并保留 WebView 应用数据（localStorage 进度会从 v1 自动迁移到 v2）；与已发布 v0.10.2 是同一签名证书。想彻底重来可在系统设置清除应用数据。
+- **安装前核对**：文件大小必须为 9,010,626 字节；SHA256 必须为 `11C0BA1885DAD499E766674F2B7C2FC135DEFFA2B2D09ECE5632F9B750C5B591`；可用 `certutil -hashfile HongJiInn-Mobile-v0.13.0.apk SHA256`。不一致即传输不完整，请重传（不要在微信里直接点开 APK）。
+- 若 HyperOS / Android 16 侧载被拦（提示「未经安全审核」「应用未安装」）：先核对上面的字节数/哈希；再检查手机管家「病毒扫描/安装监控」、隐私与安全「安全守护/纯净模式」、安装弹窗允许「安装未知应用/授权单次安装」；仍有问题可试 `adb install -r HongJiInn-Mobile-v0.13.0.apk`，或清理残留旧包、留足空间重启后再装。必要时另出 release 签名版本。
 
 ## 目录
 
-```
+```text
 apps/mobile-android-apk/
 ├─ AndroidManifest.xml
 ├─ app/src/main/
-│  ├─ java/com/hongjiinn/app/MainActivity.java   WebView 壳
+│  ├─ java/com/hongjiinn/app/MainActivity.java   WebView 壳（静态实现 ShellClient/ShellClient26）
 │  ├─ res/mipmap-*/ic_launcher.png               启动图标（朱砂印章「红」）
-│  └─ assets/www/                                 构建时生成（gitignored）
+│  └─ assets/www/                                由 sync-assets 生成的 732 个资源（gitignored，构建时重建）
 ├─ shell/shell.css                                APK 内壳样式（安全区 / 固定栏）
 ├─ tools/sync-assets.mjs                          从 apps/mobile-web 同步并注入壳标记
 ├─ tools/check-apk.mjs                            构建期 APK 结构校验 / 原地改反斜杠
-├─ build.ps1 / build.cmd                          无 Gradle 构建
-└─ dist/                                          产物（gitignored）
+├─ build.ps1 / build.cmd                          无 Gradle 构建（build.ps1 必须保留 UTF-8 BOM）
+└─ dist/                                          本地产物（gitignored）
 ```
 
-## 依赖
+## 依赖与工具链
 
-- Windows 10/11，Node.js 20+（同步资源）
-- JDK 17+（`java` / `javac` / `keytool` / `jar`）
-- Android SDK：`platforms;android-34`、`build-tools;34.0.0`、`platform-tools`（可选）
-- 本仓库约定工具链放在 `.tools/android-build/`（已被 gitignore，不入库）：
-  - `.tools/android-build/jdk`：JDK 根目录（含 `bin/javac.exe`）
-  - `.tools/android-build/sdk`：Android SDK 根目录
-
-本机当前已装好：
-
-```text
-.tools/android-build/jdk     Microsoft OpenJDK 17.0.21.1
-.tools/android-build/sdk     platform 34 + build-tools 34.0.0
-```
-
-### 工具链获取（本机实测路径）
-
-- JDK：`https://aka.ms/download-jdk/microsoft-jdk-17-windows-x64.zip`（约 179 MB）→ 解压为 `.tools/android-build/jdk`
-- cmdline-tools：`https://dl.google.com/android/repository/commandlinetools-win-11076708_latest.zip`（约 147 MB）→ `sdk/cmdline-tools/latest`
-- platform 34：`https://dl.google.com/android/repository/platform-34-ext12_r01.zip`（约 61 MB）→ `sdk/platforms/android-34`
-- build-tools 34：`https://dl.google.com/android/repository/build-tools_r34-windows.zip`（约 56 MB）→ `sdk/build-tools/34.0.0`
-- platform-tools（可选，adb）：`https://dl.google.com/android/repository/platform-tools_r37.0.3-win.zip`
-
-本机 `sdkmanager` 的 Java HTTPS 取不到清单，所以 SDK 包按 `repository2-1.xml` 里的 Windows 归档直接下载，并按官方 SHA-1 校验。
-工具链都在 `.tools/`（gitignored），换机器需要重新获取。
+- Windows 10/11，Node.js 20+（同步资源与校验脚本）。
+- JDK 17+（`java` / `javac` / `keytool` / `jar`）；Android SDK：`platforms;android-34`、`build-tools;34.0.0`、`platform-tools`（可选）。
+- 本仓库约定工具链放在 `.tools/android-build/`（已 gitignore）：`.tools/android-build/jdk`（本机 Microsoft OpenJDK 17.0.21.1，含 `bin/javac.exe`）与 `.tools/android-build/sdk`（本机 platform 34 + build-tools 34.0.0）。换机器需按 SDK `repository2-1.xml` 的 Windows 归档获取并校验，详见历史版本记录。
 
 ## 构建
 
@@ -65,137 +66,25 @@ build.cmd
 powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1
 ```
 
-流程：同步资源 → `aapt2 compile/link` → `javac` → `d8` → 写入 `classes.dex` → 校验 APK 结构（`resources.arsc` 必须 Stored）→ `zipalign` → `apksigner` → 静态校验。
+流程：`node tools\sync-assets.mjs` 同步（清空并重建 `assets/www`；复制 `index.html,tokens.css,app.css,app.js,markdown.js`，递归复制 `data,course,icons`，附 `shell.css` 并注入 `__HJ_SHELL__`，去掉 manifest 链接）→ `aapt2 compile/link` → `javac` → `d8` → 写 `classes.dex` → `check-apk --fix-names` → `zipalign` → `check-apk --require-aligned` → `apksigner` → `apksigner verify` / `aapt2 dump badging`。
 
-产物：
+**Windows PowerShell 坑**：`build.ps1` 含中文字符串，必须保存为 **UTF-8 with BOM**；若用会丢 BOM 的编辑器改动，Windows PowerShell 5.1 会按 ANSI 解析导致 `Unexpected token`。当前脚本已保留 BOM（首字节 `EF BB BF`）。
 
-```text
-apps/mobile-android-apk/dist/HongJiInn-Mobile-v0.10.2.apk
-```
-
-APK 使用本机 debug keystore（`.tools/android-build/debug.keystore`，口令 `android`）签名，可直接侧载。
-**更新必须继续使用同一个 keystore，并把 `AndroidManifest.xml` 的 versionCode 加 1**，否则无法覆盖安装；覆盖安装会保留 WebView 的应用数据（即阅读进度）。
-
-## 安装（手机）
-
-1. 把 APK 传到手机（USB / 网盘 / 局域网均可）；
-2. 文件管理器点开，允许「安装未知应用」；
-3. 安装后桌面出现「红极客栈」图标，打开即用，**不需要电脑开服务器，飞机模式也能读**；
-4. 更新：安装新版 APK（同一签名），进度保留；想彻底重来可在系统设置里清除应用数据。
-
-### Android 11+ 安装失败 -124（v0.10.2 已修复）
-
-v0.10.1 及更早在 Android 11+ 上会出现「安装失败(-124) / 该安装包与您的系统不兼容」。
-根因不是 Android 16、CPU 架构或签名，而是构建脚本用 PowerShell/.NET 重打包 APK 时，
-把 aapt2 原本未压缩的 `resources.arsc` 压成了 Deflate；Android 11+ 要求它必须
-**Stored（method 0）且 4 字节对齐**，否则包解析阶段直接拒绝
-（`INSTALL_PARSE_FAILED_RESOURCES_ARSC_COMPRESSED`，小米安装器显示 -124）。
-
-v0.10.2 的修复：
-
-- 不再整包重打包；`tools/check-apk.mjs` 在 APK 上**原地**把条目名的 `\` 改成 `/`
-  （长度相同，不动压缩数据/偏移），`resources.arsc` 保持 aapt2 输出的 Stored；
-- 构建链在 link 后、zipalign 后、签名后各校验一次 `resources.arsc` 的 method 与对齐；
-- 直接安装 v0.10.2 即可。
-
-### 小米 HyperOS 3 / Android 16 侧载提示
-
-v0.10.2 修复 -124 之后，如果 HyperOS 3 仍拦截（提示「未经安全审核」「应用未安装」等），
-再按下面排查。这仍然不是 APK 与 Android 16 不兼容：Android 16 的最低安装 targetSdk 是 24，
-本包是 34；v1/v2/v3 签名与 zipalign 均通过。
-
-1. 先核对文件：大小必须是 **7,759,552 字节**，SHA256 必须是
-   `C94238589AED1C589CBBA2B6BCC281768A8EA78AEB706D318B0F270EA643D646`；
-   Windows 可运行 `certutil -hashfile HongJiInn-Mobile-v0.10.2.apk SHA256`。
-   不一致就是传输不完整，换 USB / 网盘重传（不要在微信里直接点开 APK）。
-2. 手机管家 → 右上角设置 → 病毒扫描 → 关闭「安装监控」。
-3. 或：设置 → 应用设置 → 右上角「其他设置」→ 系统应用设置 → 安全服务 → 病毒扫描 →
-   关闭「安装监控」。
-4. 设置 → 隐私与安全 → 安全 → 安全守护 → 关闭或降低「增强防护」；
-   设置 → 应用设置 → 纯净模式 → 关闭（若系统里有这一项）。
-5. 安装弹窗里点右上角「设置」→ 允许「安装未知应用」/「授权单次安装」；
-   用系统「文件管理」打开 APK。
-6. 仍提示「应用未安装」：检查设置 → 应用管理里是否残留「红极客栈」（有则卸载）、
-   保留至少 100 MB 空间、重启后再装；有电脑可尝试
-   `adb install -r HongJiInn-Mobile-v0.10.2.apk`。
-
-如果安装器有明确报错，请把原文或截图留下；必要时可另出 release 签名版本。
-
-## 壳模式与 Web 版的差异
-
-- 不注册 Service Worker（WebView 里不需要，内容已在 APK 内）；「我的」页显示「APK 内置离线」。
-- 隐藏「添加到主屏」与「下载离线内容」入口，离线内容一栏显示「已内置」。
-- `shell/shell.css` 覆盖安全区（54/34 → 0），状态栏 / 导航栏由 Activity 占位；固定栏改用实色，关闭毛玻璃。
-- 返回键先走 WebView 历史，再退出应用；外链（题解原题等）交给系统浏览器。
-- 应用只有 `INTERNET` 权限，供 WebView 加载虚拟 https 域名；实际不发起网络请求。文件访问、内容访问均关闭。
-
-## 兼容性（v0.10.2）
-
-旧版 Android / System WebView 的兼容性硬化分三层：
-
-1. **JS（Chrome 44–48）**：`app.js` 顶部补 `Array#find / findIndex / includes`、`String#includes`、
-   `Element#closest`；启动时的 `new URLSearchParams(location.search)` 换成手写 `queryParam()`，
-   否则 Android 6 初始 WebView（Chrome 44）会在启动阶段抛错停住。SVG `<use>` 同时写
-   `href` 与 `xlink:href`，兼容 Chrome < 50。
-2. **CSS（Chrome 49–86）**：`inset` 简写全部展开为 `top/right/bottom/left`（<87）；
-   `@supports not (display: grid)` 给底栏 / 统计 / 相邻导航 / 弹层 / 图标居中加 flex 降级（<57）；
-   `@supports not (gap: 1px)` 给主要 flex 行加 margin 间距（真正不支持 gap 的 49–65）；
-   `100vh` 之后保留 `100dvh` 覆盖。Chrome 66–83 的 `@supports (gap)` 会因 Grid 支持而为真，
-   这类内核只会少一点行内间距，不影响布局与点击。
-3. **原生**：WebView 创建失败（被停用 / 厂商 ROM 缺 WebView）时显示深色原生说明，不闪退；
-   UA 里 `Chrome/<49` 时提示更新 Android System WebView，并提供「仍然打开」；
-   API 26+ 处理 `onRenderProcessGone`（渲染进程被回收时给重载入口）；API 30+ 显式
-   `setDecorFitsSystemWindows(true)`，避免新系统 edge-to-edge 压住顶栏。
-4. **构建 / 安装（Android 11+）**：`aapt2 link` 输出的 `resources.arsc` 是 Stored；
-   构建脚本不再整包重打包，只**原地**把条目名的 `\` 改为 `/`（长度不变），由
-   `tools/check-apk.mjs` 在 link / zipalign / 签名后校验它仍是 method 0 且 4 字节对齐，
-   避免 Android 11+ 因 `resources.arsc` 被压缩而报 -124。
-
-**边界**：Chrome < 49 不支持 CSS 变量，无法靠样式降级修好，只能提示更新 WebView 或提高
-minSdk；本次仍保持 minSdk 23。没有真机 / 模拟器，以上均为静态与模拟验证。
-
-## 验证边界
-
-- 本机**没有 Android 设备 / 模拟器**，只能做静态校验：`apksigner verify`、`aapt2 dump badging`、
-  `tools/check-apk.mjs --require-aligned`（`resources.arsc` Stored / 对齐）、检查 `assets/www`
-  文件数与内容、`d8` 产物。
-- v0.10.2 已对旧包做对照：v0.10.0 / v0.10.1 的 `resources.arsc` 是 method 8（Deflate），
-  v0.10.2 是 method 0 且 4 字节对齐；这正对应 Android 11+ 的 -124 安装失败。
-- 首次安装后请重点看：桌面图标与名称、四 Tab 是否正常、关卡/知识库正文与图片、标记已读、返回键、横竖屏、长按选择、外部链接。
-- 已在桌面 Chromium 里用「删除 `find` / `findIndex` / `includes` / `URLSearchParams`」的模拟页跑通首屏，
-  但这不是 Android 6 WebView 真机；极老内核仍可能有视觉差异。
-- 如果仍遇到不兼容：请提供手机型号、Android 版本、设置 → 应用 → Android System WebView 的版本、
-  具体现象（白屏 / 闪退 / 排版错乱 / 安装失败）与截图。
-- 无代码运行 / 判题；APK 与 Web 版共享同一份只读内容。
-
-## 已构建产物（本机）
-
-```text
-apps/mobile-android-apk/dist/HongJiInn-Mobile-v0.10.2.apk
-大小：7,759,552 字节（7.40 MB）
-SHA256：C94238589AED1C589CBBA2B6BCC281768A8EA78AEB706D318B0F270EA643D646
-签名：debug keystore，v1 + v2 + v3 通过
-证书 SHA-256：6b887bc0e3b3999d0d162df7f515d235d7073456fcd0480105d1c2b9da92843f
-zip：583 个条目 / 572 个 assets / 0 个反斜杠路径
-resources.arsc：Stored（method 0），数据偏移 22268（4 字节对齐）
-dex：含 MainActivity / ShellClient / ShellClient26
-```
-
-工具链：Microsoft OpenJDK 17.0.21.1；Android platform 34（`android.jar` 25.2 MB）+ build-tools 34.0.0；
-SDK 包直接按 `repository2-1.xml` 的 Windows 归档下载并用 SHA-1 校验（本机 sdkmanager 的 Java HTTPS 不可用）。
-
-**Windows 构建要点**：aapt2 会把 `-A` 资源写成 `assets\www\...`，而 Android AssetManager
-只认 `assets/www/...`。构建脚本**不再整包重打包**（.NET 的
-`CompressionLevel.NoCompression` 仍会把 `resources.arsc` 压成 Deflate，导致 Android 11+
-安装报 -124），而是用 `tools/check-apk.mjs --fix-names` 在 ZIP 里**原地**把文件名中的
-`\` 改成 `/`（长度相同，压缩数据与偏移不变），随后 zipalign / 签名，并在三个阶段校验
-`resources.arsc` 为 Stored 且 4 字节对齐。
+产物名由 `build.ps1` 的 `$outApk` 控制：当前 `dist\HongJiInn-Mobile-v0.13.0.apk`。APK 使用 `.tools/android-build/debug.keystore`（口令 `android`）签名；**后续更新继续用同一个 keystore，并递增 `AndroidManifest.xml` 的 versionCode**，否则无法覆盖安装。历史 `dist/` 里仍保留 v0.10.0 / v0.10.1 / v0.10.2 旧产物。
 
 ## 内容更新
 
-1. 改 `apps/mobile-web` 的数据或界面；
-2. 重新运行 `build.cmd`（会自动同步 assets）；
-3. `AndroidManifest.xml` 里 `versionCode` +1、`versionName` 提升；
-4. 用同一 keystore 重新签名并覆盖安装。
+1. 改 `apps/mobile-web` 的界面或运行 `python tools\mobile-build\export.py` 重新导出内容；
+2. 提升 `AndroidManifest.xml` 的 `versionCode` / `versionName` 与 `build.ps1` 的 `$outApk` 文件名；
+3. 重新运行 `build.cmd`（自动同步 assets、构建并校验）；
+4. 用同一 keystore 重新签名；发布前对 APK 做 `apksigner verify`、badging 和资源逐字节对照；
+5. 真机可用时覆盖安装，核对进度迁移与四 Tab / 自测 / 离线表现。
+
+## 验证边界与已知限制
+
+- 本机**没有 Android 设备 / 模拟器**（`adb` 无法连接设备），只做静态与签名验证、包内资源逐字节核对，未做真机首次安装/启动。首次真机安装后请重点看：启动图标与名称、四 Tab、关卡与知识库正文/图片、自测闸门/重做、已读标记、返回键、横竖屏、长按选择、外部链接、旧版进度升级保留。
+- 旧版 WebView 兼容代码沿用 v0.10.2 的实现与静态/模拟验证，不是 Android 6 真机结论；极老内核仍可能有视觉差异（Chrome < 49 不支持 CSS 变量）。
+- 无代码运行 / 判题；APK 与 Web 版共享同一份只读内容；手机端进度不上传、不跨设备同步。
+- 若真机不兼容，请提供手机型号、Android 版本、Android System WebView 版本、具体现象与截图。
 
 Web / PWA 版本仍由 `apps/mobile-web/start.cmd` 提供；APK 只是把同一套资源装进壳里，二者可并行存在。

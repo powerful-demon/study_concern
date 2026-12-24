@@ -123,7 +123,7 @@ server.listen(port, '0.0.0.0', () => {
   const lines = [];
   lines.push('');
   lines.push('  红极客栈 · 手机版');
-  lines.push('  离线阅读：学习路径 12 章 236 关 · 知识库 13 本 244 章');
+  lines.push('  离线阅读：学习路径 16 章 316 关 · 知识库 17 本 324 章 · 60 道题集');
   lines.push('');
   lines.push('  本机：  http://localhost:' + port + '/');
   const lan = lanAddresses();

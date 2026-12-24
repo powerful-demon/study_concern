@@ -1,43 +1,42 @@
-/* 红极客栈 · 手机版设计变量
-   沿用桌面端「深夜终端」：近黑三档表面 + 朱砂红唯一强调 + 等宽数字 + 1px 细分隔线。
-   手机端只放大触控与正文，不换气质。所有颜色、字号、间距、圆角从这里取。 */
+/* 红极客栈 · 手机版设计变量（v1.5.0）
+   极简浅色：白/暖白分层，墨色文字，晴空蓝作为唯一强调色；细线、轻阴影、克制圆角。 */
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
-  /* 表面：三档由深到浅，靠底色差分层，不靠阴影 */
-  --bg: #0a0c0f;
-  --bg-bar: rgba(10, 12, 15, 0.88);
-  --surface: #11151a;
-  --surface-2: #151a20;
-  --surface-3: #1a2027;
-  --surface-hover: #1b2129;
+  /* 表面：白与暖白 */
+  --bg: #fafaf9;
+  --bg-bar: rgba(255, 255, 255, 0.92);
+  --surface: #ffffff;
+  --surface-2: #f4f6f9;
+  --surface-3: #e9edf3;
+  --surface-hover: #f1f5fb;
 
-  /* 线：极细、低对比 */
-  --line: rgba(236, 232, 224, 0.075);
-  --line-strong: rgba(236, 232, 224, 0.16);
+  /* 线条：浅灰细线 */
+  --line: #e8ebf0;
+  --line-strong: #d6dce5;
 
-  /* 文字：略暖的米白 */
-  --text: #e8e5df;
-  --text-strong: #f5f2ec;
-  --muted: #8d9199;
-  --faint: #7c818a;
+  /* 文字：墨黑 / 石板灰 */
+  --text: #243044;
+  --text-strong: #0f172a;
+  --muted: #64748b;
+  --faint: #94a3b8;
 
-  /* 强调：朱砂红只给主操作、进度、选中 */
-  --accent: #c8402f;
-  --accent-hover: #d74b38;
-  --accent-text: #f0836c;
-  --accent-soft: rgba(200, 64, 47, 0.13);
-  --accent-line: rgba(200, 64, 47, 0.42);
+  /* 强调：干净、明亮的蓝 */
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-text: #1d4ed8;
+  --accent-soft: #eff6ff;
+  --accent-line: #bfdbfe;
 
   /* 语义色 */
-  --ok: #5fa878;
-  --ok-soft: rgba(95, 168, 120, 0.12);
-  --warn: #c79a52;
-  --warn-soft: rgba(199, 154, 82, 0.12);
-  --danger: #e05a45;
-  --danger-soft: rgba(224, 90, 69, 0.12);
-  --focus: #f08a74;
+  --ok: #16a34a;
+  --ok-soft: #f0fdf4;
+  --warn: #d97706;
+  --warn-soft: #fff7ed;
+  --danger: #dc2626;
+  --danger-soft: #fef2f2;
+  --focus: #2563eb;
 
   /* 字体：系统中文 + 系统等宽（不引外网字体） */
   --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI",
@@ -46,18 +45,18 @@
   --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas,
     "Liberation Mono", monospace;
 
-  /* 字号阶梯：11 / 12 / 15 / 16 / 20 / 24（移动端只用这 6 档） */
+  /* 字号阶梯 */
   --fs-11: 11px;
   --fs-12: 12px;
   --fs-15: 15px;
   --fs-16: 16px;
   --fs-20: 20px;
   --fs-24: 24px;
-  --lh-tight: 1.24;
-  --lh-ui: 1.5;
-  --lh-body: 1.78;
+  --lh-tight: 1.28;
+  --lh-ui: 1.55;
+  --lh-body: 1.8;
 
-  /* 间距：4 的倍数 */
+  /* 间距 */
   --sp-1: 4px;
   --sp-2: 8px;
   --sp-3: 12px;
@@ -65,26 +64,26 @@
   --sp-5: 20px;
   --sp-6: 24px;
   --sp-8: 32px;
-  --sp-10: 40px;
-  --sp-12: 48px;
 
-  /* 圆角：小而克制 */
-  --radius-xs: 2px;
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
+  /* 圆角与阴影：轻巧不堆叠 */
+  --radius-xs: 6px;
+  --radius-sm: 9px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
   --radius-pill: 999px;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
 
-  /* 手机外壳尺寸：预览里 env() 为 0，按 iPhone 状态栏 / 横条留白；
-     真机安装后取安全区与 54 / 34 的较大值，不会被灵动岛或横条压住。 */
-  --page-x: 16px;
-  --topbar-h: 60px;
-  --tabbar-h: 60px;
-  --tap: 44px;
-  --safe-top: max(env(safe-area-inset-top, 0px), 54px);
-  --safe-bottom: max(env(safe-area-inset-bottom, 0px), 34px);
+  /* 手机外壳尺寸（env() 在普通浏览器里为 0，在安装后的真机取安全区） */
+  --page-x: 18px;
+  --topbar-h: 64px;
+  --tabbar-h: 64px;
+  --tap: 46px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
 
-  /* 动效：克制 */
+  /* 动效 */
   --dur-fast: 120ms;
   --dur: 200ms;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
