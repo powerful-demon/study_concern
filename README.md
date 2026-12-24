@@ -9,7 +9,7 @@
 
 ## 下载安装
 
-**当前版本：v0.12.1** → [GitHub Releases](https://github.com/powerful-demon/study_concern/releases/latest)（历史版本页面；v0.12.1 本地构建产物见下表）
+**最新正式版：v0.12.1** → [GitHub Releases](https://github.com/powerful-demon/study_concern/releases/latest)
 
 | 文件 | 说明 | 大小 | SHA256 |
 | --- | --- | --- | --- |
