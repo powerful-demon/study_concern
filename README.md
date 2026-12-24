@@ -9,24 +9,28 @@
 
 ## 下载安装
 
-**最新正式版：v0.13.0（手机版）** → [GitHub Release v0.13.0](https://github.com/powerful-demon/study_concern/releases/latest)
+**最新正式版：v0.13.1（桌面端 Docker 判题修复）＋ 手机版 v0.13.0** → [GitHub Release v0.13.1](https://github.com/powerful-demon/study_concern/releases/latest)
 
 | 文件 | 说明 | 大小 | SHA256 |
 | --- | --- | --- | --- |
+| `HongJiInn-Setup-v0.13.1.exe` | **Windows 10/11 x64 安装包**：修复 Docker `gcc:13` 真实容器 C 判题，安装态实测 WebView2 实验室有效渲染；双击安装到 `%LOCALAPPDATA%\HongJiInn\app` | 191.2 MB | `93B6BEE28BA2BCBED0CD663CA577DF9A06CFFDEC52F77A63C86438C5528E4947` |
+| `HongJiInn-Portable-v0.13.1.zip` | **Windows 免安装绿色版**：解压后双击「启动红极客栈.cmd」 | 194.1 MB | `19CFD52A480EEA955728AA85C37C777FF0DE8016C76317D540FF5A5AA09B7474` |
 | `HongJiInn-Mobile-v0.13.0.apk` | Android 手机离线版（Android 5.0+ / API 23+，无需服务器；桌面端与网页端同源内容的重新打包） | 8.59 MB | `11C0BA1885DAD499E766674F2B7C2FC135DEFFA2B2D09ECE5632F9B750C5B591` |
-| `INSTALL-v0.13.0.txt` | 手机 APK 安装、覆盖升级、校验与排查说明 | — | 见 Release 附件 |
-| `SHA256SUMS.txt` | v0.13.0 附件的校验和 | — | 见 Release 附件 |
+| `INSTALL-v0.13.1.txt` | 桌面版修复、安装/覆盖升级、手机版与校验排查说明 | — | 见 Release 附件 |
+| `SHA256SUMS.txt` | v0.13.1 Release 附件的校验和 | — | 见 Release 附件 |
 
-> 手机版包含 **16 章 / 316 关**、**17 本 / 324 章**、**60 题 / 160 语言变体**（只读）、**768 道阅读自测**、77 幅课程图与 721 个离线文件（约 14 MB）；采用与桌面 v0.12 对齐的极简白 UI，新增阅读自测闸门、只读题集与离线内容包。详细更新见 [v0.13.0 手机版升级说明](docs/v0.13.0-手机版升级说明.md)。
+> **v0.13.1 桌面端**修复 Windows 生成的 Docker 判题脚本带 CRLF、被 Linux `/bin/sh` 把 `\r` 当成 token 导致 `if` 块 `fi` 无法识别（`Syntax error: end of file unexpected`）的缺陷：脚本改为显式 LF；仍支持明确降级本机 gcc。本版只改判题与版本/打包，不新增手机端改动；安装态实机冒烟同时验证了现有 WebView2 实验室的真实渲染。验证与边界见 [v0.13.1 发布说明](docs/v0.13.1-桌面判题修复与发布说明.md)。
+>
+> **v0.13.0 手机版**包含 **16 章 / 316 关**、**17 本 / 324 章**、**60 题 / 160 语言变体**（只读）、**768 道阅读自测**、77 幅课程图与 721 个离线文件（约 14 MB）；采用极简白 UI，新增阅读自测闸门、只读题集与离线内容包。详细更新见 [v0.13.0 手机版升级说明](docs/v0.13.0-手机版升级说明.md)。
 
 ### Windows 桌面版
 
-**桌面最新正式版：v0.12.1** → [GitHub Release v0.12.1](https://github.com/powerful-demon/study_concern/releases/tag/v0.12.1)
+**桌面最新正式版：v0.13.1** → [GitHub Release v0.13.1](https://github.com/powerful-demon/study_concern/releases/tag/v0.13.1)
 
 | 文件 | 说明 | 大小 | SHA256 |
 | --- | --- | --- | --- |
-| `HongJiInn-Setup-v0.12.1.exe` | Windows 10/11 x64 安装包，双击安装到 `%LOCALAPPDATA%\HongJiInn\app` | 191.2 MB | `6F0384231F07C707ED88E01BC2422E37FE5E9A985DEBA9375731F791452FDE7B` |
-| `HongJiInn-Portable-v0.12.1.zip` | 免安装绿色版，解压后双击「启动红极客栈.cmd」 | 194.1 MB | `04C1B81DFD7B26C0616E2706851FB68051FC3569302E2571E10BAFE2D24D4280` |
+| `HongJiInn-Setup-v0.13.1.exe` | Windows 10/11 x64 安装包，双击安装到 `%LOCALAPPDATA%\HongJiInn\app` | 191.2 MB | `93B6BEE28BA2BCBED0CD663CA577DF9A06CFFDEC52F77A63C86438C5528E4947` |
+| `HongJiInn-Portable-v0.13.1.zip` | 免安装绿色版，解压后双击「启动红极客栈.cmd」 | 194.1 MB | `19CFD52A480EEA955728AA85C37C777FF0DE8016C76317D540FF5A5AA09B7474` |
 | `SHA256SUMS.txt` | 桌面两个安装包的校验和 | — | — |
 | `安装说明.txt` | 安装、覆盖升级与卸载说明 | — | — |
 
@@ -93,7 +97,7 @@ run.cmd          :: 启动桌面端
 
 ```cmd
 apps\desktop-win\installer\build-setup.cmd
-:: → HongJiInn-Setup-v0.12.1.exe
+:: → HongJiInn-Setup-v0.13.1.exe
 ```
 
 覆盖安装时检测到已有学习数据会保留 `hongji.db`；详细安装/卸载说明见 [安装说明](apps/desktop-win/installer/README.md) 与 `assets/安装说明.txt`。
@@ -128,6 +132,7 @@ node services\admin\selftest.mjs    :: 自检 41/41
 
 | 文档 | 说明 |
 | --- | --- |
+| [v0.13.1 桌面判题修复与发布说明](docs/v0.13.1-桌面判题修复与发布说明.md) | **当前桌面版口径**：Docker 判题脚本根因与修法、WebView2 实机验证、真实容器/安装态冒烟、产物校验与未验证边界 |
 | [v0.13.0 手机版升级说明](docs/v0.13.0-手机版升级说明.md) | **当前手机版口径**：内容回补、极简白重设计、自测闸门、只读题集、v2 迁移、APK 与验证证据 |
 | [v0.12 知识库同步与极简白](docs/v0.12-知识库同步与极简白.md) | **当前口径（v0.12）**：17 本 324 章知识库、4 条新学习路径、导读/自测/关键词/逐行说明、极简白主题、产物与验收 |
 | [知识库](docs/知识库.md) | 知识库数据格式、分组、扩写与打包方法 |
@@ -167,9 +172,9 @@ node services\admin\selftest.mjs    :: 自检 41/41
 ## 已知限制
 
 - 桌面端只提供 **Windows x64** 构建；没有 macOS/Linux 原生客户端。
-- 手机端 v0.13.0 数据已同步到桌面 **v0.12.1 基线**（16 章 316 关 / 17 本 324 章 / 60 题 160 变体 / 768 自测 / 77 图），Web 106 断言 E2E 与 APK 静态/签名/逐字节资源核对通过；**尚未在 Android 真机或模拟器安装实测**（本机无设备），iOS Safari 真机未实测。手机端只读、不运行代码、不判题、不展示参考答案；进度仅存本机、不跨设备同步。
-- 干净 Windows 上的 SmartScreen、卸载、完整首启验收仍需按 [14 天验收清单](docs/验收清单-14天.md) 复跑；Docker 守护进程真正运行时的 `gcc:13` 路径未在受限环境验证，Docker 不可用时自动降级本机 gcc。
-- v0.12.1 已修复今日页、学习页与 Markdown 导出的完成数口径：只统计现行 `approved` / `published` 关，保留但不计入已归档 `retired` 旧关的完成记录；修复证据见 [未完成事项分析](docs/未完成事项分析-v0.12.md)。
+- 手机端 v0.13.0 数据已同步到桌面 **v0.12.1 内容基线**（16 章 316 关 / 17 本 324 章 / 60 题 160 变体 / 768 自测 / 77 图），Web 106 断言 E2E 与 APK 静态/签名/逐字节资源核对通过；**尚未在 Android 真机或模拟器安装实测**（本机无设备），iOS Safari 真机未实测。手机端只读、不运行代码、不判题、不展示参考答案；进度仅存本机、不跨设备同步。
+- v0.13.1 已在本机 Docker `gcc:13` 上验证真实容器判题（C 30 正解/30 错解、语法错误、超时、截断），并验证真实 WebView2 实验室渲染；v0.13.1 不含手机端改动，手机版仍为 v0.13.0。干净 Windows 上的 SmartScreen、卸载、完整首启交互仍需按 [14 天验收清单](docs/验收清单-14天.md) 复跑；Python / JavaScript 判题仍在本机执行。
+- v0.12.1 起已修复今日页、学习页与 Markdown 导出的完成数口径：只统计现行 `approved` / `published` 关，保留但不计入已归档 `retired` 旧关的完成记录；修复证据见 [未完成事项分析](docs/未完成事项分析-v0.12.md)。
 - 《红极客栈实战》知识库为 8 章，未随 v0.12 扩充。
 
 ## 反馈与问题

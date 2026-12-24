@@ -1,12 +1,12 @@
 # apps/desktop-win · 红极客栈 Windows 桌面端
 
-当前版本 v0.12.1（基于 W20 v0.12.0）：今日 / 学习 / 章节导读 / 阅读器 / 知识库 / 实验室 / 题集 / 判题结果 / 我的页面可用；
+当前版本 v0.13.1（Docker 判题脚本修复，并在安装态实测 WebView2 实验室；内容基线同 W20 v0.12.1）：今日 / 学习 / 章节导读 / 阅读器 / 知识库 / 实验室 / 题集 / 判题结果 / 我的页面可用；
 判题服务（W5）与内容工作台入口（W6）已接入；approved 关卡进入学习路径；
 **学习路径 16 章 316 关**：C / Python / JavaScript 60 关可运行长课 + fstudy 13 个方向 256 关阅读课（新增 C++ / Python 爬虫 / 算法 / C 语言算法 4 章 80 关）；旧 60 短关 `retired` 保留、进度不动；
 **v0.11 试用反馈迭代**：每章有手写导读（目标 / 关键词 / 代码骨架 / 读法 / 误区），每关有本关关键词与代码逐行说明；256 个阅读关各配 3 道自测（共 768 题，答对 2/3 才能标记已读）；实验室可切 C / Python / JavaScript；
 **知识库**：17 本手册 / 324 章（fstudy 16 本 + 《红极客栈实战》8 章；新增 Python 爬虫 / C++ / 算法 / C 语言算法 4 本 80 章），左侧书目/章节与右侧 H2 小节均可折叠，内容随包离线；
 题集 **60 题（算法 35 + 解法 25）**，50 道通用题补齐 **C / Python / JavaScript 三种变体（共 160 个变体）**，按 16 个专题分组；题目详情 4 级提示按当前语言切换，今日页错题可点进题目详情；
-**安装包**（`installer/dist/HongJiInn-Setup-v0.12.1.exe`，191.2 MB；另附 `HongJiInn-Portable-v0.12.1.zip` 免安装绿色版，194.1 MB）内置 **Python 3.12 + requests/SQLAlchemy/Flask/pytest/bs4/rich 等**与 **Node.js 26 + express/lodash/zod/react/vue/typescript**，可静默安装、写入首启内容库、卸载保留数据；首启库含 316 关 / 60 题 / 768 自测 / 160 变体；
+**安装包**（`installer/dist/HongJiInn-Setup-v0.13.1.exe`，191.2 MB；另附 `HongJiInn-Portable-v0.13.1.zip` 免安装绿色版，194.1 MB）内置 **Python 3.12 + requests/SQLAlchemy/Flask/pytest/bs4/rich 等**与 **Node.js 26 + express/lodash/zod/react/vue/typescript**，可静默安装、写入首启内容库、卸载保留数据；首启库含 316 关 / 60 题 / 768 自测 / 160 变体；
 **v0.12 极简白主题**：对齐 fstudy `tokens.css`（`#FAFAF9` 底 / `#FFFFFF` 卡片 / `#E4E4E7` 细线 / `#18181B` 正文 / `#2563EB` 蓝 accent），`App.xaml` 切 `RequestedTheme=Light`，标题栏/导航/代码块/实验室 Monaco（`hongji-light`）全部浅色化；
 「我的」页接通 Markdown 导出、本地统计开关、清空学习进度（内容保留）与模型配置状态。
 Docker / WebView2 不可用时仍显式降级，界面写明原因；Docker gcc:13 不可用时实验室菜单直接列原因并切到本机 gcc（v0.11.3 修复：体检判定 Docker 不可用时实验室 C 运行直接走本机 gcc，不再把 `docker run` 的 `failed to connect to the docker API` 当运行结果返回；`smoke.cmd` 新增 `smoke lab-c-run` 探针）。
@@ -124,7 +124,7 @@ build.cmd
 - 判题后写 `submission` + `progress_problem`，首次通过 `daily_usage.problems_done+1`；今日页「最近错题」从 W5 起会有数据。
 - 自检 `Judge/JudgeSelfTest.cs`（冒烟自动跑）：5 道题的正解全过、5 份错解全拦下、编译错误识别、5 s 超时、64 KB 截断，最后汇总「误判 0」。
 - 实测（本沙箱）：单次判题 5 个用例约 0.5–0.7 s；自检 12 s（含 5 s 超时用例）；Docker 命名管道 `permission denied`，环境体检显示「Docker 权限不足 · 本机 gcc」。
-- **Docker 路径未在本沙箱验证**：正常桌面需 Docker Desktop 运行、已 `docker pull gcc:13`、账户在 `docker-users` 组（改组后重新登录）。判题结果页「运行环境」应显示 `Docker`；若仍是本机 gcc，看「我的」页哪一项未通过。
+- **Docker 路径**：v0.12.1 及更早版本未验证真实容器；**v0.13.1 已在本机 Docker Desktop / `gcc:13` 上完成真实判题回归**，见文末 v0.13.1 节。其他机器仍需 Docker 正常运行、已 `docker pull gcc:13`、账户在 `docker-users` 组（改组后重新登录）；Docker 不满足时会明确说明原因并降级本机 gcc。
 
 **冒烟新增**：`smoke problems-page`、`smoke judge-env`、`smoke judge-selftest`、`smoke problem-page`、`smoke lab-judge`、`smoke judge-result passed/failed`；`smoke.cmd` 除 `SMOKE PASS` 外还会 `findstr` 断言这些判题日志存在。
 
@@ -311,6 +311,14 @@ build.cmd
 - **运行时环境**：`ProcessRunner.CreateLocalRuntimeEnvironment()` 为每次运行建立隔离的 `workDir\tmp` 并强制重定向 `TEMP / TMP / TMPDIR`，保留运行时自有环境；本机 gcc（`JudgeService` / `CourseLevelSelfTest` / `LabPage`）与内置 Node.js / Python（`NodeRunner` / `PythonRunner`）统一使用，不再继承父进程不可用的临时目录。
 - **回归**：新增 `tests/desktop-win.database-tests`（合成迁移 19 条断言；连同真实旧库共 31 条）与 `tests/desktop-win.judge-tests`（9 条断言，含 gcc 负控与编译运行）。Release 编译 0 Warning / 0 Error，全量 GUI 冒烟 `SMOKE PASS`（222.5 s）。
 - **产物**：`HongJiInn-Setup-v0.12.1.exe` 200,505,344 字节（191.2 MB），SHA256 `6F0384231F07C707ED88E01BC2422E37FE5E9A985DEBA9375731F791452FDE7B`；`HongJiInn-Portable-v0.12.1.zip` 203,504,732 字节（194.1 MB），SHA256 `04C1B81DFD7B26C0616E2706851FB68051FC3569302E2571E10BAFE2D24D4280`。Setup 已静默安装验证，安装后的 EXE / DLL 与通过冒烟的 publish 哈希一致；直接启动安装出的 EXE，在独立临时数据库上重跑全量 GUI 冒烟于 10:29:09 输出 `SMOKE PASS`（413.0 s，C/Python/JS 判题自测 30/15/15、长课 60/60、知识库 17/324）。详见 `docs/未完成事项分析-v0.12.md` 2.1、2.2。
+
+## v0.13.1：Docker 判题真实路径修复与实验室实机验证
+
+- **Docker 判题根因**：`JudgeService` 在 Windows 上用 `StringBuilder.AppendLine` 生成编译/运行脚本，再作为 `docker run … gcc:13 sh -c <script>` 的参数传入 Linux 容器；CRLF 的 `\r` 被 `/bin/sh` 当成分词内容，`if` 块的 `fi` 无法识别（日志 `Syntax error: end of file unexpected (expecting "fi")`），此前自检只覆盖本机 gcc 所以未暴露。新增 `DockerJudgeScript.Build` 用显式 LF 生成完整脚本（5 行前导 + 每个用例 6 行），并新增 LF-only、单结尾换行、`if/fi` 完整性和行数回归；真实 `gcc:13` 判题现实际走 `mode=docker`。Python / JavaScript 仍走内置本机运行时，不在 Docker 容器里。
+- **WebView2 实机验证**：本版没有修改桌面 UI / WebView2 源码；在当前正常桌面会话（非 DSH 受限进程）直接运行 v0.13.1，安装态 GUI 冒烟日志确认 WebView2 初始化、Monaco 加载，真实窗口截图中实验室 C 编辑器、题面、期望输出与 `Docker gcc:13` 下拉可见。此前 v0.12.1 的“沙箱 0x8000FFFF”只属于受限执行环境，不是需要改产品的回归。
+- **回归**：`tests/desktop-win.judge-tests` 13 条断言全部通过（原有 9 条本机 gcc 临时目录负控与编译运行，新增 4 条 Docker 脚本文本/换行/`if…fi`/边界样例断言）；该测试程序不连接 Docker。真实 Docker `gcc:13` 判题与超时/截断/编译错误/错解判别由安装出的 EXE 在独立数据库上跑全量 GUI 冒烟验证，结果见 `docs/v0.13.1-桌面判题修复与发布说明.md`。
+- **产物**：`HongJiInn-Setup-v0.13.1.exe` 200,505,856 字节（191.2 MB），SHA256 `93B6BEE28BA2BCBED0CD663CA577DF9A06CFFDEC52F77A63C86438C5528E4947`；`HongJiInn-Portable-v0.13.1.zip` 203,505,078 字节（194.1 MB），SHA256 `19CFD52A480EEA955728AA85C37C777FF0DE8016C76317D540FF5A5AA09B7474`。安装后的 EXE / DLL 与通过冒烟的 publish 逐字节哈希一致。
+- **版本范围**：本次只改桌面端，内容与 v0.12.1 相同；手机客户端仍是 v0.13.0，未混入本次发布。
 
 ## 踩过的坑
 

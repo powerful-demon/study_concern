@@ -87,22 +87,8 @@ public static class JudgeService
         var dockerExe = JudgeEnvironment.FindDocker();
         if (dockerExe is null) return (null, "找不到 docker 命令");
 
-        var script = new StringBuilder();
-        script.AppendLine("mkdir -p /work/tmp");
-        script.AppendLine("export TMPDIR=/work/tmp");
-        script.AppendLine("timeout -k 1s 10s gcc -std=c11 -O2 -Wall -fdiagnostics-color=never /work/main.c -o /work/main 2>/work/compile.err");
-        script.AppendLine("echo $? > /work/compile.code");
-        script.AppendLine("if [ \"$(cat /work/compile.code)\" != \"0\" ]; then exit 0; fi");
-        foreach (var test in tests)
-        {
-            var n = test.Order;
-            script.AppendLine($"start=$(date +%s%N)");
-            script.AppendLine($"timeout -k 1s 5s /work/main < /work/tests/{n}.in > /work/tests/{n}.out 2> /work/tests/{n}.err");
-            script.AppendLine($"rc=$?");
-            script.AppendLine($"end=$(date +%s%N)");
-            script.AppendLine($"echo $rc > /work/tests/{n}.code");
-            script.AppendLine($"echo $(( (end-start)/1000000 )) > /work/tests/{n}.ms");
-        }
+        // Linux 容器的 /bin/sh 不认 CRLF；脚本必须用 LF（见 DockerJudgeScript）。
+        var script = DockerJudgeScript.Build(tests.Select(t => t.Order));
 
         var args = new List<string>
         {
@@ -111,7 +97,7 @@ public static class JudgeService
             "--memory", "256m", "--cpus", "1", "--pids-limit", "64",
             "-v", $"{workDir}:/work",
             JudgeEnvironment.DockerImage,
-            "sh", "-c", script.ToString(),
+            "sh", "-c", script,
         };
 
         // 容器内 5 s/用例 + 编译 10 s，再多给 10 s 余量；容器层超时只可能是 Docker 本身出问题

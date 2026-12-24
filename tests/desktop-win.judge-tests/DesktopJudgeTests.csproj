@@ -11,5 +11,6 @@
   <!-- 直接链接生产进程启动器；不依赖 WinUI，也不复制实现。 -->
   <ItemGroup>
     <Compile Include="..\..\apps\desktop-win\Judge\ProcessRunner.cs" Link="ProcessRunner.cs" />
+    <Compile Include="..\..\apps\desktop-win\Judge\DockerJudgeScript.cs" Link="DockerJudgeScript.cs" />
   </ItemGroup>
 </Project>

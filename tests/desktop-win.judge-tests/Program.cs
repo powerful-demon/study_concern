@@ -71,6 +71,16 @@ internal static class Program
             Check(run.ExitCode == 0 && !run.TimedOut && run.Stdout.Trim() == "5050",
                 $"compiled program runs correctly; exit={run.ExitCode} stdout={run.Stdout} stderr={run.Stderr}");
 
+            // Docker 判题脚本在 Windows 生成、在 Linux sh 里执行：回归锁死 LF 行尾与 if/fi 完整性。
+            var dockerScript = DockerJudgeScript.Build(new[] { 1, 2, 3 });
+            Check(!dockerScript.Contains('\r'), "docker judge script uses LF-only line endings");
+            Check(dockerScript.EndsWith("\n") && !dockerScript.EndsWith("\n\n"),
+                "docker judge script has one trailing LF");
+            Check(dockerScript.Contains("if [ \"$(cat /work/compile.code)\" != \"0\" ]; then exit 0; fi\n"),
+                "docker judge script keeps compile guard and fi intact");
+            Check(dockerScript.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length == 23,
+                "docker judge script has 5 preamble lines + 6 lines per test case");
+
             Console.WriteLine($"ALL PASS ({_passed} assertions)");
             return 0;
         }
